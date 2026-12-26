@@ -319,7 +319,7 @@ theorem regular_jump_not_first_above_fixed_marker_of_lower_crit
 #print axioms regular_jump_not_first_above_fixed_marker_of_lower_crit
 
 
-private theorem reg_iff_of_limit_rank_map {ω μ ν α β V W c d R T g : M.Domain}
+theorem reg_iff_of_limit_rank_map {ω μ ν α β V W c d R T g : M.Domain}
     (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
     (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
     (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
@@ -1183,7 +1183,7 @@ theorem jumpCofTail_iff {b x : M.Domain} (ob : M.IsOrdinal b) :
     · exact KP.mem_irrefl_d (ZF.modelsKP z) u (eq ▸ uv)
     · exact KP.mem_irrefl_d (ZF.modelsKP z) u ((lx.1.mem ux).transitive v vu u uv)
 
-private theorem jumpCofTail_abs {α V : M.Domain} (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+theorem jumpCofTail_abs {α V : M.Domain} (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
     (nv : Nonempty {x : M.Domain // M.mem x V}) (b x : (rt_model_l V nv).Domain) :
     JumpCofTail (M := rt_model_l V nv) b x ↔ JumpCofTail (M := M) b.val x.val := by
   have tv := v_transitive_l J hV

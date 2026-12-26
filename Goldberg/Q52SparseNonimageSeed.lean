@@ -1,4 +1,5 @@
 import Goldberg.Q52SharpSpectrum
+import Goldberg.Q52MahloOrderType
 import Goldberg.Q52RegularStructure
 set_option autoImplicit false
 set_option warningAsError true
@@ -541,4 +542,85 @@ theorem sparse_asc_nonimage_successor_singular_first_crossing
   exact ⟨l,γ,a,η,μ,ρ,V,c,R,j,k,k',a',lr,lγ,rγ,gammaa,ae,singa,cfa',singe,cfe',asce,
     sc,rm,hV,lim,src,map,crit,moved,wk,kl,ok,fix,notη,notμ,eaj,μa',exactCut,bounded⟩
 #print axioms sparse_asc_nonimage_successor_singular_first_crossing
+end Goldberg.Internal
+
+namespace Goldberg.Internal
+open YesMetaZFC YesMetaZFC.SetTheory YesMetaZFC.SetTheory.InnerModel
+open YesMetaZFC.SetTheory.Definitional.Project YesMetaZFC.SetTheory.Internal
+open YesMetaZFC.SetTheory.Ideal YesMetaZFC.SetTheory.FilterZF YesMetaZFC.SetTheory.LargeCardinal
+universe u
+variable {M : Structure.{u}} (z : M.Models ZF)
+local notation "J" => kp_pair_l (ZF.modelsKP z)
+
+private set_predicate RegularSeedContains / regularSeedContains_m (a S) in M :=
+  ⟪∀ x ∈ a, AltRegular(x) → x ∈ S⟫
+
+/-- The nonimage regular seed yields an actual uniform, critical-point
+complete ultrafilter on the singular first crossing, concentrating on
+the regular cardinals. This does not make the singular carrier regular,
+and the seed is above the supremum of its pointwise image. -/
+theorem sparse_asc_nonimage_singular_reg_ultrafilter
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ l γ a η μ ρ V c R j κ κ' a' U S,
+      LeastSeedRB J ω l ∧ M.mem l γ ∧ M.IsRegularCardinal J γ ∧
+      M.mem γ a ∧ M.mem a η ∧ M.IsSingularCardinal J a ∧ M.IsCofinality J γ a ∧
+      M.IsSingularCardinal J η ∧ AlmostSupercompactLimit z ω η ∧
+      M.IsCardinalSuccessor J μ η ∧ M.IsRegularCardinal J μ ∧
+      V_d J ρ V ∧ M.IsLimitOrdinal ρ ∧ Smem_d J c V R ∧ Smap_d J ω c c V V j ∧
+      Rd_entry_d κ κ' j ∧ M.mem κ κ' ∧ M.mem κ l ∧ Rd_entry_d a a' j ∧ M.mem μ a' ∧
+      Ed_filter_d J j μ a U ∧ Maximal_d (ℳ := M) a U ∧ OrdComplete z κ U ∧
+      (∀ X b, M.mem X U → M.mem b a → ∃ x, M.mem x X ∧ M.mem b x) ∧
+      M.mem S U ∧ (∀ x, M.mem x S ↔ M.mem x a ∧ M.IsRegularCardinal J x) := by
+  obtain ⟨l,γ,a,η,μ,ρ,V,c,R,j,κ,κ',a',lr,lγ,rγ,γa,ae,singa,cfa,singe,cfe,asce,sc,rm,
+    hV,lim,src,map,crit,moved,wκ,κl,ok,fix,_,_,ea,μa',_,bounded⟩ :=
+      sparse_asc_nonimage_successor_singular_first_crossing z hw rb
+  let tr := v_transitive_l J hV
+  have aV := map.1.1.input_mem_of_pairMember ea
+  have a'V := map.1.1.output_mem_of_pairMember ea
+  obtainₛ e,he := ⟪∅[M]⟫
+  let emb := (show Spred_emb_d J ω V e V e j from
+    ⟨c,R,c,R,src.empty_pred_l J he,src.empty_pred_l J he,map⟩)
+  obtainₛ P,hP := ⟪𝒫(a)⟫
+  have pV := v_power_mem_l J hV lim aV hP
+  obtain ⟨U,trace,ul⟩ := ed_ultrafilter_l J z hw emb tr tr hP pV ea μa'
+  have comp := exact_seed_complete_at_critical_point z hw hV lim src map ea μa' ok fix trace
+  have oa := singa.1.1
+  have uniform X b (XU : M.mem X U) (ba : M.mem b a) :
+      ∃ x, M.mem x X ∧ M.mem b x := by
+    apply Classical.byContradiction
+    intro bad
+    obtain ⟨v,va,bv⟩ := cfa.hasCofinalSequence.choose_spec.isLimitOrdinal.2.2 b ba
+    obtain ⟨sub,Y,eX,μY⟩ := (trace X).mp XU
+    have sub' : M.MemberSubset X v := fun x xX => by
+      rcases oa.compare_eq_l z.1 (sub x xX) ba with eq | lt | gt
+      · exact eq.symm ▸ bv
+      · exact (oa.mem va).transitive b bv x lt
+      · exact (bad ⟨x,xX,gt⟩).elim
+    obtain ⟨v',_,ev⟩ := map.1.1.2.2 v (tr a aV v va)
+    have less := (map.subset_l z hw tr tr src src eX ev).mp sub' μ μY
+    exact KP.mem_irrefl_d (ZF.modelsKP z) μ
+      (rm.1.1.transitive η sc.2.1 μ
+        (singe.1.1.transitive v' (bounded v v' va ev) μ less))
+  obtainₛ S,hS := ⟪x ∈ a | AltRegular(x)⟫
+  have subS : M.MemberSubset S a := fun x hx => ((hS x).mp hx).1
+  have SV := v_subset_mem_l J hV aV subS
+  obtain ⟨Y,YV,eS⟩ := map.1.1.2.2 S SV
+  let nv : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨a,aV⟩⟩
+  let ρ₀ : Env (rt_model_l V nv) 2 := ⟨Fin.cases ⟨a,aV⟩ (fun _ => ⟨S,SV⟩),fun _ => ⟨a,aV⟩⟩
+  let ρ₁ : Env (rt_model_l V nv) 2 := ⟨Fin.cases ⟨a',a'V⟩ (fun _ => ⟨Y,YV⟩),fun _ => ⟨a',a'V⟩⟩
+  have transfer := spred_source_l J z hw emb nv nv
+    (regularSeedContains_m (.bound 0) (.bound 1)) (by decide) ρ₀ ρ₁
+    (Fin.cases ea (fun _ => eS))
+  rw [regularSeedContains_sat_l (rt_model_ext_l z.1 tr nv),
+    regularSeedContains_sat_l (rt_model_ext_l z.1 tr nv)] at transfer
+  have read : RegularSeedContains (M := rt_model_l V nv) ⟨a,aV⟩ ⟨S,SV⟩ :=
+    fun x xa reg => (hS x.val).mpr ⟨xa,(altRegular_ambient_iff z x.val).mpr
+      ((altRegular_limitRank_iff z hV lim nv x).mp reg)⟩
+  let m : (rt_model_l V nv).Domain := ⟨μ,tr a' a'V μ μa'⟩
+  have μY := transfer.mp read m μa' ((altRegular_limitRank_iff z hV lim nv m).mpr rm)
+  exact ⟨l,γ,a,η,μ,ρ,V,c,R,j,κ,κ',a',U,S,lr,lγ,rγ,γa,ae,singa,cfa,singe,asce,
+    sc,rm,hV,lim,src,map,crit,moved,κl,ea,μa',trace,ul,comp,uniform,
+    (trace S).mpr ⟨subS,Y,eS,μY⟩,fun x => (hS x).trans (and_congr_right (fun _ =>
+      altRegular_ambient_iff z x))⟩
+#print axioms sparse_asc_nonimage_singular_reg_ultrafilter
 end Goldberg.Internal

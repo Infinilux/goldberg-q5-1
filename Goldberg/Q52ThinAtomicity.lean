@@ -1450,4 +1450,106 @@ theorem ordinary_atom_slices_cardinality_at_gap
 
 #print axioms ordinary_atom_slices_cardinality_at_gap
 
+
+set_predicate LeastAtomHittingSet / leastAtomHittingSet_m (L r T U) in M :=
+  ⟪U ∈ L ∧ T ∈ U ∧
+    ∀ V ∈ L, T ∈ V → (Formula.satisfies_extensionalEq_iff_eq(U,V) ∨ rd_entry0_sat_l(U,V,r))⟫
+
+/-- A family of pairwise disjoint-modulo-club stationary sets injects
+into the actual ordinary atom slice space: use the least hit in its
+given wellorder, not any choice of stationary representatives. -/
+theorem stationary_family_injects_into_atom_slices
+    {δ L r H : M.Domain} (ord : M.IsSetCodedWellOrder J r L)
+    (ul : ∀ U, M.mem U L → Maximal_d (ℳ := M) δ U)
+    (clubs : ∀ U, M.mem U L → ∀ C, Oc_club_d δ C → M.mem C U)
+    (hit : ∀ T, M.mem T H → ∃ U, M.mem U L ∧ M.mem T U)
+    (anti : ∀ T S, M.mem T H → M.mem S H → T ≠ S →
+      ∃ C, Oc_club_d δ C ∧ ∀ x, M.mem x C → M.mem x T → ¬ M.mem x S) :
+    M.CardinalLessOrEqual J H L := by
+  have least T (TH : M.mem T H) : ∃ U, LeastAtomHittingSet L r T U := by
+    obtainₛ P,pr := ⟪U ∈ L | T ∈ U⟫
+    obtain ⟨U,UL,TU⟩ := hit T TH
+    obtain ⟨V,VP,min⟩ := ord.least P (fun W WP => ((pr W).mp WP).1)
+      ⟨U,(pr U).mpr ⟨UL,TU⟩⟩
+    exact ⟨V,((pr V).mp VP).1,((pr V).mp VP).2,fun W WL TW =>
+      (min W ((pr W).mpr ⟨WL,TW⟩)).imp (z.1.eq_of_same_members V W) id⟩
+  obtainₛ f,ff,fr := ⟪T ∈ H ↦ U ∈ L | LeastAtomHittingSet(L,r,T,U)⟫ using J
+  case unique =>
+    intro T _ U V hu hv
+    rcases hu.2.2 V hv.1 hv.2.1 with eq | uv
+    · exact eq
+    · rcases hv.2.2 U hu.1 hu.2.1 with eq | vu
+      · exact eq.symm
+      · exact (ord.irrefl hu.1 (ord.trans hu.1 hv.1 hu.1 uv vu)).elim
+  case bound =>
+    exact fun _ _ _ h => h.1
+  refine ⟨f,ff,fun T S U tu su => ?_⟩
+  apply Classical.byContradiction
+  intro ne
+  obtain ⟨TH,UL,TU,_⟩ := (fr T U).mp tu
+  obtain ⟨SH,_,SU,_⟩ := (fr S U).mp su
+  obtain ⟨C,cc,disj⟩ := anti T S TH SH ne
+  obtain ⟨B,BU,bT,bS⟩ := (ul U UL).1.2.2.2 T S TU SU
+  obtain ⟨D,DU,dB,dC⟩ := (ul U UL).1.2.2.2 B C BU (clubs U UL C cc)
+  obtain ⟨x,xD⟩ := (ul U UL).2.1 D DU
+  exact disj x (dC x xD) (bT x (dB x xD)) (bS x (dB x xD))
+
+/-- The uniform all-atom bound and ordinary NS saturation at a sufficiently
+high complete gap. The only condition in addition to the gap and rank
+Berkeley is the actual ordinary club carrier completeness. -/
+theorem ordinary_all_atoms_small_and_saturated_at_gap
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ η δ, M.mem bound η → M.IsInfiniteCardinal J ω η → M.mem η δ →
+        M.IsRegularCardinal J δ →
+        (∀ t, M.mem t δ → M.MemberSubset η t → ¬ M.IsRegularCardinal J t) →
+        (∀ F, Oc_club_filter_d δ F → OrdComplete z δ F) →
+        ∃ L r, M.IsSetCodedWellOrder J r L ∧
+          (∀ U, M.mem U L ↔ ∃ A, LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) ∧
+          M.CardinalLessOrEqual J L η ∧
+          (∀ H, (∀ T, M.mem T H → Oc_stationary_d δ T) →
+            (∀ T S, M.mem T H → M.mem S H → T ≠ S →
+              ∃ C, Oc_club_d δ C ∧ ∀ x, M.mem x C → M.mem x T → ¬ M.mem x S) →
+            M.CardinalLessOrEqual J H η) := by
+  obtain ⟨c,oc,lc,slices⟩ := ordinary_atom_slices_wellordered_of_rankBerkeley z hw rb
+  obtain ⟨d,od,_,atoms⟩ := ordinary_stationary_atomic_of_rankBerkeley z hw rb
+  obtainₛ P,p := ⟪{d,d}⟫
+  obtain ⟨b,ob,cb,up⟩ := ordinal_member_bound z oc P
+  have db := up d ((p d).mpr (.inl rfl)) od
+  refine ⟨b,ob,ob.transitive c cb lam lc,fun η δ be ie ed reg gap full => ?_⟩
+  have oe := ie.1.1
+  have oδ := reg.1.1
+  have bd := oδ.transitive η ed b be
+  have cd := oδ.transitive b bd c cb
+  have dd := oδ.transitive b bd d db
+  have le := oe.transitive b be lam (ob.transitive c cb lam lc)
+  have wd := oδ.transitive η ed ω (oe.transitive lam le ω rb.2.1)
+  obtain ⟨L,r,ord,lr,members⟩ := slices δ reg cd
+  obtain ⟨F,read⟩ := oc_club_filter_exists_l z δ
+  have fil := (exact_ordinary_club_filter_proper z hw wd reg read).1
+  have ul U (UL : M.mem U L) := (members U UL).2.1
+  have clubs U (UL : M.mem U L) := (members U UL).2.2
+  have cp U (UL : M.mem U L) : OrdComplete z δ U := by
+    obtain ⟨A,_,sl⟩ := (lr U).mp UL
+    exact atom_extension_complete z (B := A) fil (full F read) (fun T => (sl T).trans
+      ⟨fun ⟨tm,C,cc,inc⟩ => ⟨tm,C,(read C).mpr ⟨cc.1.1,C,cc,fun _ p => p⟩,
+        fun x xc xa => inc x xa xc⟩,
+       fun ⟨tm,G,gF,inc⟩ => by obtain ⟨_,C,cc,cg⟩ := (read G).mp gF
+                               exact ⟨tm,C,cc,fun x xa xc => inc x (cg x xc) xa⟩⟩)
+  have small := ordinary_atom_slices_cardinality_at_gap z hw rb ie le ed reg gap ord
+    (fun U UL => (lr U).mp UL) ul cp clubs
+  refine ⟨L,r,ord,lr,small,fun H st anti => ?_⟩
+  have hit T (TH : M.mem T H) : ∃ U, M.mem U L ∧ M.mem T U := by
+    obtain ⟨A,at',ast,atm⟩ := atoms δ reg dd T (st T TH)
+    obtain ⟨B,bb,E,EF,agree⟩ := limit_atom_representative z hw wd reg read ast atm
+    obtain ⟨U,sl⟩ := oc_slice_exists_l z δ B
+    obtain ⟨_,C,cc,ce⟩ := (read E).mp EF
+    exact ⟨U,(lr U).mpr ⟨B,bb,sl⟩,(sl T).mpr
+      ⟨(st T TH).1,C,cc,fun x xb xc => at' x ((agree x (ce x xc)).mpr xb)⟩⟩
+  obtain ⟨j,ji⟩ := stationary_family_injects_into_atom_slices z ord ul clubs hit anti
+  obtain ⟨k,ki⟩ := small
+  exact ZF.exists_compositionInjection z J ji ki
+
+#print axioms ordinary_all_atoms_small_and_saturated_at_gap
+
 end Goldberg.Internal

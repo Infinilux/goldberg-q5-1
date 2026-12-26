@@ -1552,4 +1552,285 @@ theorem ordinary_all_atoms_small_and_saturated_at_gap
 
 #print axioms ordinary_all_atoms_small_and_saturated_at_gap
 
+/-- The same union lemma, with the exact image closure needed by a
+weak-choice hitting pool rather than a bound on its powerset. -/
+theorem union_same_atom_slices_of_image_intersection
+    {ω δ F R U : M.Domain} (hw : M.IsOmega ω)
+    (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (fil : IsFilter_d (ℳ := M) δ F)
+    (read : Oc_club_filter_d δ F)
+    (intersect : ∀ H f, M.IsSetFunctionFromTo J f R H → M.IsSetSurjectiveOnto J f R H →
+      M.MemberSubset H F → ∃ C, M.mem C F ∧ ∀ E, M.mem E H → M.MemberSubset C E)
+    (all : ∀ A, M.mem A R → LimitStationaryAtom δ A ∧ Oc_slice_d δ A U)
+    (ne : ∃ A, M.mem A R) :
+    ∃ B, M.IsUnionOf B R ∧ LimitStationaryAtom δ B ∧ Oc_slice_d δ B U := by
+  obtain ⟨A,AR⟩ := ne
+  obtain ⟨aa,slA⟩ := all A AR
+  have agreement T (TR : M.mem T R) : ∃ E, M.mem E F ∧ EqualAtomAgreement δ A T E := by
+    obtain ⟨ta,slT⟩ := all T TR
+    obtain ⟨C,CF,cr⟩ := same_of_equal_atom_slice z hw wδ reg read aa.1.1 ta.1.1 slA slT
+    obtainₛ E,er := ⟪x ∈ δ | x ∈ A ↔ x ∈ T⟫
+    refine ⟨E,fil.2.2.1 C E CF (fun x xc => (er x).mpr ⟨fil.1 C CF x xc,cr x xc⟩)
+      (fun x xe => ((er x).mp xe).1),er⟩
+  obtainₛ (point) f,ff,fr := ⟪T ∈ R ↦ E ∈ F | EqualAtomAgreement(δ,A,T,E)⟫ using J
+  case unique =>
+    intro T _ E D er dr
+    exact z.1.eq_of_same_members E D (fun x => (er x).trans (dr x).symm)
+  case bound =>
+    intro T E TR er
+    obtain ⟨D,DF,dr⟩ := agreement T TR
+    exact (z.1.eq_of_same_members E D (fun x => (er x).trans (dr x).symm)).symm ▸ DF
+  obtainₛ H,hr := ⟪ranₛ(f)⟫ via ff
+  have fH : M.IsSetFunctionFromTo J f R H := ⟨ff.1,ff.2.1,fun T TR => by
+    obtain ⟨E,_,TE⟩ := ff.2.2 T TR
+    exact ⟨E,(hr E).mpr ⟨T,TE⟩,TE⟩⟩
+  have fonto : M.IsSetSurjectiveOnto J f R H := fun E EH =>
+    ((hr E).mp EH).imp fun T TE => ⟨ff.input_mem_of_pairMember TE,TE⟩
+  obtain ⟨C,CF,sub⟩ := intersect H f fH fonto
+    (fun E EH => ((hr E).mp EH).elim fun T TE => ff.output_mem_of_pairMember TE)
+  obtainₛ B,br := ⟪⋃R⟫
+  have aB : M.MemberSubset A B := fun x xa => (br x).mpr ⟨A,AR,xa⟩
+  have bδ : M.MemberSubset B δ := fun x xb => ((br x).mp xb).elim fun T h => (all T h.1).1.1.1 x h.2
+  have bst : Oc_stationary_d δ B := ⟨bδ,fun D dc =>
+    (aa.1.2 D dc).imp fun x h => ⟨aB x h.1,h.2⟩⟩
+  have bl x (xb : M.mem x B) : M.IsLimitOrdinal x := by
+    obtain ⟨T,TR,xt⟩ := (br x).mp xb
+    exact (all T TR).1.2.1 x xt
+  have same : Same M F A B := by
+    refine ⟨C,CF,fun x xc => ⟨aB x,fun xb => ?_⟩⟩
+    obtain ⟨T,TR,xt⟩ := (br x).mp xb
+    obtain ⟨E,_,TE⟩ := ff.2.2 T TR
+    exact ((((fr T E).mp TE).2 x).mp (sub E ((hr E).mpr ⟨T,TE⟩) x xc)).2.mpr xt
+  have batom : ∀ T, M.MemberSubset T δ → ¬ Oc_splits_d δ B T := by
+    intro T td split
+    obtain ⟨C,CF,cr⟩ := same
+    obtain ⟨_,E,ec,ecC⟩ := (read C).mp CF
+    apply aa.2.2 T td
+    refine ⟨td,fun D dc => ?_⟩
+    obtain ⟨L,lc,lr⟩ := oc_inter_club_l J z hw wδ reg dc ec
+    obtain ⟨⟨x,xb,xl,xt⟩,y,yb,yl,yt⟩ := split.2 L lc
+    exact ⟨⟨x,(cr x (ecC x ((lr x).mp xl).2)).mpr xb,((lr x).mp xl).1,xt⟩,
+      y,(cr y (ecC y ((lr y).mp yl).2)).mpr yb,((lr y).mp yl).1,yt⟩
+  obtain ⟨V,slB⟩ := oc_slice_exists_l z δ B
+  have eq := atom_slice_eq_of_same z hw wδ reg read same slA slB
+  exact ⟨B,br,⟨bst,bl,batom⟩,eq.symm ▸ slB⟩
+
+
+set_predicate AtomPoolUnion / atomPoolUnion_m (δ R U B) in M :=
+  ⟪∀ x, x ∈ B ↔ ∃ A ∈ R, LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U) ∧ x ∈ A⟫
+
+/-- A single internal hitting pool, closed for its agreement-family
+images, canonically yields an actual table of representatives for all
+the slices it hits. No choice of one element of that pool is performed. -/
+theorem atom_representatives_from_image_closed_pool
+    {ω δ F R L : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (fil : IsFilter_d (ℳ := M) δ F)
+    (read : Oc_club_filter_d δ F)
+    (hit : ∀ U, M.mem U L → ∃ A, M.mem A R ∧ LimitStationaryAtom δ A ∧ Oc_slice_d δ A U)
+    (intersect : ∀ W H f, M.MemberSubset W R → (∃ A, M.mem A W) →
+      M.IsSetFunctionFromTo J f W H → M.IsSetSurjectiveOnto J f W H →
+      M.MemberSubset H F → ∃ C, M.mem C F ∧ ∀ E, M.mem E H → M.MemberSubset C E) :
+    ∃ P g, M.IsPowerSetOf P δ ∧ M.IsSetFunctionFromTo J g L P ∧
+      ∀ U A, M.PairMember J U A g → LimitStationaryAtom δ A ∧ Oc_slice_d δ A U := by
+  obtainₛ P,pow := ⟪𝒫(δ)⟫
+  have row U (UL : M.mem U L) :  ∃ B, AtomPoolUnion δ R U B ∧
+      LimitStationaryAtom δ B ∧ Oc_slice_d δ B U := by
+    obtainₛ W,wr := ⟪A ∈ R | LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U)⟫
+    obtain ⟨A,AR,aa,slA⟩ := hit U UL
+    have ne : ∃ T, M.mem T W := ⟨A,(wr A).mpr ⟨AR,aa,slA⟩⟩
+    obtain ⟨B,br,bb,slB⟩ := union_same_atom_slices_of_image_intersection z hw wδ reg fil read
+      (fun H f => intersect W H f (fun A AW => ((wr A).mp AW).1) ne) (fun T TW => ((wr T).mp TW).2) ne
+    refine ⟨B,fun x => (br x).trans ⟨?_,?_⟩,bb,slB⟩
+    · rintro ⟨T,TW,xt⟩
+      obtain ⟨TR,bt,slT⟩ := (wr T).mp TW
+      exact ⟨T,TR,bt,slT,xt⟩
+    · rintro ⟨T,TR,bt,slT,xt⟩
+      exact ⟨T,(wr T).mpr ⟨TR,bt,slT⟩,xt⟩
+  obtainₛ (point) g,gf,gr := ⟪U ∈ L ↦ B ∈ P | AtomPoolUnion(δ,R,U,B)⟫ using J
+  case unique =>
+    intro U _ B T br tr
+    exact z.1.eq_of_same_members B T (fun x => (br x).trans (tr x).symm)
+  case bound =>
+    intro U B UL br
+    obtain ⟨T,tr,bb,_⟩ := row U UL
+    exact (z.1.eq_of_same_members B T (fun x => (br x).trans (tr x).symm)).symm ▸ (pow T).mpr bb.1.1
+  refine ⟨P,g,pow,gf,fun U B ub => ?_⟩
+  obtain ⟨T,tr,bb,sl⟩ := row U (gf.input_mem_of_pairMember ub)
+  have eq := z.1.eq_of_same_members B T (fun x => (((gr U B).mp ub).2 x).trans (tr x).symm)
+  exact eq.symm ▸ ⟨bb,sl⟩
+
+#print axioms atom_representatives_from_image_closed_pool
+
+
+include z in
+/-- Distinct ordinary atom slices have supports disjoint modulo
+ordinary club. This uses actual ultrafilter maximality and one club
+witness, not Fodor's lemma in ZF. -/
+theorem different_atom_supports_almost_disjoint
+    {δ P A B U V : M.Domain} (pow : M.IsPowerSetOf P δ)
+    (aa : LimitStationaryAtom δ A) (sa : Oc_slice_d δ A U)
+    (sb : Oc_slice_d δ B V) (vu : Maximal_d (ℳ := M) δ V)
+    (clubs : ∀ C, Oc_club_d δ C → M.mem C V) (ne : U ≠ V) :
+    ∃ C, Oc_club_d δ C ∧ ∀ x, M.mem x C → M.mem x A → ¬ M.mem x B := by
+  have no : ¬ M.mem A V := fun av => ne (z.1.eq_of_same_members U V
+    (fun T => (sa T).trans (ordinary_club_extension_equals_atom vu.1 vu.2.1 clubs av aa.2.2 T).symm))
+  obtainₛ E,er := ⟪x ∈ δ | x ∉ A⟫
+  have EV := (maximal_decides_d (ZF.modelsKP z) pow vu aa.1.1 er).resolve_left no
+  obtain ⟨_,C,cc,cb⟩ := (sb E).mp EV
+  exact ⟨C,cc,fun x xc xa xb => ((er x).mp (cb x xb xc)).2 xa⟩
+
+set_predicate AtomPairAvoidRead / atomPairAvoidRead_m (U V A B x) in M :=
+  ⟪Formula.satisfies_extensionalEq_iff_eq(U,V) ∨ x ∉ A ∨ x ∉ B⟫
+
+set_predicate ExclusiveAtomPoint / exclusiveAtomPoint_m (L g U x) in M :=
+  ⟪∀ V ∈ L, ∀ T, rd_entry0_sat_l(V,T,g) → x ∈ T → Formula.satisfies_extensionalEq_iff_eq(U,V)⟫
+
+set_predicate AtomExclusiveAgreement / atomExclusiveAgreement_m (δ f g U i C) in M :=
+  ⟪∃ V A B, rd_entry0_sat_l(i,V,f) ∧ rd_entry0_sat_l(U,A,g) ∧ rd_entry0_sat_l(V,B,g) ∧
+    ∀ x, x ∈ C ↔ x ∈ δ ∧ (Formula.satisfies_extensionalEq_iff_eq(U,V) ∨ x ∉ A ∨ x ∉ B)⟫
+
+set_predicate ExclusiveAtomRepresentative / exclusiveAtomRepresentative_m (L g U B) in M :=
+  ⟪∀ x, x ∈ B ↔ ∃ A, rd_entry0_sat_l(U,A,g) ∧ x ∈ A ∧
+    ∀ V ∈ L, ∀ T, rd_entry0_sat_l(V,T,g) → x ∈ T → Formula.satisfies_extensionalEq_iff_eq(U,V)⟫
+
+/-- Disjointify the entire actual table of ordinary atom representatives
+at a complete gap, not merely a chosen countable subfamily. Given an
+onto map from one smaller ordinal onto all the slices, intersect the
+canonical avoidance sets for each row. -/
+theorem all_atom_representatives_disjointify
+    {ω b δ F L P f g : M.Domain} (hw : M.IsOmega ω) (wd : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (bd : M.mem b δ)
+    (comp : OrdComplete z δ F)
+    (read : Oc_club_filter_d δ F) (pow : M.IsPowerSetOf P δ)
+    (ff : M.IsSetFunctionFromTo J f b L) (onto : M.IsSetSurjectiveOnto J f b L)
+    (gf : M.IsSetFunctionFromTo J g L P)
+    (atoms : ∀ U A, M.PairMember J U A g → LimitStationaryAtom δ A ∧ Oc_slice_d δ A U)
+    (ul : ∀ U, M.mem U L → Maximal_d (ℳ := M) δ U)
+    (clubs : ∀ U, M.mem U L → ∀ C, Oc_club_d δ C → M.mem C U) :
+    ∃ h, M.IsSetFunctionFromTo J h L P ∧
+      (∀ U A, M.PairMember J U A h → LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) ∧
+      (∀ U V A B x, M.PairMember J U A h → M.PairMember J V B h →
+        M.mem x A → M.mem x B → U = V) := by
+  have rep U A (ua : M.PairMember J U A g) :
+      ∃ B, ExclusiveAtomRepresentative L g U B ∧ LimitStationaryAtom δ B ∧ Oc_slice_d δ B U := by
+    have UL := gf.input_mem_of_pairMember ua
+    obtain ⟨aa,slA⟩ := atoms U A ua
+    have row i (ib : M.mem i b) : ∃ C, M.mem C F ∧ AtomExclusiveAgreement δ f g U i C := by
+      obtain ⟨V,VL,iV⟩ := ff.2.2 i ib
+      obtain ⟨B,_,vB⟩ := gf.2.2 V VL
+      obtainₛ C,cr := ⟪x ∈ δ | AtomPairAvoidRead(U,V,A,B,x)⟫
+      have CF : M.mem C F := by
+        by_cases eq : U = V
+        · have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+          exact (read C).mpr ⟨fun x xc => ((cr x).mp xc).1,δ,dc,
+            fun x xd => (cr x).mpr ⟨xd,.inl eq⟩⟩
+        · obtain ⟨D,dc,disj⟩ := different_atom_supports_almost_disjoint z pow aa slA
+            (atoms V B vB).2 (ul V VL) (clubs V VL) eq
+          apply (read C).mpr
+          refine ⟨fun x xc => ((cr x).mp xc).1,D,dc,fun x xd => (cr x).mpr ⟨dc.1.1 x xd,.inr ?_⟩⟩
+          by_cases xa : M.mem x A
+          · exact .inr (disj x xd xa)
+          · exact .inl xa
+      exact ⟨C,CF,V,A,B,iV,ua,vB,cr⟩
+    have rowUnique {i C D : M.Domain} (cr : AtomExclusiveAgreement δ f g U i C)
+        (dr : AtomExclusiveAgreement δ f g U i D) : C = D := by
+      obtain ⟨V,A',B,iV,uA,vB,cs⟩ := cr
+      obtain ⟨W,A'',B',iW,uA',wB,ds⟩ := dr
+      obtain rfl := ff.1.2 i V W iV iW
+      obtain rfl := gf.1.2 U A' A'' uA uA'
+      obtain rfl := gf.1.2 V B B' vB wB
+      exact z.1.eq_of_same_members C D (fun x => (cs x).trans (ds x).symm)
+    obtainₛ (point) k,kf,kr := ⟪i ∈ b ↦ C ∈ F | AtomExclusiveAgreement(δ,f,g,U,i,C)⟫ using J
+    case bound =>
+      intro i C ib cr
+      obtain ⟨D,DF,dr⟩ := row i ib
+      exact (rowUnique cr dr).symm ▸ DF
+    obtain ⟨H,HF,under⟩ := comp b k bd kf
+    obtainₛ B,br := ⟪x ∈ A | ExclusiveAtomPoint(L,g,U,x)⟫ using J
+    have sub : M.MemberSubset B A := fun x xb => ((br x).mp xb).1
+    have agreeRead x (xH : M.mem x H) : M.mem x A ↔ M.mem x B := ⟨fun xa => (br x).mpr
+      ⟨xa,fun V VL T vt xt => by
+        obtain ⟨i,ib,iV⟩ := onto V VL
+        obtain ⟨C,_,iC⟩ := kf.2.2 i ib
+        obtain ⟨V',A',T',iV',ua',vt',cr⟩ := ((kr i C).mp iC).2
+        obtain rfl := ff.1.2 i V V' iV iV'
+        obtain rfl := gf.1.2 U A A' ua ua'
+        obtain rfl := gf.1.2 V T T' vt vt'
+        rcases ((cr x).mp (under i C ib iC x xH)).2 with eq | no | no
+        · exact eq
+        · exact (no xa).elim
+        · exact (no xt).elim⟩,sub x⟩
+    have agree : Same M F A B := ⟨H,HF,agreeRead⟩
+    have bb : LimitStationaryAtom δ B := by
+      refine ⟨⟨fun x xb => aa.1.1 x (sub x xb),fun D dc => ?_⟩,
+        fun x xb => aa.2.1 x (sub x xb),fun T td split => ?_⟩
+      · obtain ⟨_,E,ec,eh⟩ := (read H).mp HF
+        obtain ⟨C,cc,cr⟩ := oc_inter_club_l J z hw wd reg dc ec
+        obtain ⟨x,xa,xc⟩ := aa.1.2 C cc
+        exact ⟨x,(agreeRead x (eh x ((cr x).mp xc).2)).mp xa,((cr x).mp xc).1⟩
+      · apply aa.2.2 T td
+        refine ⟨td,fun D dc => ?_⟩
+        obtain ⟨⟨x,xb,xd,xt⟩,y,yb,yd,nt⟩ := split.2 D dc
+        exact ⟨⟨x,sub x xb,xd,xt⟩,y,sub y yb,yd,nt⟩
+    obtain ⟨V,slB⟩ := oc_slice_exists_l z δ B
+    have eq := atom_slice_eq_of_same z hw wd reg read agree slA slB
+    refine ⟨B,fun x => (br x).trans ?_,bb,eq.symm ▸ slB⟩
+    exact ⟨fun ⟨xa,all⟩ => ⟨A,ua,xa,all⟩,fun ⟨A',ua',xa,all⟩ => by
+      obtain rfl := gf.1.2 U A A' ua ua'
+      exact ⟨xa,all⟩⟩
+  have row U (UL : M.mem U L) : ∃ B, ExclusiveAtomRepresentative L g U B ∧
+      LimitStationaryAtom δ B ∧ Oc_slice_d δ B U := by
+    obtain ⟨A,_,ua⟩ := gf.2.2 U UL
+    exact rep U A ua
+  obtainₛ (point) h,hf,hr := ⟪U ∈ L ↦ B ∈ P | ExclusiveAtomRepresentative(L,g,U,B)⟫ using J
+  case unique =>
+    intro _ _ B T br tr
+    exact z.1.eq_of_same_members B T (fun x => (br x).trans (tr x).symm)
+  case bound =>
+    intro U B UL br
+    obtain ⟨T,tr,bb,_⟩ := row U UL
+    exact (z.1.eq_of_same_members B T (fun x => (br x).trans (tr x).symm)).symm ▸ (pow T).mpr bb.1.1
+  refine ⟨h,hf,fun U B ub => ?_,fun U V A B x uh vh xa xb => ?_⟩
+  · obtain ⟨T,tr,bb,sl⟩ := row U (hf.input_mem_of_pairMember ub)
+    have eq := z.1.eq_of_same_members B T (fun x => (((hr U B).mp ub).2 x).trans (tr x).symm)
+    exact eq.symm ▸ ⟨bb,sl⟩
+  · obtain ⟨A',ua',xa',all⟩ := (((hr U A).mp uh).2 x).mp xa
+    obtain ⟨B',vb',xb',all'⟩ := (((hr V B).mp vh).2 x).mp xb
+    exact all V (hf.input_mem_of_pairMember vh) B' vb' xb'
+
+/-- A table representing literally all atom slices covers a club. This
+avoids summing arbitrary null sets to prove coverage. -/
+theorem all_atom_representatives_cover_club
+    {δ L P g : M.Domain} (pow : M.IsPowerSetOf P δ)
+    (gf : M.IsSetFunctionFromTo J g L P)
+    (reps : ∀ U A, M.PairMember J U A g → Oc_slice_d δ A U)
+    (hit : ∀ T, Oc_stationary_d δ T → ∃ U, M.mem U L ∧ M.mem T U)
+    (ul : ∀ U, M.mem U L → Maximal_d (ℳ := M) δ U)
+    (reg : M.IsRegularCardinal J δ) :
+    ∃ C, Oc_club_d δ C ∧ ∀ x, M.mem x C → ∃ U A, M.mem U L ∧
+      M.PairMember J U A g ∧ M.mem x A := by
+  obtainₛ T,tr := ⟪x ∈ δ | ¬ ∃ U ∈ L, ∃ A, rd_entry0_sat_l(U,A,g) ∧ x ∈ A⟫ using J
+  have no : ¬ Oc_stationary_d δ T := fun st => by
+    obtain ⟨U,UL,TU⟩ := hit T st
+    obtain ⟨A,AP,ua⟩ := gf.2.2 U UL
+    have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+    have AU := (reps U A ua A).mpr ⟨(pow A).mp AP,δ,dc,fun _ h _ => h⟩
+    obtain ⟨B,BU,bt,ba⟩ := (ul U UL).1.2.2.2 T A TU AU
+    obtain ⟨x,xb⟩ := (ul U UL).2.1 B BU
+    exact ((tr x).mp (bt x xb)).2 ⟨U,UL,A,ua,ba x xb⟩
+  apply Classical.byContradiction
+  intro fail
+  apply no
+  refine ⟨fun x xt => ((tr x).mp xt).1,fun C cc => ?_⟩
+  apply Classical.byContradiction
+  intro absent
+  apply fail
+  refine ⟨C,cc,fun x xc => ?_⟩
+  apply Classical.byContradiction
+  intro nx
+  exact absent ⟨x,(tr x).mpr ⟨cc.1.1 x xc,fun ⟨U,UL,A,ua,xa⟩ => nx ⟨U,A,UL,ua,xa⟩⟩,xc⟩
+
+#print axioms all_atom_representatives_disjointify
+#print axioms all_atom_representatives_cover_club
+
 end Goldberg.Internal

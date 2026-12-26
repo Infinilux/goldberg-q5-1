@@ -1010,4 +1010,156 @@ theorem countable_atom_representatives_of_rankBerkeley
 
 #print axioms countable_atom_representatives_of_rankBerkeley
 
+
+set_predicate OrdinarySliceReflects / ordinarySliceReflects_m (δ U V) in M :=
+  ⟪∃ A B, LimitStationaryAtom(δ,A) ∧ LimitStationaryAtom(δ,B) ∧
+    Oc_slice_d(δ,A,U) ∧ Oc_slice_d(δ,B,V) ∧ ClubFullyReflects(δ,A,B)⟫
+
+set_predicate LeastReflectionPredecessor / leastReflectionPredecessor_m (δ r S U V) in M :=
+  ⟪V ∈ S ∧ OrdinarySliceReflects(δ,V,U) ∧
+    ∀ W ∈ S, OrdinarySliceReflects(δ,W,U) →
+      (Formula.satisfies_extensionalEq_iff_eq(V,W) ∨ rd_entry0_sat_l(V,W,r))⟫
+
+set_predicate ReflectionStepLarge / reflectionStepLarge_m (ω δ g i C) in M :=
+  ⟪∃ j ∈ ω, Formula.satisfies_isSuccessor_iff(j,i) ∧
+    ∃ A B, rd_entry0_sat_l(i,A,g) ∧ rd_entry0_sat_l(j,B,g) ∧
+      ∀ x, x ∈ C ↔ x ∈ δ ∧ (x ∉ A ∨ StationaryCut(B,x))⟫
+
+/-- The actual ordinary-atom reflection relation is internally
+well-founded at sufficiently high regular δ. An apparent descending
+sequence of slice filters can be converted to actual stationary sets
+using the preceding countable representative theorem. One common
+club and a least ordinal in the union of the sequence give the
+contradiction, without dependent choice in the model. -/
+theorem ordinary_atom_reflection_wellfounded_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∃ L r, M.IsSetCodedWellOrder J r L ∧
+        (∀ U, M.mem U L ↔ ∃ A, LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) ∧
+        ∀ S, M.MemberSubset S L → (∃ U, M.mem U S) →
+          ∃ U, M.mem U S ∧ ∀ V, M.mem V S → ¬ OrdinarySliceReflects δ V U := by
+  obtain ⟨b₁,o₁,l₁,slices⟩ := ordinary_atom_slices_wellordered_of_rankBerkeley z hw rb
+  obtain ⟨b₂,o₂,_,reps⟩ := countable_atom_representatives_of_rankBerkeley z hw rb
+  obtainₛ Q,qr := ⟪{b₂,b₂}⟫
+  obtain ⟨b,ob,bb₁,up⟩ := ordinal_member_bound z o₁ Q
+  have b₂b := up b₂ ((qr b₂).mpr (.inl rfl)) o₂
+  have lb := ob.transitive b₁ bb₁ lam l₁
+  obtain ⟨ε,bε,oε,asc⟩ := asc_unbounded_of_ordinary z hw rb ob
+  have lε := oε.transitive b bε lam lb
+  have wε := oε.transitive lam lε ω rb.2.1
+  refine ⟨ε,oε,lε,fun δ reg εδ => ?_⟩
+  have oδ := reg.1.1
+  have bδ := oδ.transitive ε εδ b bε
+  have wδ := oδ.transitive ε εδ ω wε
+  obtain ⟨L,r,ord,lr,_⟩ := slices δ reg (oδ.transitive b bδ b₁ bb₁)
+  obtain ⟨F,fil,_,fread,comp⟩ := ordinaryClubFilter_exists_and_complete z hw oε wε asc reg
+    (oδ.transitive ε εδ)
+  refine ⟨L,r,ord,lr,fun S sL ne => ?_⟩
+  classical
+  apply Classical.byContradiction
+  intro no
+  have predecessor U (US : M.mem U S) : ∃ V, M.mem V S ∧ OrdinarySliceReflects δ V U := by
+    apply Classical.byContradiction
+    exact fun h => no ⟨U,US,fun V VS rv => h ⟨V,VS,rv⟩⟩
+  have leastPred U (US : M.mem U S) : ∃ V, LeastReflectionPredecessor δ r S U V := by
+    obtainₛ T,tr := ⟪V ∈ S | OrdinarySliceReflects(δ,V,U)⟫
+    obtain ⟨V,VS,ref⟩ := predecessor U US
+    obtain ⟨W,WT,min⟩ := ord.least T (fun V VT => sL V ((tr V).mp VT).1)
+      ⟨V,(tr V).mpr ⟨VS,ref⟩⟩
+    exact ⟨W,((tr W).mp WT).1,((tr W).mp WT).2,fun V VS vr =>
+      (min V ((tr V).mpr ⟨VS,vr⟩)).imp (z.1.eq_of_same_members W V) id⟩
+  obtainₛ (point) k,kf,kr := ⟪U ∈ S ↦ V ∈ S | LeastReflectionPredecessor(δ,r,S,U,V)⟫ using J
+  case unique =>
+    intro U _ V W v w
+    rcases v.2.2 W w.1 w.2.1 with eq | vw
+    · exact eq
+    · rcases w.2.2 V v.1 v.2.1 with eq | wv
+      · exact eq.symm
+      · exact (ord.irrefl (sL V v.1) (ord.trans (sL V v.1) (sL W w.1) (sL V v.1) vw wv)).elim
+  case bound =>
+    intro U V US vr
+    exact vr.1
+  obtain ⟨U,US⟩ := ne
+  obtain ⟨f,ff,_,next⟩ := ZFC.iterate_l J z hw kf US
+  have step i j U V (s : M.SuccessorOf j i) (iU : M.PairMember J i U f)
+      (jV : M.PairMember J j V f) : OrdinarySliceReflects δ V U :=
+    ((kr U V).mp (next i j U V s iU jV)).2.2.1
+  obtain ⟨P,g,pow,gf,gr⟩ := reps δ reg (oδ.transitive b bδ b₂ b₂b) S f ff
+    (fun i U iU => (lr U).mp (sL U (ff.output_mem_of_pairMember iU)))
+  have ref i j A B (s : M.SuccessorOf j i) (iA : M.PairMember J i A g)
+      (jB : M.PairMember J j B g) :
+      LimitStationaryAtom δ A ∧ LimitStationaryAtom δ B ∧ ClubFullyReflects δ B A := by
+    obtain ⟨U,_,iU⟩ := ff.2.2 i (gf.input_mem_of_pairMember iA)
+    obtain ⟨V,_,jV⟩ := ff.2.2 j (gf.input_mem_of_pairMember jB)
+    obtain ⟨aa,slA⟩ := gr i U A iU iA
+    obtain ⟨bb,slB⟩ := gr j V B jV jB
+    obtain ⟨B',A',bb',aa',slB',slA',ref⟩ := step i j U V s iU jV
+    have sa := same_of_equal_atom_slice z hw wδ reg fread aa'.1.1 aa.1.1 slA' slA
+    have sb := same_of_equal_atom_slice z hw wδ reg fread bb'.1.1 bb.1.1 slB' slB
+    exact ⟨aa,bb,(club_fully_reflects_same_limit_atoms z hw wδ reg fread bb'.2.1 bb.2.1 sb sa).mp ref⟩
+  have row i (iw : M.mem i ω) : ∃ C, M.mem C F ∧ ReflectionStepLarge ω δ g i C := by
+    obtain ⟨j,s,jw⟩ := hw.1.2 i iw
+    obtain ⟨A,_,iA⟩ := gf.2.2 i iw
+    obtain ⟨B,_,jB⟩ := gf.2.2 j jw
+    obtain ⟨_,_,D,dc,dr⟩ := ref i j A B s iA jB
+    obtainₛ C,cr := ⟪x ∈ δ | x ∉ A ∨ StationaryCut(B,x)⟫
+    have CF := (fread C).mpr ⟨fun x xc => ((cr x).mp xc).1,D,dc,fun x xd => by
+      refine (cr x).mpr ⟨dc.1.1 x xd,?_⟩
+      by_cases xa : M.mem x A
+      · exact .inr (dr x xa xd)
+      · exact .inl xa⟩
+    exact ⟨C,CF,j,jw,s,A,B,iA,jB,cr⟩
+  have rowUnique {i C D : M.Domain} (cr : ReflectionStepLarge ω δ g i C)
+      (dr : ReflectionStepLarge ω δ g i D) : C = D := by
+    obtain ⟨j,_,ij,A,B,iA,jB,c⟩ := cr
+    obtain ⟨j',_,ij',A',B',iA',jB',d⟩ := dr
+    obtain rfl := z.1.eq_of_same_members j j' (fun x => (ij x).trans (ij' x).symm)
+    obtain rfl := gf.1.2 i A A' iA iA'
+    obtain rfl := gf.1.2 j B B' jB jB'
+    exact z.1.eq_of_same_members C D (fun x => (c x).trans (d x).symm)
+  obtainₛ (point) h,hf,hr := ⟪i ∈ ω ↦ C ∈ F | ReflectionStepLarge(ω,δ,g,i,C)⟫ using J
+  case bound =>
+    intro i C iw cr
+    obtain ⟨D,DF,dr⟩ := row i iw
+    exact rowUnique cr dr ▸ DF
+  obtain ⟨T,TF,all⟩ := comp ω h wε hf
+  obtain ⟨_,C,cc,ct⟩ := (fread T).mp TF
+  obtain ⟨D,dc,dd⟩ := accumulation_club_of_unbounded_cf z hw wδ reg cc.1.1 cc.2
+  obtainₛ Y,yr := ⟪a ∈ D | ∃ i ∈ ω, ∃ A, rd_entry0_sat_l(i,A,g) ∧ a ∈ A⟫ using J
+  obtain ⟨i₀,_,iw⟩ := hw.1.1
+  obtain ⟨A,_,iA⟩ := gf.2.2 i₀ iw
+  obtain ⟨U,_,iU⟩ := ff.2.2 i₀ iw
+  obtain ⟨a,aA,aD⟩ := (gr i₀ U A iU iA).1.1.2 D dc
+  obtain ⟨α,αY,least⟩ := oδ.least_eq_l z.1 (fun a aY => dc.1.1 a ((yr a).mp aY).1)
+    ⟨a,(yr a).mpr ⟨aD,i₀,iw,A,iA,aA⟩⟩
+  obtain ⟨αD,i,iw,A,iA,αA⟩ := (yr α).mp αY
+  obtain ⟨αδ,acc⟩ := (dd α).mp αD
+  have αC := cc.1.2 α αδ acc
+  obtain ⟨H,_,iH⟩ := hf.2.2 i iw
+  obtain ⟨j,jw,s,A',B,iA',jB,cut⟩ := ((hr i H).mp iH).2
+  obtain rfl := gf.1.2 i A A' iA iA'
+  have αH := all i H iw iH α (ct α αC)
+  have cutB := ((cut α).mp αH).2.resolve_left (fun na => na αA)
+  have bb := (ref i j A B s iA jB).2.1
+  obtain ⟨κ,cf⟩ := ZF.cofinality_exists_l J z (acc.limit_l (oδ.mem αδ))
+  have wκ := limit_stationary_cut_uncountable_cf z hw cf bb.2.1 cutB
+  obtainₛ C₀,c₀r := ⟪x ∈ α | x ∈ C⟫
+  have c₀ub : Oc_unbounded_d α C₀ := fun t ta => by
+    obtain ⟨x,xα,tx,xC⟩ := acc.2 t ta
+    exact ⟨x,(c₀r x).mpr ⟨xα,xC⟩,tx⟩
+  obtain ⟨D₀,d₀c,d₀r⟩ := accumulation_club_of_unbounded_cf z hw wκ cf
+    (fun x xC₀ => ((c₀r x).mp xC₀).1) c₀ub
+  obtain ⟨β,βD₀,βB⟩ := cutB D₀ d₀c
+  obtain ⟨βα,acc'⟩ := (d₀r β).mp βD₀
+  have βD := (dd β).mpr ⟨oδ.transitive α αδ β βα,by
+    obtain ⟨x,xβ,xC₀⟩ := acc'.1
+    exact ⟨⟨x,xβ,((c₀r x).mp xC₀).2⟩,fun t tβ =>
+      (acc'.2 t tβ).imp fun x h => ⟨h.1,h.2.1,((c₀r x).mp h.2.2).2⟩⟩⟩
+  rcases least β ((yr β).mpr ⟨βD,j,jw,B,jB,βB⟩) with eq | αβ
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) α (eq ▸ βα)
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) α ((oδ.mem αδ).transitive β βα α αβ)
+
+#print axioms ordinary_atom_reflection_wellfounded_of_rankBerkeley
+
 end Goldberg.Internal

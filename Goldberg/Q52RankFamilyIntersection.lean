@@ -133,6 +133,105 @@ theorem ordinal_filter_intersection_of_asc_rank_onto
   obtain rfl := ZF.v_unique_l J z rV rW
   exact ((br x).mp (under β B bη bB x xL)).2 a aV T TS aT
 
+
+set_predicate SurjectionRestrictedRow / surjectionRestrictedRow_m (g S d a y) in M :=
+  ⟪(y ∈ S ∧ rd_entry0_sat_l(a,y,g)) ∨
+    (y = d ∧ ¬ ∃ v ∈ S, rd_entry0_sat_l(a,v,g))⟫
+
+/-- An onto image of a given domain has all its nonempty subsets as
+onto images of exactly the same domain. The discarded values are all
+sent to one fixed member. -/
+theorem modelOnto_nonempty_subset
+    {A S T : M.Domain} (onto : ModelOnto z A S)
+    (sub : M.MemberSubset T S) (ne : ∃ d, M.mem d T) :
+    ModelOnto z A T := by
+  obtain ⟨g,gf,gonto⟩ := onto
+  obtain ⟨d,dT⟩ := ne
+  obtainₛ h,hf,hr := ⟪a ∈ A ↦ y ∈ T | SurjectionRestrictedRow(g,T,d,a,y)⟫ using J
+  · intro a _
+    by_cases ex : ∃ v, M.mem v T ∧ M.PairMember J a v g
+    · exact ex.imp fun _ h => .inl h
+    · exact ⟨d,.inr ⟨fun _ => Iff.rfl,fun h => ex h⟩⟩
+  · intro a _ i j hi hj
+    rcases hi with ⟨iT,ai⟩ | ⟨ie,inone⟩ <;> rcases hj with ⟨jT,aj⟩ | ⟨je,jnone⟩
+    · exact gf.1.2 a i j ai aj
+    · exact (jnone ⟨i,iT,ai⟩).elim
+    · exact (inone ⟨j,jT,aj⟩).elim
+    · exact z.1.eq_of_same_members i j (fun x => (ie x).trans (je x).symm)
+  · intro a y _ hy
+    rcases hy with ⟨yT,_⟩ | ⟨ye,_⟩
+    · exact yT
+    · exact (z.1.eq_of_same_members y d ye).symm ▸ dT
+  exact ⟨h,hf,fun y yT => by
+    obtain ⟨a,aA,ay⟩ := gonto y (sub y yT)
+    exact ⟨a,aA,(hr a y).mpr ⟨aA,.inl ⟨yT,ay⟩⟩⟩⟩
+
+/-- The genuine NS ideal is closed under *all actual families* that
+are images of Vη (not only ordinal-length families). Complement
+graphs are unique, and the filter-side result applies to their
+actual range. -/
+theorem nonstationary_family_cover_of_asc_rank_onto
+    {ω η μ A F S : M.Domain} (hw : M.IsOmega ω)
+    (oe : M.IsOrdinal η) (wη : M.mem ω η)
+    (asc : AlmostSupercompactLimit z ω η)
+    (om : M.IsOrdinal μ) (em : M.mem η μ)
+    (rankA : V_d J η A) (fil : IsFilter_d (ℳ := M) μ F)
+    (read : Oc_club_filter_d μ F)
+    (complete : OrdComplete z μ F)
+    (onto : ModelOnto z A S)
+    (sub : ∀ T, M.mem T S → M.MemberSubset T μ)
+    (null : ∀ T, M.mem T S → ¬ Oc_stationary_d μ T) :
+    ∃ C, Oc_club_d μ C ∧
+      ∀ T, M.mem T S → ∀ x, M.mem x C → ¬ M.mem x T := by
+  obtain ⟨g,gf,gonto⟩ := onto
+  have comp (a : M.Domain) (aA : M.mem a A) :
+      ∃ C, M.mem C F ∧ NullRowComplement (M := M) μ g a C := by
+    obtain ⟨T,TS,aT⟩ := gf.2.2 a aA
+    obtainₛ C,cr := ⟪x ∈ μ | x ∉ T⟫
+    have ex : ∃ D, Oc_club_d μ D ∧ M.MemberSubset D C := by
+      classical
+      apply Classical.byContradiction
+      intro no
+      apply null T TS
+      refine ⟨sub T TS,fun D dc => ?_⟩
+      apply Classical.byContradiction
+      intro bad
+      exact no ⟨D,dc,fun x xd => (cr x).mpr ⟨dc.1.1 x xd,fun xt => bad ⟨x,xt,xd⟩⟩⟩
+    obtain ⟨D,dc,sc⟩ := ex
+    exact ⟨C,(read C).mpr ⟨fun x xc => ((cr x).mp xc).1,D,dc,sc⟩,T,aT,cr⟩
+  have unique {a C D : M.Domain}
+      (hc : NullRowComplement (M := M) μ g a C)
+      (hd : NullRowComplement (M := M) μ g a D) : C = D := by
+    obtain ⟨T,aT,cr⟩ := hc
+    obtain ⟨W,aW,dr⟩ := hd
+    obtain rfl := gf.1.2 a T W aT aW
+    exact z.1.eq_of_same_members C D (fun x => (cr x).trans (dr x).symm)
+  obtainₛ (point) h,hf,hr := ⟪a ∈ A ↦ C ∈ F | NullRowComplement(μ,g,a,C)⟫ using J
+  case bound =>
+    intro a C aA hc
+    obtain ⟨D,DF,hd⟩ := comp a aA
+    exact (unique hc hd).symm ▸ DF
+  obtainₛ H,rr := ⟪ranₛ(h)⟫ using J
+  have hH : M.IsSetFunctionFromTo J h A H := ⟨hf.1,hf.2.1,fun a aA => by
+    obtain ⟨D,_,ad⟩ := hf.2.2 a aA
+    exact ⟨D,(rr D).mpr ⟨a,ad⟩,ad⟩⟩
+  have hOnto : M.IsSetSurjectiveOnto J h A H := fun D DH => by
+    obtain ⟨a,ad⟩ := (rr D).mp DH
+    exact ⟨a,hf.input_mem_of_pairMember ad,ad⟩
+  have hsub : M.MemberSubset H F := fun D DH => by
+    obtain ⟨a,ad⟩ := (rr D).mp DH
+    exact hf.output_mem_of_pairMember ad
+  obtain ⟨L,LF,under⟩ := ordinal_filter_intersection_of_asc_rank_onto z hw oe wη asc om em rankA fil complete hsub ⟨h,hH,hOnto⟩
+  obtain ⟨_,C,cl,cL⟩ := (read L).mp LF
+  refine ⟨C,cl,fun T TS x xc xt => ?_⟩
+  obtain ⟨a,aA,aT⟩ := gonto T TS
+  obtain ⟨D,_,ad⟩ := hf.2.2 a aA
+  obtain ⟨W,aW,dr⟩ := ((hr a D).mp ad).2
+  obtain rfl := gf.1.2 a T W aT aW
+  exact ((dr x).mp (under D ((rr D).mpr ⟨a,ad⟩) x (cL x xc))).2 xt
+
 #print axioms no_large_injection_into_rank_below_asc
 #print axioms ordinal_filter_intersection_of_asc_rank_onto
+#print axioms modelOnto_nonempty_subset
+#print axioms nonstationary_family_cover_of_asc_rank_onto
 end Goldberg.Internal

@@ -1,5 +1,7 @@
 import Goldberg.MahloEmbedding
 import Goldberg.AscCover
+import Goldberg.MarkedRank
+import YesMetaZFC.SetTheory.Ord.CardinalTail
 
 /-! The first ordinal moved above a fixed marker. Rank Berkeley supplies
 the actual graph between two limit ranks; no hypothesis of a high critical
@@ -219,5 +221,87 @@ theorem question52_or_first_jump_of_moved_small_cofinality
 
 #print axioms singular_closure_jump_discontinuous_at_cofinality
 #print axioms question52_or_first_jump_of_moved_small_cofinality
+
+
+/-- No first jump over a fixed ordinal can be regular if the same graph
+has a critical point below that jump. A genuinely high regular closure
+jump with a low critical point therefore requires some *earlier* movement
+above the marker. The argument uses the actual internal increasing
+enumeration of the regular ordinal with the bounded initial segment removed. -/
+theorem regular_jump_not_first_above_fixed_marker_of_lower_crit
+    {ω μ ν b k k' α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α) (hW : V_d J β W)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (reg : M.IsRegularCardinal J μ) (eμ : Rd_entry_d μ ν g)
+    (bμ : M.mem b μ) (eb : Rd_entry_d b b g)
+    (kμ : M.mem k μ) (ek : Rd_entry_d k k' g) (kk' : M.mem k k')
+    (fix : ∀ i, M.mem i k → Rd_entry_d i i g) :
+    ∃ x, M.mem b x ∧ M.mem x μ ∧ ¬ Rd_entry_d x x g := by
+  apply Classical.byContradiction
+  intro nope
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have oμ := reg.1.1
+  have ob := oμ.mem bμ
+  have oν := map.ordinal_l z hw tv tw src dst eμ oμ
+  have imgμ := map.ordinal_le_l z hw tv tw src dst eμ oμ
+  have fx (x : M.Domain) (bx : b = x ∨ M.mem b x) (xμ : M.mem x μ) : Rd_entry_d x x g := by
+    rcases bx with eq | lt
+    · exact eq ▸ eb
+    · exact Classical.byContradiction (fun nf => nope ⟨x,lt,xμ,nf⟩)
+  obtainₛ S,hS := ⟪succₛ(μ)⟫
+  have oS := KP.successor_isOrdinal (ZF.modelsKP z) oμ hS
+  have sub := oS.transitive μ hS.predecessor_mem
+  obtain ⟨e,h,edgeμ⟩ := ot_cardinal_tail_l J z reg bμ hS
+  obtainₛ f,hf := ⟪e ↾ μ⟫ using J
+  have fn₀ := hf.isSetFunctionFromTo h.inject.1 sub
+  have fn : M.IsSetFunctionFromTo J f μ μ := ⟨fn₀.1,fn₀.2.1,fun i hi => by
+    obtain ⟨x,_,ix⟩ := fn₀.2.2 i hi
+    exact ⟨x,(h.order i μ x μ ((hf.2 i x).mp ix).2 edgeμ).mp hi,ix⟩⟩
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  have fV : M.mem f V := v_relation_mem_l J hV lV μV (fun p hp => by
+    obtain ⟨i,x,pr⟩ := fn.1.1 p hp
+    have ix : M.PairMember J i x f := ⟨p,pr,hp⟩
+    exact ⟨i,fn.input_mem_of_pairMember ix,x,fn.output_mem_of_pairMember ix,pr⟩)
+  obtain ⟨f',_,ef⟩ := map.1.1.2.2 f fV
+  have room : TailRoom (M := M) b μ μ f := by
+    refine ⟨(KP.ord0_iff_l (ZF.modelsKP z)).mpr oμ,fn0_of_function_l (ZF.modelsKP z) fn,?_,?_⟩
+    · intro i _ x hx ix
+      rcases ((h.range x).mp ⟨i,((hf.2 i x).mp ix).2⟩).2 with eq | lt
+      · exact eq ▸ fun _ p => p
+      · exact (oμ.mem hx).transitive b lt
+    · exact fun i _ j _ x _ y _ ij ix jy =>
+        (h.order i j x y ((hf.2 i x).mp ix).2 ((hf.2 j y).mp jy).2).mp ij
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+  let ρ (a t : M.Domain) : Env M 4 :=
+    ⟨Fin.cases b (Fin.cases a (Fin.cases a (fun _ => t))),fun _ => b⟩
+  have transfer := bd (tailRoom_m (.bound 0 : Term 4) (.bound 1) (.bound 2) (.bound 3))
+    (tailRoom_bdd ..) (by decide) (ρ μ f) (ρ ν f')
+    (Fin.cases eb (Fin.cases eμ (Fin.cases eμ (Fin.cases ef (fun i => Fin.elim0 i)))))
+  rw [tailRoom_sat z.1,tailRoom_sat z.1] at transfer
+  have room' := transfer.mp room
+  have fn' := fn0_function_l (ZF.modelsKP z) room'.2.1
+  obtain ⟨x,xμ,kx⟩ := fn.2.2 k kμ
+  have ex := fx x ((h.range x).mp ⟨k,((hf.2 k x).mp kx).2⟩).2 xμ
+  have k'x := (map.entry_l z hw tv tw src dst ek ex ef).mp kx
+  have kν := imgμ k kμ
+  have k'ν := (map.member_l J z hw src dst ek eμ).mp kμ
+  obtain ⟨y,yν,ky⟩ := fn'.2.2 k kν
+  have yx := room'.2.2.2 k kν k' k'ν y yν x (imgμ x xμ) kk' ky k'x
+  have yμ := oμ.transitive x xμ y yx
+  have by' : b = y ∨ M.mem b y := by
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) ob (oν.mem yν) with eq | lt | gt
+    · exact .inl eq
+    · exact .inr lt
+    · exact (KP.mem_irrefl_d (ZF.modelsKP z) y (room'.2.2.1 k kν y yν ky y gt)).elim
+  obtain ⟨i,iy⟩ := (h.range y).mpr ⟨sub y yμ,by'⟩
+  have ik := (h.order i k y x iy ((hf.2 k x).mp kx).2).mpr yx
+  have iμ := oμ.transitive k kμ i ik
+  have iy' := (map.entry_l z hw tv tw src dst (fix i ik) (fx y by' yμ) ef).mp
+    ((hf.2 i y).mpr ⟨iμ,iy⟩)
+  exact KP.mem_irrefl_d (ZF.modelsKP z) y
+    (room'.2.2.2 i (imgμ i iμ) k kν y yν y yν ik iy' ky)
+
+#print axioms regular_jump_not_first_above_fixed_marker_of_lower_crit
 
 end Goldberg.Internal

@@ -280,6 +280,231 @@ theorem weaklyMahlo_of_all_regular_traces_positive {ω δ U : M.Domain}
     normal contains hc (fun a ac ra => no ⟨a,ac,ra⟩)
   exact KP.mem_irrefl_d (ZF.modelsKP z) γ ((cut γ rg).mp (allTraces γ γδ rg))
 
+
+section SingularMeeting
+variable {𝒞 : OrderedPairConvention} (K : 𝒞.Interpretation M)
+/-- Intersect the initial segment indexed by the value at i of a given
+actual cofinal graph. The resulting set is unique, even though a club
+inside it need not have a canonical witness. -/
+set_predicate InitialMeeting / initialMeeting_m[𝒞] (δ i f g B) in M using K :=
+  ⟪∃ γ, Formula.satisfies_orderedPairMem_iff(i,γ,f) ∧
+    ∀ a, a ∈ B ↔ a ∈ δ ∧
+      ∀ ξ ∈ γ, ∀ X, Formula.satisfies_orderedPairMem_iff(ξ,X,g) → a ∈ X⟫
+end SingularMeeting
+
+/-- At singular κ, closure of the generated ordinary club filter under all
+ordinal-indexed intersections of length <κ already yields κ-index closure.
+Use a cofinal graph and the unique intersections themselves, not chosen
+club witnesses for those intersections. -/
+theorem atomic_club_meet_at_singular {δ κ μ : M.Domain}
+    (cf : M.IsCofinality J μ κ) (short : M.mem μ κ)
+    (small : ∀ γ, M.mem γ κ → AtomicIndexedClubMeet z δ γ) :
+    AtomicIndexedClubMeet z δ κ := by
+  intro F g fil gf
+  obtain ⟨f,fc⟩ := cf.hasCofinalSequence
+  have ff := fc.isSetFunctionFromTo
+  obtainₛ (point) h,hf,hr := ⟪i ∈ μ ↦ B ∈ F | InitialMeeting(δ,i,f,g,B)⟫ using J
+  case value =>
+    intro i hi
+    obtain ⟨γ,γκ,ig⟩ := ff.2.2 i hi
+    obtainₛ B,br := ⟪a ∈ δ | ∀ ξ ∈ γ, ∀ X, Formula.satisfies_orderedPairMem_iff(ξ,X,g) → a ∈ X⟫ using J
+    obtainₛ g',res := ⟪g ↾ γ⟫ using J
+    have g'f : M.IsSetFunctionFromTo J g' γ F := by
+      refine ⟨⟨res.1,fun a b c ab ac => gf.1.2 a b c ((res.2 a b).mp ab).2 ((res.2 a c).mp ac).2⟩,
+        fun a => ⟨fun aγ => ?_,fun ⟨b,ab⟩ => ((res.2 a b).mp ab).1⟩,fun a aγ => ?_⟩
+      · obtain ⟨b,_,ab⟩ := gf.2.2 a (fc.isLimitOrdinal.1.transitive γ γκ a aγ)
+        exact ⟨b,(res.2 a b).mpr ⟨aγ,ab⟩⟩
+      · obtain ⟨b,bF,ab⟩ := gf.2.2 a (fc.isLimitOrdinal.1.transitive γ γκ a aγ)
+        exact ⟨b,bF,(res.2 a b).mpr ⟨aγ,ab⟩⟩
+    obtain ⟨C,c,sub⟩ := small γ γκ F g' fil g'f
+    have bF : M.mem B F := (fil B).mpr ⟨fun a ha => ((br a).mp ha).1,C,c,
+      fun a aC => (br a).mpr ⟨c.1.1 a aC,fun ξ ξγ X ξX => sub ξ X ((res.2 ξ X).mpr ⟨ξγ,ξX⟩) a aC⟩⟩
+    refine ⟨B,bF,⟨γ,ig,br⟩,?_⟩
+    intro D hd
+    obtain ⟨γ',ig',dr⟩ := hd
+    obtain rfl := ff.1.2 i γ γ' ig ig'
+    exact z.1.eq_of_same_members B D (fun a => (br a).trans (dr a).symm)
+  obtain ⟨C,c,sub⟩ := small μ short F h fil hf
+  refine ⟨C,c,fun ξ X ξX a aC => ?_⟩
+  obtainₛ R,rr := ⟪ranₛ(f)⟫ via ff
+  obtain ⟨γ,γR,ξγ⟩ := ((fc.range_isCofinalSubset z.1 rr).2.2 ξ).mp (gf.input_mem_of_pairMember ξX)
+  obtain ⟨i,ig⟩ := (rr γ).mp γR
+  obtain ⟨B,_,ib⟩ := hf.2.2 i (ff.input_mem_of_pairMember ig)
+  obtain ⟨γ',ig',br⟩ := ((hr i B).mp ib).2
+  obtain rfl := ff.1.2 i γ γ' ig ig'
+  exact ((br a).mp (sub i B ib a aC)).2 ξ ξγ X ξX
+
+/-- On an ordinary club atom, an internal family of cofinalities bounded by
+an index set I with actual generated-club intersection closure can be
+pressed to a constant. No unrestricted Fodor property is assumed. -/
+theorem atom_cofinality_constant_of_bounded_values {ω δ I A L : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (stat : Oc_stationary_d δ A)
+    (atm : ∀ B, M.MemberSubset B δ → ¬ Oc_splits_d δ A B)
+    (club : Oc_club_d δ L)
+    (lim : ∀ a, M.mem a L → M.IsLimitOrdinal a)
+    (bounded : ∀ a γ, M.mem a A → M.mem a L → M.IsCofinality J γ a → M.mem γ I)
+    (complete : AtomicIndexedClubMeet z δ I) :
+    ∃ γ, M.mem γ I ∧ M.IsRegularCardinal J γ ∧ ∃ C, Oc_club_d δ C ∧
+      ∀ a, M.mem a A → M.mem a C → M.IsCofinality J γ a := by
+  classical
+  obtainₛ pow,hp := ⟪𝒫(δ)⟫
+  obtainₛ (point) P,pf,pr := ⟪γ ∈ I ↦ B ∈ pow |
+    ∀ a, a ∈ B ↔ a ∈ A ∧ a ∈ L ∧ isCof(γ,a)⟫ using J
+  case value =>
+    intro γ _
+    obtainₛ B,br := ⟪a ∈ A | a ∈ L ∧ isCof(γ,a)⟫ using J
+    exact ⟨B,(hp B).mpr (fun a ab => stat.1 a ((br a).mp ab).1),br,
+      fun D dr => z.1.eq_of_same_members B D (fun a => (br a).trans (dr a).symm)⟩
+  have fields {γ a} (h : AtomicRow J P γ a) : M.mem a A ∧ M.mem a L ∧ M.IsCofinality J γ a := by
+    obtain ⟨B,γB,aB⟩ := h
+    exact (((pr γ B).mp γB).2 a).mp aB
+  obtain ⟨γ,γI,trace⟩ := stationary_row_of_cover z complete (P := P) (by
+    intro C c
+    obtain ⟨D,d,dr⟩ := oc_inter_club_l J z hw wδ reg club c
+    obtain ⟨a,aA,aD⟩ := stat.2 D d
+    obtain ⟨aL,aC⟩ := (dr a).mp aD
+    obtain ⟨ν,cν⟩ := ZF.cofinality_exists_l J z (lim a aL)
+    have νI := bounded a ν aA aL cν
+    obtain ⟨B,_,νB⟩ := pf.2.2 ν νI
+    exact ⟨a,aC,ν,νI,B,νB,(((pr ν B).mp νB).2 a).mpr ⟨aA,aL,cν⟩⟩)
+  obtain ⟨a,_,h⟩ := trace δ (oc_self_club_l reg.isLimitOrdinal)
+  refine ⟨γ,γI,(fields h).2.2.isRegularCardinal z J,?_⟩
+  obtain ⟨B,bp,γB⟩ := pf.2.2 γ γI
+  have read := ((pr γ B).mp γB).2
+  apply Classical.byContradiction
+  intro no
+  apply atm B ((hp B).mp bp)
+  refine ⟨(hp B).mp bp,fun D d => ⟨?_,?_⟩⟩
+  · obtain ⟨b,bd,hb⟩ := trace D d
+    have rb := fields hb
+    exact ⟨b,rb.1,bd,(read b).mpr rb⟩
+  · apply Classical.byContradiction
+    intro notHit
+    apply no
+    refine ⟨D,d,fun b ba bd => ?_⟩
+    have bb : M.mem b B := Classical.byContradiction (fun hn => notHit ⟨b,ba,bd,hn⟩)
+    exact ((read b).mp bb).2.2
+
+
+
+/-- Select one actual indexed atom from a club-large cover of a large set.
+Only the ordinal length is small. The representative sets are the given
+internal rows, so no choice over equivalence classes is being used. -/
+theorem ultrafilter_selects_atom_from_small_cover {δ U S I P L : M.Domain}
+    (ultra : FilterZF.Maximal_d (ℳ := M) δ U)
+    (complete : OrdComplete z δ U) (small : M.mem I δ)
+    (sU : M.mem S U) (lU : M.mem L U)
+    (bounds : ∀ i B, M.PairMember J i B P → M.MemberSubset B δ)
+    (cover : ∀ a, M.mem a S → M.mem a L → ∃ i B, M.mem i I ∧ M.PairMember J i B P ∧ M.mem a B)
+    (rows : ∀ i, M.mem i I → ∃ B, M.PairMember J i B P)
+    (functional : ∀ i B B', M.PairMember J i B P → M.PairMember J i B' P → B = B') :
+    ∃ i B, M.mem i I ∧ M.PairMember J i B P ∧ M.mem B U := by
+  classical
+  apply Classical.byContradiction
+  intro none
+  obtainₛ Q,hQ := ⟪𝒫(δ)⟫
+  obtainₛ (point) g,gf,gr := ⟪i ∈ I ↦ T ∈ U |
+    ∃ B, Formula.satisfies_orderedPairMem_iff(i,B,P) ∧
+      ∀ a, a ∈ T ↔ a ∈ δ ∧ a ∉ B⟫ using J
+  case value =>
+    intro i hi
+    obtain ⟨B,iB⟩ := rows i hi
+    obtainₛ T,tr := ⟪a ∈ δ | a ∉ B⟫
+    have TU : M.mem T U := (FilterZF.maximal_decides_d (ZF.modelsKP z) hQ ultra (bounds i B iB) tr).elim
+      (fun bU => (none ⟨i,B,hi,iB,bU⟩).elim) id
+    refine ⟨T,TU,⟨B,iB,tr⟩,?_⟩
+    intro D hd
+    obtain ⟨B',iB',dr⟩ := hd
+    obtain rfl := functional i B B' iB iB'
+    exact z.1.eq_of_same_members T D (fun a => (tr a).trans (dr a).symm)
+  obtain ⟨T,TU,tr⟩ := complete I g small gf
+  obtain ⟨X,xU,xS,xL⟩ := ultra.1.2.2.2 S L sU lU
+  obtain ⟨Y,yU,yX,yT⟩ := ultra.1.2.2.2 X T xU TU
+  obtain ⟨a,ay⟩ := ultra.2.1 Y yU
+  have as' := xS a (yX a ay)
+  have al := xL a (yX a ay)
+  obtain ⟨i,B,hi,iB,aB⟩ := cover a as' al
+  obtain ⟨T',_,iT'⟩ := gf.2.2 i hi
+  obtain ⟨B',iB',read⟩ := ((gr i T').mp iT').2
+  obtain rfl := functional i B B' iB iB'
+  exact ((read a).mp (tr i T' hi iT' a (yT a ay))).2 aB
+
+/-- If a proper ordinary-club extension contains an atom A, its sets are
+exactly those containing A intersected with a club. -/
+theorem ordinary_club_extension_equals_atom {δ U A : M.Domain}
+    (fil : FilterZF.IsFilter_d (ℳ := M) δ U) (proper : FilterZF.Proper_d U)
+    (contains : ∀ C, Oc_club_d δ C → M.mem C U)
+    (AU : M.mem A U)
+    (atm : ∀ B, M.MemberSubset B δ → ¬ Oc_splits_d δ A B) :
+    Oc_slice_d δ A U := by
+  intro B
+  refine ⟨fun BU => ⟨fil.1 B BU,?_⟩,fun ⟨bδ,C,hC,inside⟩ => ?_⟩
+  · apply Classical.byContradiction
+    intro no
+    apply atm B (fil.1 B BU)
+    refine ⟨fil.1 B BU,fun C c => ⟨?_,?_⟩⟩
+    · obtain ⟨X,xU,xA,xB⟩ := fil.2.2.2 A B AU BU
+      obtain ⟨Y,yU,yX,yC⟩ := fil.2.2.2 X C xU (contains C c)
+      obtain ⟨a,ay⟩ := proper Y yU
+      exact ⟨a,xA a (yX a ay),yC a ay,xB a (yX a ay)⟩
+    · apply Classical.byContradiction
+      intro hn
+      exact no ⟨C,c,fun a aA aC => Classical.byContradiction (fun nb => hn ⟨a,aA,aC,nb⟩)⟩
+  · obtain ⟨X,xU,xA,xC⟩ := fil.2.2.2 A C AU (contains C hC)
+    exact fil.2.2.1 X B xU (fun a xa => inside a (xA a xa) (xC a xa)) bδ
+
+/-- If δ has a proper normal ultrafilter extending the ordinary clubs,
+then either δ is weakly Mahlo, or a thin-stratum decomposition of the
+kind in Goldberg 4.11 supplies a specific atom carrying that same normal
+ultrafilter. Completeness is derived from normality; it is not an
+additional choice principle. -/
+theorem normal_ultra_is_atomic_or_weaklyMahlo {ω δ U I : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (ultra : FilterZF.Maximal_d (ℳ := M) δ U)
+    (normal : OrdNormal z δ U)
+    (contains : ∀ C, Oc_club_d δ C → M.mem C U)
+    (small : M.mem I δ)
+    (decomp : ∀ γ, M.mem γ δ → M.IsRegularCardinal J γ →
+      ∃ P L Pow, M.IsPowerSetOf Pow δ ∧ M.IsSetFunctionFromTo J P I Pow ∧
+        Oc_club_d δ L ∧
+        (∀ a, M.mem a L → M.IsCofinality J γ a →
+          ∃ i B, M.mem i I ∧ M.PairMember J i B P ∧ M.mem a B) ∧
+        (∀ i B, M.PairMember J i B P →
+          ∀ X, M.MemberSubset X δ → ¬ Oc_splits_d δ B X)) :
+    WeaklyMahlo z ω δ ∨ ∃ A, M.mem A U ∧ Oc_slice_d δ A U ∧
+      (∀ X, M.MemberSubset X δ → ¬ Oc_splits_d δ A X) := by
+  classical
+  by_cases good : WeaklyMahlo z ω δ
+  · exact .inl good
+  right
+  have bad : ∃ C, Oc_club_d δ C ∧ ∀ a, M.mem a C → ¬ M.IsRegularCardinal J a := by
+    apply Classical.byContradiction
+    intro no
+    apply good
+    refine ⟨wδ,reg,fun C c => ?_⟩
+    apply Classical.byContradiction
+    intro none
+    exact no ⟨C,c,fun a aC ra => none ⟨a,aC,ra⟩⟩
+  obtain ⟨C,c,no⟩ := bad
+  obtain ⟨γ,S,γδ,SU,_,cf⟩ := constant_cofinality_on_bad_club z hw wδ reg normal contains c no
+  obtain ⟨a,aS⟩ := ultra.2.1 S SU
+  obtain ⟨P,L,Pow,pow,pf,cl,cover,atoms⟩ := decomp γ γδ ((cf a aS).2.isRegularCardinal z J)
+  obtain ⟨i,A,_,iA,AU⟩ := ultrafilter_selects_atom_from_small_cover z ultra
+    (normal_ultra_complete z reg ultra normal contains) small SU (contains L cl)
+    (fun i B ib => (pow B).mp (pf.output_mem_of_pairMember ib))
+    (fun a as' al => cover a al (cf a as').2)
+    (fun i hi => (pf.2.2 i hi).imp fun _ h => h.2)
+    (fun i B B' ib ib' => pf.1.2 i B B' ib ib')
+  exact ⟨A,AU,ordinary_club_extension_equals_atom ultra.1 ultra.2.1 contains AU (atoms i A iA),atoms i A iA⟩
+
+#print axioms ultrafilter_selects_atom_from_small_cover
+#print axioms ordinary_club_extension_equals_atom
+#print axioms normal_ultra_is_atomic_or_weaklyMahlo
+
+#print axioms atomic_club_meet_at_singular
+#print axioms atom_cofinality_constant_of_bounded_values
+
 #print axioms normal_filter_trace_cutoff_of_bad_club
 #print axioms weaklyMahlo_of_all_regular_traces_positive
 

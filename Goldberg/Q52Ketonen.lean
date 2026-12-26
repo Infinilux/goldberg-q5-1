@@ -1,6 +1,4 @@
 import Goldberg.Q52TraceFilter
-import Goldberg.Q52ClubCompleteness
-import Goldberg.Q52MeasureExistence
 
 /-! Cofinality cuts in the Ketonen route. On the genuine bad club, every
 cofinality is strictly above the canonical least bounded cut in that

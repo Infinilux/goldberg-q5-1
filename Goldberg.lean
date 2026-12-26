@@ -17,6 +17,11 @@ import Goldberg.Q52ClubCompleteness
 import Goldberg.Q52SampleMeasure
 import Goldberg.Q52HighNormalMeasure
 import Goldberg.Q52LocalLos
+import Goldberg.Q52FixedStratum
+import Goldberg.Q52Ketonen
+import Goldberg.Q52MeasureSelection
+import Goldberg.Q52SVC
+import Goldberg.Q52WellorderedUltrafilters
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
@@ -62,3 +67,12 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Internal.trace_filter_normal_extension_mahlo
 #check Goldberg.Internal.uniform_pool_fullness_obstruction
 #check Goldberg.Internal.question52_or_unbounded_singular_limit_gaps
+
+-- Additional independently checked Q5.2 reductions (the unrestricted question remains open).
+#check Goldberg.Internal.wellordered_full_stationary_measures_of_rankBerkeley
+#check Goldberg.Internal.weaklyMahlo_of_local_product_cover
+#check Goldberg.Internal.trace_filter_weak_normal_extension_mahlo
+#check Goldberg.Internal.no_regressive_stationary_with_locally_bounded_club_pool
+#check Goldberg.Internal.actual_successor_compression_carrier_not_atomic
+#check Goldberg.Internal.smap_fixed_stratum_on_ordinary_club
+#check Goldberg.Internal.normal_ultra_sees_small_family_regular

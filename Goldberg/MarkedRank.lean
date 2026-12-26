@@ -1,4 +1,4 @@
-import Goldberg.FixedQuotient
+import Goldberg.MarkedFixedQuotient
 import YesMetaZFC.SetTheory.Ord.AdditionTail
 
 /-! # Marking an arbitrary limit ordinal without a cardinal marker

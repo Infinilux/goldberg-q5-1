@@ -272,4 +272,110 @@ theorem application_antichain_cardinal_bound
         seqW frame points anti AW allK nω nf layer)
 
 #print axioms application_antichain_cardinal_bound
+
+noncomputable abbrev ketEmbeddingAntichainFormula : Formula 1 3 :=
+  ketEmbeddingAntichain_m (𝒞 := kpair_convention_l) (.bound 0) (.bound 1) (.bound 2)
+
+noncomputable abbrev ketMaximalFormula : Formula 1 2 :=
+  ketMaximal_m (.bound 0) (.bound 1)
+
+noncomputable abbrev ketRankDataFormula : Formula 1 4 :=
+  ketRankData_m (𝒞 := kpair_convention_l) (.bound 0) (.bound 1) (.bound 2) (.bound 3)
+
+noncomputable abbrev appAntichainFrameFormula : Formula 1 9 :=
+  appAntichainFrame_m (𝒞 := kpair_convention_l) (.bound 0) (.bound 1) (.bound 2)
+    (.bound 3) (.bound 4) (.bound 5) (.bound 6) (.bound 7) (.bound 8)
+
+/-- The real first-stage frame from one suitable high-rank embedding.
+All comparisons use the genuine Ketonen powerset restriction; all
+equal-rank ultrafilter fixedness uses proved Goldberg 4.6. -/
+theorem application_initial_frame
+    {ω α V c R j lam δ θ W cW RW K rel r f P cp Rp e k k' ξ : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J α V) (lim : M.IsLimitOrdinal α)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (od : M.IsOrdinal δ) (oθ : M.IsOrdinal θ) (sub : M.MemberSubset θ W)
+    (ωfix : Rd_entry_d ω ω j) (δfix : Rd_entry_d δ δ j)
+    (Kfix : Rd_entry_d K K j) (rfix : Rd_entry_d r r j)
+    (lamθ : M.mem lam θ) (kl : M.mem k lam) (k'l : M.mem k' lam)
+    (wk : M.mem ω k) (kk' : M.mem k k') (crit : Rd_entry_d k k' j)
+    (fixed : ∀ x, M.mem x k → Rd_entry_d x x j)
+    (_srcW : Smem_d J cW W RW) (mapf : Smap_d J ω cW cW W W f)
+    (readf : ∀ U G, Rd_entry_d U G f ↔ M.mem U W ∧ Rd_entry_d U G j)
+    (pow : M.IsPowerSetOf P δ) (srcP : Smem_d J cp P Rp)
+    (mapP : Smap_d J ω cp cp P P e)
+    (readP : ∀ X Y, Rd_entry_d X Y e ↔ M.mem X P ∧ Rd_entry_d X Y j)
+    (oξ : M.IsOrdinal ξ) (ξV : M.mem ξ V)
+    (test : ∀ U, (∀ B, M.mem B U → M.MemberSubset B δ) →
+      ReducedWellFoundedOn z δ ξ U → ∀ η, M.IsOrdinal η → ReducedWellFoundedOn z δ η U)
+    (data : KetRankData J δ K rel r)
+    (refAnti : Lr_reflect_d ketEmbeddingAntichainFormula V)
+    (refMax : Lr_reflect_d ketMaximalFormula V) :
+    AppAntichainFrame J ω lam δ θ W cW K r f := by
+  have tr := v_transitive_l J rk
+  have klθ := oθ.transitive lam lamθ k kl
+  have k'θ := oθ.transitive lam lamθ k' k'l
+  have pull := ketonen_power_pullback_of_rank z hw rk lim src map δfix pow oξ ξV test readP
+  refine ⟨mapf,⟨k,kl,k',k'l,wk,kk',(readf k k').mpr ⟨sub k klθ,crit⟩,
+    fun t tk => (readf t t).mpr ⟨sub t (oθ.transitive k klθ t tk),fixed t tk⟩⟩,?_,?_,?_⟩
+  · intro A AW B BW AB anti
+    have ABj := ((readf A B).mp AB).2
+    have move := graph_reflected_transfer z hw tr src map ketEmbeddingAntichainFormula (by decide) refAnti
+      (triple M ω δ A) (triple M ω δ B)
+      (Fin.cases ωfix (Fin.cases δfix (Fin.cases ABj (fun i => Fin.elim0 i))))
+    rw [ketEmbeddingAntichain_sat_l J z.1,ketEmbeddingAntichain_sat_l J z.1] at move
+    exact move.mp anti
+  · intro U UK G GW UG
+    have uj := ((readf U G).mp UG).2
+    refine ⟨P,cp,Rp,e,pow,srcP,mapP,pull,fun B BU => ?_⟩
+    have Bδ := ((data.1 U).mp UK).1.1 B BU
+    have BP := (pow B).mpr Bδ
+    obtain ⟨B',_,Be⟩ := mapP.1.1.2.2 B BP
+    exact ⟨B',Be,(map.member_l J z hw src src ((readP B B').mp Be).2 uj).mp BU⟩
+  · intro U UK G GW a aθ uu UG Ua afix
+    have uj := ((readf U G).mp UG).2
+    have aj := ((readf a a).mp afix).2
+    have GK := (map.member_l J z hw src src uj Kfix).mp UK
+    let env (x y : M.Domain) : Env M 2 := ⟨Fin.cases x (fun _ => y),fun _ => x⟩
+    have move := graph_reflected_transfer z hw tr src map ketMaximalFormula (by decide) refMax
+      (env δ U) (env δ G) (Fin.cases δfix (Fin.cases uj (fun i => Fin.elim0 i)))
+    rw [ketMaximal_sat_l,ketMaximal_sat_l] at move
+    have gu := move.mp uu
+    have ga := (map.entry_l z hw tr tr src src uj aj rfix).mp Ua
+    exact fun x => by
+      obtain rfl := ketonen_fixed_of_equal_rank z hw rk lim src map od δfix oξ ξV test data.1
+        data.2.1 data.2.2 UK GK uj uu gu Ua ga
+      exact Iff.rfl
+
+/-- Propagate the exact frame along the actual internal omega sequence
+by one reflected formula and internal induction. -/
+theorem application_frame_all_stages
+    {ω α V c R j lam δ θ W cW K r seq : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J α V)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (ωfix : Rd_entry_d ω ω j) (lamfix : Rd_entry_d lam lam j)
+    (δfix : Rd_entry_d δ δ j) (θfix : Rd_entry_d θ θ j)
+    (Wfix : Rd_entry_d W W j) (cfix : Rd_entry_d cW cW j)
+    (Kfix : Rd_entry_d K K j) (rfix : Rd_entry_d r r j)
+    (ref : Lr_reflect_d appAntichainFrameFormula V)
+    (s : BoundedApplicationSequence z ω V W θ j seq)
+    (initial : ∀ e f, (∀ x, ¬ M.mem x e) → M.PairMember J e f seq →
+      AppAntichainFrame J ω lam δ θ W cW K r f) :
+    ∀ n, M.mem n ω → ∀ f, M.PairMember J n f seq → AppAntichainFrame J ω lam δ θ W cW K r f := by
+  apply hw.induction
+  · obtainₛ D,hD := ⟪n ∈ ω | ∀ f, rd_entry0_sat_l(n,f,seq) → AppAntichainFrame(ω,lam,δ,θ,W,cW,K,r,f)⟫ using J
+    exact ⟨D,hD⟩
+  · exact fun e he f ef => initial e f he ef
+  · intro n nω ih m ms g mg
+    obtain ⟨f,_,nf⟩ := s.graph.2.2 n nω
+    have fg := s.successor n m f g ms nf mg
+    let env (u : M.Domain) : Env M 9 := ⟨Fin.cases ω (Fin.cases lam (Fin.cases δ
+      (Fin.cases θ (Fin.cases W (Fin.cases cW (Fin.cases K (Fin.cases r (fun _ => u)))))))),fun _ => ω⟩
+    have move := graph_reflected_transfer z hw (v_transitive_l J rk) src map appAntichainFrameFormula (by decide) ref
+      (env f) (env g) (Fin.cases ωfix (Fin.cases lamfix (Fin.cases δfix (Fin.cases θfix
+        (Fin.cases Wfix (Fin.cases cfix (Fin.cases Kfix (Fin.cases rfix (fun _ => fg)))))))))
+    rw [appAntichainFrame_sat_l J z.1,appAntichainFrame_sat_l J z.1] at move
+    exact move.mp (ih f nf)
+
+#print axioms application_initial_frame
+#print axioms application_frame_all_stages
 end Goldberg.Internal

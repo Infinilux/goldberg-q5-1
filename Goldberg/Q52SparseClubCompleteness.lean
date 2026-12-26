@@ -45,7 +45,7 @@ limit cardinal. -/
 theorem rankBerkeley_unbounded_sparse_full_ordinary_atoms
     {ω lam b : M.Domain} (hw : M.IsOmega ω)
     (rb : OrdinaryRankBerkeley J ω lam) (ob : M.IsOrdinal b) :
-    ∃ η μ, M.mem b η ∧ M.IsOrdinal η ∧ M.MemberSubset η μ ∧
+    ∃ η μ, M.mem b η ∧ M.IsOrdinal η ∧ AlmostSupercompactLimit z ω η ∧ M.MemberSubset η μ ∧
       M.IsRegularCardinal J μ ∧ (∃ D, StratumNormalMeasure J μ D) ∧
       (∀ r, M.mem r μ → M.MemberSubset η r → ¬ M.IsRegularCardinal J r) ∧
       (∀ T, Oc_stationary_d μ T → ∃ A U, M.MemberSubset A T ∧ M.mem T U ∧
@@ -97,7 +97,7 @@ theorem rankBerkeley_unbounded_sparse_full_ordinary_atoms
       have wk := full k V (ek c ce) inf.1.1 vu.1 vu.2.1 vc k inf.1.1
       obtain ⟨rk,D,du,dn,dc⟩ := wellfounded_measurable_normal_measure z hw inf vu vc vf wk
       exact ⟨k,ek,rr.1.1.transitive k kr,rk,D,du.1,du.2.1,du.2.2,dn,dc⟩
-  refine ⟨η,μ,oe.transitive q qe b bq,oe,em,rm,nm,?_,?_⟩
+  refine ⟨η,μ,oe.transitive q qe b bq,oe,asc',em,rm,nm,?_,?_⟩
   · intro r rμ er rr
     have st : Oc_stationary_d r r := ⟨fun _ h => h,fun C cc => by
       obtain ⟨x,xc⟩ := cc.2 ω (er ω we)
@@ -164,13 +164,13 @@ theorem ordinary_club_complete_of_full_atoms
 theorem rankBerkeley_unbounded_complete_ordinary_club_filter
     {ω lam b : M.Domain} (hw : M.IsOmega ω)
     (rb : OrdinaryRankBerkeley J ω lam) (ob : M.IsOrdinal b) :
-    ∃ η μ, M.mem b η ∧ M.IsOrdinal η ∧ M.MemberSubset η μ ∧
+    ∃ η μ, M.mem b η ∧ M.IsOrdinal η ∧ AlmostSupercompactLimit z ω η ∧ M.MemberSubset η μ ∧
       M.IsRegularCardinal J μ ∧ (∃ D, StratumNormalMeasure J μ D) ∧
       (∀ r, M.mem r μ → M.MemberSubset η r → ¬ M.IsRegularCardinal J r) ∧
       (∀ F, Oc_club_filter_d μ F → OrdComplete z μ F) := by
-  obtain ⟨η,μ,be,oe,em,rm,nm,gap,atoms⟩ :=
+  obtain ⟨η,μ,be,oe,asc,em,rm,nm,gap,atoms⟩ :=
     rankBerkeley_unbounded_sparse_full_ordinary_atoms z hw rb ob
-  exact ⟨η,μ,be,oe,em,rm,nm,gap,fun F read => ordinary_club_complete_of_full_atoms z rm read atoms⟩
+  exact ⟨η,μ,be,oe,asc,em,rm,nm,gap,fun F read => ordinary_club_complete_of_full_atoms z rm read atoms⟩
 
 #print axioms ordinary_club_complete_of_full_atoms
 #print axioms rankBerkeley_unbounded_complete_ordinary_club_filter

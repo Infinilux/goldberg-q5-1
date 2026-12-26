@@ -319,4 +319,231 @@ theorem ordinaryClub_etaComplete_of_asc
   exact fun x hx => ku A AP iA x (((read x).mp hx).2 K kB)
 
 #print axioms ordinaryClub_etaComplete_of_asc
+
+/-- Actual ordinary club filter in the same model, proper and eta-complete.
+The membership equivalence also identifies it as the generated filter. -/
+theorem ordinaryClubFilter_exists_and_complete
+    {ω η δ κ : M.Domain}
+    (hw : M.IsOmega ω) (oe : M.IsOrdinal η) (wη : M.mem ω η)
+    (asc : AlmostSupercompactLimit z ω η) (cf : M.IsCofinality J κ δ)
+    (ηκ : M.MemberSubset η κ) :
+    ∃ F, IsFilter_d (ℳ := M) δ F ∧ Proper_d F ∧
+      (∀ A, M.mem A F ↔ M.MemberSubset A δ ∧
+        ∃ C, Oc_club_d δ C ∧ M.MemberSubset C A) ∧
+      (∀ b f, M.mem b η → M.IsSetFunctionFromTo J f b F →
+        ∃ C, M.mem C F ∧ ∀ i A, M.mem i b →
+          M.PairMember J i A f → M.MemberSubset C A) := by
+  have reg := cf.isRegularCardinal z J
+  have wκ := ηκ ω wη
+  obtain ⟨s,co⟩ := cf.hasCofinalSequence
+  have lim := co.isLimitOrdinal
+  have count : BoundedIndex J ω δ := boundedIndex_of_cofinality z cf (fun g gf => by
+    obtainₛ D,rd := ⟪ranₛ(g)⟫ using J
+    obtain ⟨c,hc,upper⟩ := (reg.range_bounded_of_domain_mem z J wκ gf rd).exists_bound
+    obtain ⟨d,hd,cd⟩ := reg.isLimitOrdinal.2.2 c hc
+    exact ⟨d,hd,fun i y iy => (upper y ((rd y).mpr ⟨i,iy⟩)).elim
+      (fun eq => eq.symm ▸ cd) (fun yc => (reg.1.1.mem hd).transitive c cd y yc)⟩)
+  obtainₛ P,pow := ⟪𝒫(δ)⟫
+  obtainₛ F,f := ⟪A ∈ P | ∃ C, oc_club_sat_l(δ,C) ∧ C ⊆ A⟫
+  have spec A : M.mem A F ↔ M.MemberSubset A δ ∧
+      ∃ C, Oc_club_d δ C ∧ M.MemberSubset C A := by rw [f A,pow A]; rfl
+  have base : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,lim.2.2⟩
+  refine ⟨F,⟨fun A AF => ((spec A).mp AF).1,
+    (spec δ).mpr ⟨fun _ h => h,δ,base,fun _ h => h⟩,?_ ,?_⟩,?_,spec,?_⟩
+  · intro A B AF AB Bδ
+    obtain ⟨C,cc,ca⟩ := ((spec A).mp AF).2
+    exact (spec B).mpr ⟨Bδ,C,cc,fun x hx => AB x (ca x hx)⟩
+  · intro A B AF BF
+    obtain ⟨C,cc,ca⟩ := ((spec A).mp AF).2
+    obtain ⟨D,dc,db⟩ := ((spec B).mp BF).2
+    obtain ⟨E,ec,eC,eD⟩ := ordinaryClub_pair_bounded z hw lim count cc dc
+    exact ⟨E,(spec E).mpr ⟨ec.1.1,E,ec,fun _ h => h⟩,
+      fun x hx => ca x (eC x hx),fun x hx => db x (eD x hx)⟩
+  · intro A AF
+    obtain ⟨C,cc,ca⟩ := ((spec A).mp AF).2
+    obtain ⟨x,xδ⟩ := lim.2.1
+    obtain ⟨y,yC,_⟩ := cc.2 x xδ
+    exact ⟨y,ca y yC⟩
+  · intro b G bη gg
+    have gP : M.IsSetFunctionFromTo J G b P := ⟨gg.1,gg.2.1,fun i ib => by
+      obtain ⟨A,AF,iA⟩ := gg.2.2 i ib
+      exact ⟨A,(pow A).mpr (((spec A).mp AF).1),iA⟩⟩
+    obtain ⟨C,cc,all⟩ := ordinaryClub_etaComplete_of_asc z hw oe wη asc cf ηκ pow bη gP
+      (fun i A iA => ((spec A).mp (gg.output_mem_of_pairMember iA)).2)
+    exact ⟨C,(spec C).mpr ⟨cc.1.1,C,cc,fun _ h => h⟩,fun i A _ iA => all i A iA⟩
+
+#print axioms ordinaryClubFilter_exists_and_complete
+
+set_predicate BasisPrefix / basisPrefix_m (D X P f b C) in M :=
+  ⟪C ∈ D ∧ ∀ i ∈ b, ∀ A ∈ P, rd_entry0_sat_l(i,A,f) → UnderClub(X,C,A)⟫
+
+theorem basisPrefix_delta {n : Nat} (D X P f b C : Term n) :
+    Formula.IsDelta0 (basisPrefix_m D X P f b C) :=
+  .conj (.mem ..) (.forallMem _ (.forallMem _
+    (.imp (rd_entry0_delta_l ..) (underClub_bdd ..))))
+
+private set_predicate BasisPrefixBad / basisPrefixBad_m (D X P f b) in M :=
+  ⟪¬ ∃ C, BasisPrefix(D,X,P,f,b,C)⟫
+
+include z in
+private theorem least_bad_basis_prefix {D X P f b : M.Domain}
+    (ob : M.IsOrdinal b) (bad : BasisPrefixBad (M := M) D X P f b) :
+    ∃ a, (a = b ∨ M.mem a b) ∧ BasisPrefixBad (M := M) D X P f a ∧
+      ∀ i, M.mem i a → ∃ C, BasisPrefix (M := M) D X P f i C := by
+  let kp := ZF.modelsKP z
+  obtainₛ t,ht := ⟪succₛ(b)⟫
+  have ot := KP.successor_isOrdinal kp ob ht
+  obtainₛ S,hS := ⟪i ∈ t | BasisPrefixBad(D,X,P,f,i)⟫
+  obtain ⟨a,as,least⟩ := ot.least_eq_l z.1 (fun x hx => ((hS x).mp hx).1)
+    ⟨b,(hS b).mpr ⟨ht.predecessor_mem,bad⟩⟩
+  have atS := ((hS a).mp as).1
+  refine ⟨a,?_,((hS a).mp as).2,?_⟩
+  · rcases (ht a).mp atS with ab | eq
+    · exact .inr ab
+    · exact .inl (z.1.eq_of_same_members a b eq)
+  · intro i ia
+    apply Classical.byContradiction
+    intro no
+    have ist := (hS i).mpr ⟨ot.transitive a atS i ia,no⟩
+    rcases least i ist with eq | ai
+    · exact KP.mem_irrefl_d kp a (eq.symm ▸ ia)
+    · exact KP.mem_irrefl_d kp a ((ot.mem atS).transitive i ia a ai)
+
+/-- A version of the least-failed-prefix argument for arbitrary sample
+spaces X and a named club-like basis D. Only the bounded predicate of
+membership in D is moved along the elementary graph, not the original
+definition of membership in D. -/
+theorem namedBasis_etaComplete_of_asc
+    {ω η δ D X P b f : M.Domain}
+    (hw : M.IsOmega ω) (oe : M.IsOrdinal η)
+    (asc : AlmostSupercompactLimit z ω η)
+    (reg : M.IsRegularCardinal J δ) (ηδ : M.MemberSubset η δ)
+    (nonempty : ∃ C, M.mem C D)
+    (pair : ∀ C E, M.mem C D → M.mem E D →
+      ∃ L, M.mem L D ∧ M.MemberSubset L C ∧ M.MemberSubset L E)
+    (intersect : ∀ B, M.MemberSubset B D → BoundedIndex J B δ →
+      ∃ C, M.mem C D ∧ ∀ K, M.mem K B → M.MemberSubset C K)
+    (bη : M.mem b η) (fn : M.IsSetFunctionFromTo J f b P)
+    (positive : ∀ i A, M.PairMember J i A f →
+      ∃ C, M.mem C D ∧ UnderClub (M := M) X C A) :
+    ∃ C, M.mem C D ∧ ∀ i A, M.PairMember J i A f → UnderClub (M := M) X C A := by
+  let kp := ZF.modelsKP z
+  have mono {C E A : M.Domain} (p : UnderClub (M := M) X E A)
+      (sub : M.MemberSubset C E) : UnderClub (M := M) X C A :=
+    fun x hx small => p x hx (fun y hy => sub y (small y hy))
+  apply Classical.byContradiction
+  intro bad
+  have no : BasisPrefixBad (M := M) D X P f b := by
+    intro h
+    obtain ⟨C,cc,under⟩ := h
+    exact bad ⟨C,cc,fun i A ia => under i (fn.input_mem_of_pairMember ia) A (fn.output_mem_of_pairMember ia) ia⟩
+  obtain ⟨a,ab,aBad,earlier⟩ := least_bad_basis_prefix z (oe.mem bη) no
+  have aη : M.mem a η := ab.elim (fun e => e.symm ▸ bη) (fun h => oe.transitive b bη a h)
+  have oa := oe.mem aη
+  have asub : M.MemberSubset a b := ab.elim (fun e => e ▸ fun _ h => h)
+    (fun h => (oe.mem bη).transitive a h)
+  have al : M.IsLimitOrdinal a := by
+    refine ⟨oa,?_,?_⟩
+    · apply Classical.byContradiction
+      intro no
+      obtain ⟨C,cd⟩ := nonempty
+      exact aBad ⟨C,cd,fun i ia => (no ⟨i,ia⟩).elim⟩
+    · intro i ia
+      apply Classical.byContradiction
+      intro no
+      obtain ⟨K,kc,ku⟩ := earlier i ia
+      obtain ⟨A,AP,iA⟩ := fn.2.2 i (asub i ia)
+      obtain ⟨L,lc,lu⟩ := positive i A iA
+      obtain ⟨E,dc,dk,dl⟩ := pair K L kc lc
+      apply aBad
+      refine ⟨E,dc,fun j ja Y YP jY => ?_⟩
+      rcases oa.compare_eq_l z.1 ja ia with eq | ji | ij
+      · subst j
+        have e := fn.1.2 i Y A jY iA
+        exact e.symm ▸ mono lu dl
+      · exact mono (ku j ji Y YP jY) dk
+      · exact (no ⟨j,ja,ij⟩).elim
+  obtain ⟨p₀,pDX⟩ := (kp_pair_l kp).total D X
+  obtain ⟨p₁,pPf⟩ := (kp_pair_l kp).total P f
+  obtain ⟨p,pp⟩ := (kp_pair_l kp).total p₀ p₁
+  obtain ⟨α,W,rw,lw,pW,eW,_,_⟩ := limit_rank_for_parameters z (A := p) (ρ := η) (lam := η) (ζ := η)
+  have eα := ZF.v_ordinal_height_l z rw oe eW
+  obtain ⟨ν,V,c,d,R,T,g,p',ne,rv,lv,src,dst,map,fix,ep⟩ :=
+    asc a α W p aη eα rw lw pW
+  have tv := v_transitive_l J rv
+  have tw := v_transitive_l J rw
+  obtain ⟨u,v,_,_,_,eu,ev⟩ := map.kpair_preimage_l z hw tv tw src dst ep pp
+  obtain ⟨D',X',_,_,_,ed,eX⟩ := map.kpair_preimage_l z hw tv tw src dst eu pDX
+  obtain ⟨P',f',_,_,_,eP,ef⟩ := map.kpair_preimage_l z hw tv tw src dst ev pPf
+  have DW := map.1.1.output_mem_of_pairMember ed
+  have aV := map.1.1.input_mem_of_pairMember fix
+  obtainₛ B,hB := ⟪C ∈ D | ∃ t ∈ V, rd_entry0_sat_l(t,C,g)⟫
+  have idx := boundedIndex_of_almostSupercompactLimit z Classical.em hw oe asc ne rv ηδ reg
+  obtain ⟨default,dd⟩ := reg.isLimitOrdinal.2.1
+  have sm := boundedIndex_of_graph_image z Classical.em dd idx
+    (fn0_of_function_l kp map.1.1) (A := B) (fun C cb => ((hB C).mp cb).2)
+  obtain ⟨C,cc,read⟩ := intersect B (fun K kb => ((hB K).mp kb).1) sm
+  apply aBad
+  refine ⟨C,cc,?_⟩
+  intro i ia A AP iA
+  obtain ⟨j,ja,ij⟩ := al.2.2 i ia
+  obtain ⟨j',_,jj⟩ := map.1.1.2.2 j (tv a aV j ja)
+  have j'a := (map.member_l J z hw src dst jj fix).mp ja
+  have ij' := map.ordinal_le_l z hw tv tw src dst jj (oa.mem ja) i ij
+  obtain ⟨K,kD,under⟩ := earlier j' j'a
+  have KW := tw D DW K kD
+  let env (D X P f b : M.Domain) : Env M 5 :=
+    ⟨Fin.cases D (Fin.cases X (Fin.cases P (Fin.cases f (fun _ => b)))),fun _ => D⟩
+  let φ : Formula 1 6 := basisPrefix_m (.bound 1) (.bound 2) (.bound 3) (.bound 4) (.bound 5) .newest
+  have sat (D X P f b C : M.Domain) :
+      Formula.satisfies ((env D X P f b).push C) φ ↔ BasisPrefix (M := M) D X P f b C := by
+    rw [show φ = basisPrefix_m (.bound 1) (.bound 2) (.bound 3) (.bound 4) (.bound 5) .newest from rfl,
+      basisPrefix_sat_l z.1]
+    exact Iff.rfl
+  have ex := map.exists_delta_l z hw tv tw src dst φ (by decide) (basisPrefix_delta ..)
+    (env D' X' P' f' j) (env D X P f j') (Fin.cases ed (Fin.cases eX (Fin.cases eP (Fin.cases ef (fun _ => jj)))))
+  obtain ⟨t,tV,tc⟩ := ex.mpr ⟨K,KW,(sat D X P f j' K).mpr ⟨kD,under⟩⟩
+  obtain ⟨L,_,te⟩ := map.1.1.2.2 t tV
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+  have tr := bd φ (basisPrefix_delta ..) (by decide)
+    ((env D' X' P' f' j).push t) ((env D X P f j').push L)
+    (Fin.cases te (Fin.cases ed (Fin.cases eX (Fin.cases eP (Fin.cases ef (fun _ => jj))))))
+  obtain ⟨lc,lu⟩ := (sat D X P f j' L).mp (tr.mp tc)
+  exact mono (lu i ij' A AP iA) (read L ((hB L).mpr ⟨lc,t,tV,te⟩))
+
+/-- In particular the actual sample filter [δ]^ω from Q5.1 is
+eta-complete, with no choice of one club per family member. -/
+theorem sampleFilter_etaComplete_of_asc
+    {ω η δ X S F : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ)
+    (oe : M.IsOrdinal η) (asc : AlmostSupercompactLimit z ω η)
+    (reg : M.IsRegularCardinal J δ) (ηδ : M.MemberSubset η δ)
+    (p : Presentation J ω δ X S F) :
+    ∀ b f, M.mem b η → M.IsSetFunctionFromTo J f b F →
+      ∃ K, M.mem K F ∧ ∀ i A, M.mem i b →
+        M.PairMember J i A f → M.MemberSubset K A := by
+  intro b f bη fn
+  obtainₛ D,hD := ⟪C ∈ 𝒫(δ) | OmegaClub(ω,δ,C)⟫ using J
+  have spec C : M.mem C D ↔ OmegaClub J ω δ C :=
+    ⟨fun h => ((hD C).mp h).2,fun h => (hD C).mpr ⟨h.1,h⟩⟩
+  have nonempty : ∃ C, M.mem C D := ⟨δ,(spec δ).mpr
+    ⟨fun _ h => h,reg.isLimitOrdinal.2.2,fun _ h _ _ => h⟩⟩
+  have pair C E (CD : M.mem C D) (ED : M.mem E D) :
+      ∃ L, M.mem L D ∧ M.MemberSubset L C ∧ M.MemberSubset L E := by
+    obtain ⟨L,lc,subC,subE⟩ := omegaClub_pair J z hw wd reg ((spec C).mp CD) ((spec E).mp ED)
+    exact ⟨L,(spec L).mpr lc,subC,subE⟩
+  have inter B (sub : M.MemberSubset B D) (small : BoundedIndex J B δ) :
+      ∃ C, M.mem C D ∧ ∀ K, M.mem K B → M.MemberSubset C K := by
+    obtain ⟨C,cc,read⟩ := omegaClub_intersection J z hw wd reg small (fun K kB => (spec K).mp (sub K kB))
+    exact ⟨C,(spec C).mpr cc,fun K kB x hx => ((read x).mp hx).2 K kB⟩
+  obtain ⟨C,cD,all⟩ := namedBasis_etaComplete_of_asc z hw oe asc reg ηδ nonempty pair inter
+    bη fn (fun i A iA => by
+      obtain ⟨C,c,under⟩ := presentation_underClub z hw wd reg p A (fn.output_mem_of_pairMember iA)
+      exact ⟨C,(spec C).mpr c,under⟩)
+  obtainₛ K,hK := ⟪x ∈ X | x ⊆ C⟫
+  exact ⟨K,p.contains K ((p.base K).mpr ⟨C,(spec C).mp cD,hK⟩),
+    fun i A _ iA x hx => all i A iA x ((hK x).mp hx).1 ((hK x).mp hx).2⟩
+
+#print axioms namedBasis_etaComplete_of_asc
+#print axioms sampleFilter_etaComplete_of_asc
 end Goldberg.Internal

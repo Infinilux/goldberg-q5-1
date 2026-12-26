@@ -1,4 +1,5 @@
 import Goldberg.Bounded
+import Goldberg.InternalClubs
 
 /- Reduce the transfer assumptions to bounded elementarity, two powersets,
 a graph on the source events, a common set and quotient coverage. -/
@@ -103,7 +104,8 @@ end Frame
 
 variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
-/-- The set-theoretic input left to construct in the internal development. -/
+/-- The original transfer interface. Properness is now supplied by `presentation_proper`
+for regular uncountable δ; `FrameDataAt` below isolates the remaining input. -/
 def DataAt (ω δ : M.Domain) :=
   ∀ X S F, Presentation I ω δ X S F →
     Proper_d (ℳ := M) F ∧ ∃ Y E C K, OmegaClub I ω δ C ∧ Samples M X C K ∧
@@ -120,5 +122,23 @@ theorem question_of_data (z : M.Models ZF) (em : ∀ P : Prop, P ∨ ¬P)
     ∃ ω δ, M.IsOmega ω ∧ M.mem ω δ ∧ M.IsRegularCardinal I δ ∧ AnswerAt I ω δ := by
   obtain ⟨ω,δ,hw,lt,reg,h⟩ := input
   exact question_of_reflection I z em ⟨ω,δ,hw,lt,reg,reflect_of_data I z h⟩
+
+/-- Only the common club and transfer data remain to be constructed at δ. -/
+def FrameDataAt (ω δ : M.Domain) :=
+  ∀ X S F, Presentation I ω δ X S F →
+    ∃ Y E C K, OmegaClub I ω δ C ∧ Samples M X C K ∧
+      Nonempty (Frame M Y E X F K)
+
+theorem data_of_frameData (z : M.Models ZF) {ω δ : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal I δ)
+    (h : FrameDataAt I ω δ) : DataAt I ω δ := by
+  intro X S F p
+  exact ⟨presentation_proper I z hw wd reg p,h X S F p⟩
+
+theorem question_of_frameData (z : M.Models ZF) (em : ∀ P : Prop, P ∨ ¬P)
+    (input : ∃ ω δ, M.IsOmega ω ∧ M.mem ω δ ∧ M.IsRegularCardinal I δ ∧ FrameDataAt I ω δ) :
+    ∃ ω δ, M.IsOmega ω ∧ M.mem ω δ ∧ M.IsRegularCardinal I δ ∧ AnswerAt I ω δ := by
+  obtain ⟨ω,δ,hw,wd,reg,h⟩ := input
+  exact question_of_data I z em ⟨ω,δ,hw,wd,reg,data_of_frameData I z hw wd reg h⟩
 
 end Goldberg.Internal

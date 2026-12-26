@@ -1,7 +1,7 @@
 import Goldberg.Q52SampleMeasure
 
 /-! The exact smaller completeness degree of a genuinely incomplete
-ordinal ultrafilter. This is the proper-range refinement of the minimum
+arbitrary-carrier ultrafilter. This is the proper-range refinement of the minimum
 nonconstant-map argument; it does not require the original ultrafilter
 to be normal or well-founded. -/
 set_option autoImplicit false
@@ -22,16 +22,16 @@ private set_predicate DegreeNonconstantMap / degreeNonconstantMap_m (D U k) in M
 strictly smaller true measurable degree `κ` at least the given `η`.
 Moreover `κ` is the exact original degree, witnessed by a nonconstant
 map of that range, not merely a bound on a projected measure. -/
-theorem ordinal_incomplete_ultra_has_proper_degree
-    {ω η δ U : M.Domain} (wη : M.mem ω η) (oη : M.IsOrdinal η)
-    (oδ : M.IsOrdinal δ) (ult : Maximal_d (ℳ := M) δ U)
+theorem incomplete_ultra_has_proper_degree
+    {ω η δ D U : M.Domain} (wη : M.mem ω η) (oη : M.IsOrdinal η)
+    (oδ : M.IsOrdinal δ) (ult : Maximal_d (ℳ := M) D U)
     (compl : OrdComplete z η U) (fail : ¬ OrdComplete z δ U) :
     ∃ κ W, M.mem κ δ ∧ M.MemberSubset η κ ∧ M.IsInfiniteCardinal J ω κ ∧
       OrdComplete z κ U ∧
-      (∃ f, M.IsSetFunctionFromTo J f δ κ ∧ ¬ LargeConstant (M := M) U f) ∧
+      (∃ f, M.IsSetFunctionFromTo J f D κ ∧ ¬ LargeConstant (M := M) U f) ∧
       Maximal_d (ℳ := M) κ W ∧ OrdComplete z κ W ∧ Nonprincipal κ W := by
   let K := ZF.modelsKP z
-  have witness : ∃ γ f, M.mem γ δ ∧ M.IsSetFunctionFromTo J f δ γ ∧
+  have witness : ∃ γ f, M.mem γ δ ∧ M.IsSetFunctionFromTo J f D γ ∧
       ¬ LargeConstant (M := M) U f := by
     apply Classical.byContradiction
     intro no
@@ -40,7 +40,7 @@ theorem ordinal_incomplete_ultra_has_proper_degree
     apply Classical.byContradiction
     exact fun bad => no ⟨γ,f,γδ,ff,bad⟩
   obtain ⟨γ,g,γδ,gg,bad⟩ := witness
-  obtainₛ B,hB := ⟪k ∈ δ | DegreeNonconstantMap(δ,U,k)⟫ using J
+  obtainₛ B,hB := ⟪k ∈ δ | DegreeNonconstantMap(D,U,k)⟫ using J
   have γB := (hB γ).mpr ⟨γδ,g,fn0_of_function_l K gg,bad⟩
   obtain ⟨κ,κB,least⟩ := oδ.least_eq_l z.1 (fun i iB => ((hB i).mp iB).1) ⟨γ,γB⟩
   obtain ⟨κδ,f,f0,fnc⟩ := (hB κ).mp κB
@@ -52,7 +52,7 @@ theorem ordinal_incomplete_ultra_has_proper_degree
     · exact oκ.transitive η lt
     · exact (fnc (large_constant_of_ordinal_complete z ult compl gt ff)).elim
   have smaller (ν : M.Domain) (νκ : M.mem ν κ) :
-      ∀ h, M.IsSetFunctionFromTo J h δ ν → LargeConstant (M := M) U h := by
+      ∀ h, M.IsSetFunctionFromTo J h D ν → LargeConstant (M := M) U h := by
     intro h hh
     apply Classical.byContradiction
     intro no
@@ -81,6 +81,17 @@ theorem ordinal_incomplete_ultra_has_proper_degree
   exact fnc ⟨L,LU,b,fun x hx => by
     obtain ⟨y,yA,xy⟩ := (pre x).mp hx
     exact one y yA ▸ xy⟩
+
+/-- The ordinal-carrier specialization retained for the sparse normal atom route. -/
+theorem ordinal_incomplete_ultra_has_proper_degree
+    {ω η δ U : M.Domain} (wη : M.mem ω η) (oη : M.IsOrdinal η)
+    (oδ : M.IsOrdinal δ) (ult : Maximal_d (ℳ := M) δ U)
+    (compl : OrdComplete z η U) (fail : ¬ OrdComplete z δ U) :
+    ∃ κ W, M.mem κ δ ∧ M.MemberSubset η κ ∧ M.IsInfiniteCardinal J ω κ ∧
+      OrdComplete z κ U ∧
+      (∃ f, M.IsSetFunctionFromTo J f δ κ ∧ ¬ LargeConstant (M := M) U f) ∧
+      Maximal_d (ℳ := M) κ W ∧ OrdComplete z κ W ∧ Nonprincipal κ W :=
+  incomplete_ultra_has_proper_degree z wη oη oδ ult compl fail
 
 /-- Full ordinal completeness upgrades weak bounded-value normality
 to actual constant-value normality. We form a total internal function
@@ -122,6 +133,7 @@ theorem full_complete_weak_normal_is_normal
   exact ⟨v,L,ff.output_mem_of_pairMember (fconst t tL),LU,
     fun t tL => ⟨HS t (lH t tL),fconst t tL⟩⟩
 
+#print axioms incomplete_ultra_has_proper_degree
 #print axioms ordinal_incomplete_ultra_has_proper_degree
 #print axioms full_complete_weak_normal_is_normal
 

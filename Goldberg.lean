@@ -5,6 +5,7 @@ import Goldberg.Reduction
 import Goldberg.Clubs
 import Goldberg.InternalClubs
 import Goldberg.MahloNormalMeasure
+import Goldberg.MahloEmbedding
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
@@ -28,3 +29,5 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Internal.Question52
 #check Goldberg.Internal.wellfounded_measurable_normal_measure
 #check Goldberg.Internal.weaklyMahlo_of_normal_ultra_uniformization
+
+#check Goldberg.Internal.weaklyMahlo_of_regular_closure_jump

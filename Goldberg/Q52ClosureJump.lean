@@ -517,4 +517,142 @@ theorem regular_image_supremum_seed
 
 #print axioms regular_image_supremum_seed
 
+
+open YesMetaZFC.SetTheory.FilterZF
+
+private set_predicate SeedMeet / seedMeet_m (m a b c) in M :=
+  ⟪∀ x ∈ m, (x ∈ a ∧ x ∈ b) → x ∈ c⟫
+private set_predicate SeedComplement / seedComplement_m (m a c) in M :=
+  ⟪∀ x ∈ m, ¬ x ∈ a → x ∈ c⟫
+private set_predicate SeedInhabited / seedInhabited_m (a) in M :=
+  ⟪∃ x ∈ a, ¬ ⊥⟫
+private set_predicate SeedRegressive / seedRegressive_m (s f) in M :=
+  ⟪∀ x ∈ s, ∃ y ∈ x, rd_entry0_sat_l(x,y,f)⟫
+private set_predicate SeedBoundSet / seedBoundSet_m (s f b h) in M :=
+  ⟪∀ x ∈ s, (∃ y ∈ b, rd_entry0_sat_l(x,y,f)) → x ∈ h⟫
+
+/-- Weak normality asks for a single bound on one large subset,
+not a constant value or arbitrary intersections of fewer than μ large sets. -/
+def SeedWeakNormal (μ U : M.Domain) : Prop :=
+  ∀ S f, M.mem S U → M.IsSetFunctionFromTo J f S μ →
+    (∀ x y, M.mem x S → M.PairMember J x y f → M.mem y x) →
+    ∃ b H, M.mem b μ ∧ M.mem H U ∧ M.MemberSubset H S ∧
+      ∀ x y, M.mem x H → M.PairMember J x y f → M.mem y b
+
+/-- Derive the actual seed ultrafilter from the regular image supremum. Its
+normality conclusion is only *weak* normality. The source is not required
+to have critical point μ and no μ-completeness is asserted. -/
+theorem regular_image_weakly_normal_ultrafilter
+    {ω μ ν α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α) (hW : V_d J β W)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (rμ : M.IsRegularCardinal J μ) (rν : M.IsRegularCardinal J ν)
+    (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν) :
+    ∃ U, Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧ SeedWeakNormal z μ U := by
+  obtain ⟨θ,θν,_,cut,clubs,_,_⟩ := regular_image_supremum_seed z hw hV hW src dst map rμ rν eμ jump
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  have img (X : M.Domain) (h : M.MemberSubset X μ) :=
+    map.1.1.2.2 X (v_subset_mem_l J hV μV h)
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+  obtainₛ U,hU := ⟪X ∈ 𝒫(μ) | ∃ t, rd_entry0_sat_l(X,t,g) ∧ θ ∈ t⟫
+  have memU (X : M.Domain) : M.mem X U ↔ M.MemberSubset X μ ∧ ∃ t, Rd_entry_d X t g ∧ M.mem θ t := hU X
+  let four (a b c d : M.Domain) : Env M 4 :=
+    ⟨Fin.cases a (Fin.cases b (Fin.cases c (fun _ => d))),fun _ => a⟩
+  refine ⟨U,?_,?_,?_⟩
+  · apply maximal_of_decides_d (ZF.modelsKP z)
+    · refine ⟨fun A hA => ((memU A).mp hA).1,(memU μ).mpr ⟨fun _ h => h,ν,eμ,θν⟩,?_,?_⟩
+      · intro A B hA sub hB
+        obtain ⟨B',_,eB⟩ := img B hB
+        obtain ⟨_,A',eA,hit⟩ := (memU A).mp hA
+        exact (memU B).mpr ⟨hB,B',eB,(map.subset_l z hw tv tw src dst eA eB).mp sub θ hit⟩
+      · intro A B hA hB
+        obtain ⟨sA,A',eA,hitA⟩ := (memU A).mp hA
+        obtain ⟨sB,B',eB,hitB⟩ := (memU B).mp hB
+        obtainₛ C,hC := ⟪x ∈ A | x ∈ B⟫
+        have sC : M.MemberSubset C μ := fun x hx => sA x ((hC x).mp hx).1
+        obtain ⟨C',_,eC⟩ := img C sC
+        have t := bd (seedMeet_m (.bound 0 : Term 4) (.bound 1) (.bound 2) (.bound 3))
+          (.forallMem _ (.imp (.conj (.mem ..) (.mem ..)) (.mem ..))) (by decide)
+          (four μ A B C) (four ν A' B' C')
+          (Fin.cases eμ (Fin.cases eA (Fin.cases eB (Fin.cases eC (fun i => Fin.elim0 i)))))
+        rw [seedMeet_sat_l,seedMeet_sat_l] at t
+        have srcmeet : SeedMeet (M := M) μ A B C := fun x _ h => (hC x).mpr h
+        exact ⟨C,(memU C).mpr ⟨sC,C',eC,t.mp srcmeet θ θν ⟨hitA,hitB⟩⟩,
+          fun x hx => ((hC x).mp hx).1,fun x hx => ((hC x).mp hx).2⟩
+    · intro A hA
+      obtain ⟨_,A',eA,hit⟩ := (memU A).mp hA
+      have t := bd (seedInhabited_m (.bound 0 : Term 1)) (.existsMem _ (.neg .falsum)) (by decide)
+        (⟨fun _ => A,fun _ => A⟩ : Env M 1) (⟨fun _ => A',fun _ => A'⟩ : Env M 1) (fun _ => eA)
+      rw [seedInhabited_sat_l,seedInhabited_sat_l] at t
+      obtain ⟨x,xA,_⟩ := t.mpr ⟨θ,hit,fun h => h⟩
+      exact ⟨x,xA⟩
+    · intro A C sA hC
+      have sC : M.MemberSubset C μ := fun x hx => ((hC x).mp hx).1
+      obtain ⟨A',_,eA⟩ := img A sA
+      obtain ⟨C',_,eC⟩ := img C sC
+      rcases Classical.em (M.mem θ A') with hit | miss
+      · exact .inl ((memU A).mpr ⟨sA,A',eA,hit⟩)
+      · have t := bd (seedComplement_m (.bound 0 : Term 3) (.bound 1) (.bound 2))
+          (.forallMem _ (.imp (.neg (.mem ..)) (.mem ..))) (by decide)
+          (triple M μ A C) (triple M ν A' C') (Fin.cases eμ (Fin.cases eA (Fin.cases eC (fun i => Fin.elim0 i))))
+        rw [seedComplement_sat_l,seedComplement_sat_l] at t
+        have srcdiff : SeedComplement (M := M) μ A C := fun x h n => (hC x).mpr ⟨h,n⟩
+        exact .inr ((memU C).mpr ⟨sC,C',eC,t.mp srcdiff θ θν miss⟩)
+  · intro C club
+    obtain ⟨C',_,eC⟩ := img C club.1.1
+    exact (memU C).mpr ⟨club.1.1,C',eC,clubs C C' club eC⟩
+  · intro S f large fn regressive
+    obtain ⟨sS,S',eS,hit⟩ := (memU S).mp large
+    have fV : M.mem f V := v_relation_mem_l J hV lV μV (fun p hp => by
+      obtain ⟨i,x,pr⟩ := fn.1.1 p hp
+      have ix : M.PairMember J i x f := ⟨p,pr,hp⟩
+      exact ⟨i,sS i (fn.input_mem_of_pairMember ix),x,fn.output_mem_of_pairMember ix,pr⟩)
+    obtain ⟨f',_,ef⟩ := map.1.1.2.2 f fV
+    have tr := bd (seedRegressive_m (.bound 0 : Term 2) (.bound 1))
+      (.forallMem _ (.existsMem _ (rd_entry0_delta_l ..))) (by decide)
+      (⟨Fin.cases S (fun _ => f),fun _ => S⟩ : Env M 2)
+      (⟨Fin.cases S' (fun _ => f'),fun _ => S'⟩ : Env M 2) (Fin.cases eS (fun _ => ef))
+    rw [seedRegressive_sat_l z.1,seedRegressive_sat_l z.1] at tr
+    have srcreg : SeedRegressive (M := M) S f := fun x hx => by
+      obtain ⟨y,_,xy⟩ := fn.2.2 x hx
+      exact ⟨y,regressive x y hx xy,xy⟩
+    obtain ⟨a,aθ,θa⟩ := tr.mp srcreg θ hit
+    obtain ⟨b,b',bμ,eb,ab'⟩ := (cut a).mp aθ
+    obtainₛ H,hH := ⟪x ∈ S | ∃ y ∈ b, rd_entry0_sat_l(x,y,f)⟫
+    have hs : M.MemberSubset H S := fun x hx => ((hH x).mp hx).1
+    have hm : M.MemberSubset H μ := fun x hx => sS x (hs x hx)
+    obtain ⟨H',_,eH⟩ := img H hm
+    have t := bd (seedBoundSet_m (.bound 0 : Term 4) (.bound 1) (.bound 2) (.bound 3))
+      (.forallMem _ (.imp (.existsMem _ (rd_entry0_delta_l ..)) (.mem ..))) (by decide)
+      (four S f b H) (four S' f' b' H')
+      (Fin.cases eS (Fin.cases ef (Fin.cases eb (Fin.cases eH (fun i => Fin.elim0 i)))))
+    rw [seedBoundSet_sat_l z.1,seedBoundSet_sat_l z.1] at t
+    have srcset : SeedBoundSet (M := M) S f b H := fun x sx p => (hH x).mpr ⟨sx,p⟩
+    refine ⟨b,H,bμ,(memU H).mpr ⟨hm,H',eH,t.mp srcset θ hit ⟨a,ab',θa⟩⟩,hs,fun x y hx xy => ?_⟩
+    obtain ⟨v,vb,xv⟩ := ((hH x).mp hx).2
+    exact (fn.1.2 x v y xv xy) ▸ vb
+
+/-- No external assumption about ultrafilter existence: above every ordinal
+b the raw rank-Berkeley hypothesis supplies a regular carrying an actual
+model-internal, weakly normal ultrafilter containing all ordinary clubs. -/
+theorem rankBerkeley_unbounded_regulars_with_weakly_normal_club_ultrafilters
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∀ b, M.IsOrdinal b → ∃ μ U, M.mem b μ ∧ M.IsRegularCardinal J μ ∧
+      Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧ SeedWeakNormal z μ U := by
+  intro b ob
+  obtain ⟨η,bη,oη,up⟩ := rankBerkeley_uniform_small_sources_of_prescribed_regular z hw rb ob
+  obtain ⟨ν,ην,rν⟩ := unbounded_regulars_of_rankBerkeley z hw rb η oη
+  obtain ⟨β,W,hW,lW,νW,_,_,_⟩ :=
+    limit_rank_for_parameters z (A := ν) (ρ := ν) (lam := b) (ζ := η)
+  obtain ⟨α,V,c,d,R,T,g,μ,αη,hV,lV,src,dst,map,_,bμ,μα,rμ,eμ⟩ :=
+    up ν β W (rν.1.1.transitive η ην) rν hW lW νW
+  have μν := rν.1.1.transitive η ην μ (oη.transitive α αη μ μα)
+  obtain ⟨U,ul,cl,norm⟩ := regular_image_weakly_normal_ultrafilter z hw hV lV hW src dst map rμ rν eμ μν
+  exact ⟨μ,U,bμ,rμ,ul,cl,norm⟩
+
+#print axioms regular_image_weakly_normal_ultrafilter
+#print axioms rankBerkeley_unbounded_regulars_with_weakly_normal_club_ultrafilters
+
 end Goldberg.Internal

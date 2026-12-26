@@ -129,7 +129,7 @@ private theorem measured_trace_row_unique {ω q D δ a L wo T T' : M.Domain}
   obtain rfl := stratum_ladder_push_unique z hw wq rq (fun _ h => h) df clubs wp wp'
   exact z.1.eq_of_same_members T T' (fun X => (tr X).trans (tr' X).symm)
 
-private theorem measured_trace_row_exists {ω ε δ a r s q D L wo : M.Domain}
+theorem measured_trace_row_exists {ω ε δ a r s q D L wo : M.Domain}
     (hw : M.IsOmega ω) (oe : M.IsOrdinal ε) (we : M.mem ω ε)
     (asc : AlmostSupercompactLimit z ω ε) (od : M.IsOrdinal δ) (ad : M.mem a δ)
     (cf : M.IsCofinality J r a) (er : M.mem ε r) (rs : Q52RegularSup J r s)

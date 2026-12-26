@@ -39,6 +39,13 @@ import Goldberg.Q52ReducedPower
 import Goldberg.Q52StratumCarrier
 import Goldberg.Q52StratumEndpoint
 import Goldberg.Q52WellorderedCollection
+import Goldberg.MahloReduction
+import Goldberg.Q52CompletenessSpectrum
+import Goldberg.Q52EmbeddingAntichainBound
+import Goldberg.Q52OmegaJonsson
+import Goldberg.Q52SampleReducedPower
+import Goldberg.Q52SparseNormalStratum
+import Goldberg.Q52ThinAtomicity
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/

@@ -243,6 +243,101 @@ theorem no_uniform_initial_segment_injections_of_sample_complete
       (ZF.exists_inclusionInjection z J (cardη.1.transitive τ tη'))
       (ZF.exists_compositionInjection z J hi kb.1))
 
+
+/-- A choice of rows even on one actual unbounded subset. -/
+def UnboundedInitialSegmentInjectionTable (μ η D G : M.Domain) : Prop :=
+  M.MemberSubset D μ ∧ (∀ α, M.mem α μ → ∃ β, M.mem β D ∧ M.mem α β) ∧
+    ∃ T, M.IsSetFunctionFromTo J G D T ∧
+      ∀ β e, M.PairMember J β e G → M.IsSetInjectionFromTo J e β η
+
+private set_predicate RestrictedLeastRow / restrictedLeastRow_m (α D G r) in M :=
+  ⟪∃ β ∈ D, α ∈ β ∧ (∀ b ∈ D, α ∈ b → β = b ∨ β ∈ b) ∧
+    ∃ e, rd_entry0_sat_l(β,e,G) ∧
+      (∀ p ∈ r, ∃ a, ∃ v, KPair_d(p,a,v)) ∧
+      ∀ a v, rd_entry0_sat_l(a,v,r) ↔ a ∈ α ∧ rd_entry0_sat_l(a,v,e)⟫
+
+private theorem restricted_row_injection {μ η D G T α r : M.Domain}
+    (om : M.IsOrdinal μ) (sub : M.MemberSubset D μ)
+    (_hf : M.IsSetFunctionFromTo J G D T)
+    (rows : ∀ b e, M.PairMember J b e G → M.IsSetInjectionFromTo J e b η)
+    (h : RestrictedLeastRow (M := M) α D G r) :
+    M.IsSetInjectionFromTo J r α η := by
+  obtain ⟨b,bD,ab,least,e,be,rel,read⟩ := h
+  have rr : M.IsRestrictionOf J r e α := ⟨rel,read⟩
+  have ei := rows b e be
+  exact ⟨rr.isSetFunctionFromTo ei.1 ((om.mem (sub b bD)).transitive α ab),
+    fun a c v av cv => ei.2 a c v ((read a v).mp av).2 ((read c v).mp cv).2⟩
+
+/-- A simultaneous partial choice of injections on a cofinal domain
+affords a full table by taking the first larger index and restricting
+its existing graph. This uses no further choice in the model. -/
+theorem unbounded_initial_segment_table_extends
+    {μ η D G : M.Domain} (om : M.IsOrdinal μ)
+    (h : UnboundedInitialSegmentInjectionTable z μ η D G) :
+    ∃ W, UniformInitialSegmentInjectionTable z μ η W := by
+  obtain ⟨sub,co,T,hf,rows⟩ := h
+  obtainₛ B,prod := ⟪μ × η⟫ using J
+  obtainₛ P,pow := ⟪𝒫(B)⟫
+  obtainₛ W,wf,wr := ⟪a ∈ μ ↦ r ∈ P | RestrictedLeastRow(a,D,G,r)⟫ using J
+  · intro a aμ
+    obtain ⟨b,bD,ab⟩ := co a aμ
+    obtainₛ Y,hY := ⟪t ∈ D | a ∈ t⟫
+    obtain ⟨c,cY,lc⟩ := om.least_eq_l z.1
+      (fun t ty => sub t ((hY t).mp ty).1) ⟨b,(hY b).mpr ⟨bD,ab⟩⟩
+    have cD := ((hY c).mp cY).1
+    have ac := ((hY c).mp cY).2
+    obtain ⟨e,eT,ce⟩ := hf.2.2 c cD
+    obtain ⟨r,rr⟩ := ZF.exists_restriction z J e a
+    exact ⟨r,c,cD,ac,fun b bD ab =>
+      (lc b ((hY b).mpr ⟨bD,ab⟩)).elim (fun eq => .inl (fun x => eq ▸ Iff.rfl)) Or.inr,
+      e,ce,rr.1,rr.2⟩
+  · intro a _ r r' hr hr'
+    obtain ⟨b,bD,ab,least,e,be,rel,read⟩ := hr
+    obtain ⟨c,cD,ac,least',e',ce',rel',read'⟩ := hr'
+    have bc : b = c := by
+      rcases least c cD ac with e | lt
+      · exact z.1.eq_of_same_members b c e
+      · rcases least' b bD ab with e | gt
+        · exact (z.1.eq_of_same_members c b e).symm
+        · exact (ordinal_traces_asymm z (om.mem (sub b bD)) lt gt).elim
+    subst c
+    have ee := hf.1.2 b e e' be ce'
+    subst e'
+    have rr : M.IsRestrictionOf J r e a := ⟨rel,read⟩
+    have rr' : M.IsRestrictionOf J r' e a := ⟨rel',read'⟩
+    exact rr.1.eq_of_pairMember_iff z.1 rr'.1
+      (fun x y => (rr.2 x y).trans (rr'.2 x y).symm)
+  · intro a r aμ hr
+    have ri := restricted_row_injection z om sub hf rows hr
+    apply (pow r).mpr
+    intro p hp
+    obtain ⟨x,y,xy⟩ := ri.1.1.1 p hp
+    have xr : M.PairMember J x y r := ⟨p,xy,hp⟩
+    exact (prod p).mpr ⟨x,om.transitive a aμ x (ri.1.input_mem_of_pairMember xr),
+      y,ri.1.output_mem_of_pairMember xr,xy⟩
+  · exact ⟨W,P,wf,fun β r br =>
+      restricted_row_injection z om sub hf rows ((wr β r).mp br).2⟩
+
+/-- Not even an actual unbounded partial choice of rows can exist at
+such a regular μ. In particular at a genuine η⁺ with the complete
+sample filter, every individual injection exists by successorhood,
+but the family of those nonempty choices has no unbounded partial
+choice function. -/
+theorem no_unbounded_initial_segment_injections_of_sample_complete
+    {ω lam μ η X S F D G : M.Domain} (hw : M.IsOmega ω)
+    (rb : OrdinaryRankBerkeley J ω lam) (wm : M.mem ω μ)
+    (reg : M.IsRegularCardinal J μ) (cardη : M.IsCardinal J η)
+    (le : M.MemberSubset lam η) (em : M.mem η μ)
+    (p : Presentation J ω μ X S F) (complete : OrdComplete z μ F) :
+    ¬ UnboundedInitialSegmentInjectionTable z μ η D G := by
+  intro h
+  obtain ⟨W,table⟩ := unbounded_initial_segment_table_extends z reg.1.1 h
+  exact no_uniform_initial_segment_injections_of_sample_complete
+    z (G := W) hw rb wm reg cardη le em p complete table
+
+#print axioms unbounded_initial_segment_table_extends
+#print axioms no_unbounded_initial_segment_injections_of_sample_complete
+
 #print axioms omegaClub_sample_with_first_two
 #print axioms no_uniform_initial_segment_injections_of_sample_complete
 end Goldberg.Internal

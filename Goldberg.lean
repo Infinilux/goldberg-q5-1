@@ -4,6 +4,7 @@ import Goldberg.RestrictedWitness
 import Goldberg.Reduction
 import Goldberg.Clubs
 import Goldberg.InternalClubs
+import Goldberg.MahloNormalMeasure
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
@@ -22,3 +23,8 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Internal.unbounded_regulars_of_rankBerkeley
 #check Goldberg.Internal.eventual_of_rankBerkeley
 #check Goldberg.Internal.question_5_1
+
+-- Q5.2: conditional research progress only; not a proof of Question52.
+#check Goldberg.Internal.Question52
+#check Goldberg.Internal.wellfounded_measurable_normal_measure
+#check Goldberg.Internal.weaklyMahlo_of_normal_ultra_uniformization

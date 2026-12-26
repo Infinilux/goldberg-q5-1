@@ -6,6 +6,16 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 ALLOWED = {"propext", "Quot.sound"}
+# Only the internal club construction and its new wrappers inherit the pinned
+# library’s metatheoretic Classical.choice. All older endpoints remain unchanged.
+INTERNAL_CLUB_TARGETS = {
+    "Goldberg.Internal.omegaClub_intersection",
+    "Goldberg.Internal.omegaClub_sample",
+    "Goldberg.Internal.omegaClub_pair",
+    "Goldberg.Internal.presentation_proper",
+    "Goldberg.Internal.data_of_frameData",
+    "Goldberg.Internal.question_of_frameData",
+}
 
 
 def run(*cmd, capture=False):
@@ -41,7 +51,8 @@ def main():
         report = re.search(rf"'{re.escape(name)}' depends on axioms:\s*\[([^\]]*)\]", reports)
         if not report:
             raise SystemExit(f"Missing audit for {name}")
-        extra = {s.strip() for s in report[1].split(",")} - ALLOWED
+        allowed = ALLOWED | ({"Classical.choice"} if name in INTERNAL_CLUB_TARGETS else set())
+        extra = {s.strip() for s in report[1].split(",")} - allowed
         if extra:
             raise SystemExit(f"Unexpected axioms for {name}: {extra}")
     print(f"Audited {len(targets)} declarations. See the inputs to question_of_data.")

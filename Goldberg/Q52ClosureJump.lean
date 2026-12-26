@@ -901,4 +901,85 @@ theorem question52_or_unbounded_singular_limit_gaps {ω lam : M.Domain}
 #print axioms small_cofinality_cardinal_above_asc_is_limit
 #print axioms question52_or_unbounded_singular_limit_gaps
 
+private set_predicate RegularInInterval / regularInInterval_m (lo hi) in M :=
+  ⟪∃ r ∈ hi, lo ∈ r ∧ AltRegular(r)⟫
+
+/-- If the target has a *genuine* regular strictly between two ordinal
+images, so does the source between the original ordinals. Both absolute
+regularity checks are in the actual limit ranks and require no choice. -/
+theorem regular_in_interval_of_rank_image
+    {ω d₀ d₁ a₀ a₁ r α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (elo : Rd_entry_d d₀ d₁ g) (ehi : Rd_entry_d a₀ a₁ g)
+    (lt : M.mem d₁ r) (up : M.mem r a₁) (rr : M.IsRegularCardinal J r) :
+    ∃ t, M.mem d₀ t ∧ M.mem t a₀ ∧ M.IsRegularCardinal J t := by
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have ln := map.1.1.input_mem_of_pairMember elo
+  have hn := map.1.1.input_mem_of_pairMember ehi
+  have lt' := map.1.1.output_mem_of_pairMember elo
+  have ht := map.1.1.output_mem_of_pairMember ehi
+  let vn : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨a₀,hn⟩⟩
+  let wn : Nonempty {x : M.Domain // M.mem x W} := ⟨⟨a₁,ht⟩⟩
+  let ρ : Env (rt_model_l V vn) 2 := ⟨Fin.cases ⟨d₀,ln⟩ (fun _ => ⟨a₀,hn⟩),fun _ => ⟨a₀,hn⟩⟩
+  let τ : Env (rt_model_l W wn) 2 := ⟨Fin.cases ⟨d₁,lt'⟩ (fun _ => ⟨a₁,ht⟩),fun _ => ⟨a₁,ht⟩⟩
+  obtainₛ e,he := ⟪∅[M]⟫
+  have transfer := spred_source_l J z hw
+    ⟨c,R,d,T,src.empty_pred_l J he,dst.empty_pred_l J he,map⟩ vn wn
+    (regularInInterval_m (.bound 0) (.bound 1)) (by decide) ρ τ
+    (Fin.cases elo (fun _ => ehi))
+  rw [regularInInterval_sat_l (rt_model_ext_l z.1 tv vn),
+    regularInInterval_sat_l (rt_model_ext_l z.1 tw wn)] at transfer
+  let r' : (rt_model_l W wn).Domain := ⟨r,tw a₁ ht r up⟩
+  obtain ⟨q,qa,dq,rq⟩ := transfer.mpr ⟨r',up,lt,(altRegular_limitRank_iff z hW lW wn r').mpr rr⟩
+  exact ⟨q.val,dq,qa,(altRegular_limitRank_iff z hV lV vn q).mp rq⟩
+
+/-- In the first-crossing alternative, the actual cut is precisely a,
+not just some unknown bound below mu. In particular a is a limit of
+fixed *regulars*, which is stronger than being a limit of cardinals.
+This uses no ASC marker; true regular mu lies strictly below j(a). -/
+theorem singular_crossing_is_sup_of_fixed_regulars
+    {ω μ a a' b v α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (rμ : M.IsRegularCardinal J μ) (ba : M.mem b a) (aμ : M.mem a μ)
+    (ea : Rd_entry_d a a' g) (μa' : M.mem μ a') (vμ : M.mem v μ)
+    (cut : ∀ i u, M.mem i a → Rd_entry_d i u g → M.mem u v)
+    (fix : ∀ r, M.mem b r → M.mem r μ → M.IsRegularCardinal J r → Rd_entry_d r r g) :
+    (∀ i, M.mem i a → ∃ r, M.mem i r ∧ M.mem b r ∧ M.mem r a ∧
+      M.IsRegularCardinal J r ∧ Rd_entry_d r r g) ∧
+    (∀ i u, M.mem i a → Rd_entry_d i u g → M.mem u a) ∧
+    (∀ d, M.mem d a ↔ ∃ i u, M.mem i a ∧ Rd_entry_d i u g ∧ M.mem d u) := by
+  have oa := rμ.1.1.mem aμ
+  have aV := map.1.1.input_mem_of_pairMember ea
+  have regstep (i) (ia : M.mem i a) : ∃ r, M.mem i r ∧ M.mem r a ∧ M.IsRegularCardinal J r := by
+    have iV := (v_transitive_l J hV) a aV i ia
+    obtain ⟨i',_,ei⟩ := map.1.1.2.2 i iV
+    exact regular_in_interval_of_rank_image z hw hV lV hW lW src dst map ei ea
+      (rμ.1.1.transitive v vμ i' (cut i i' ia ei)) μa' rμ
+  have co (i) (ia : M.mem i a) : ∃ r, M.mem i r ∧ M.mem b r ∧ M.mem r a ∧
+      M.IsRegularCardinal J r ∧ Rd_entry_d r r g := by
+    rcases oa.compare_eq_l z.1 ia ba with eq | ib | bi
+    · obtain ⟨r,ir,ra,rr⟩ := regstep i ia
+      exact ⟨r,ir,eq ▸ ir,ra,rr,fix r (eq ▸ ir) (rμ.1.1.transitive a aμ r ra) rr⟩
+    · obtain ⟨r,br,ra,rr⟩ := regstep b ba
+      exact ⟨r,(oa.mem ra).transitive b br i ib,br,ra,rr,fix r br (rμ.1.1.transitive a aμ r ra) rr⟩
+    · obtain ⟨r,ir,ra,rr⟩ := regstep i ia
+      have br := (oa.mem ra).transitive i ir b bi
+      exact ⟨r,ir,br,ra,rr,fix r br (rμ.1.1.transitive a aμ r ra) rr⟩
+  have closed (i u) (ia : M.mem i a) (ei : Rd_entry_d i u g) : M.mem u a := by
+    obtain ⟨r,ir,_,ra,_,er⟩ := co i ia
+    exact oa.transitive r ra u ((map.member_l J z hw src dst ei er).mp ir)
+  refine ⟨co,closed,fun d => ⟨fun da => ?_,?_⟩⟩
+  · obtain ⟨r,dr,_,ra,_,er⟩ := co d da
+    exact ⟨r,r,ra,er,dr⟩
+  · rintro ⟨i,u,ia,ei,du⟩
+    exact oa.transitive u (closed i u ia ei) d du
+
+#print axioms regular_in_interval_of_rank_image
+#print axioms singular_crossing_is_sup_of_fixed_regulars
+
 end Goldberg.Internal

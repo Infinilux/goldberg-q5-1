@@ -498,6 +498,136 @@ theorem normal_ultra_is_atomic_or_weaklyMahlo {ω δ U I : M.Domain}
     (fun i B B' ib ib' => pf.1.2 i B B' ib ib')
   exact ⟨A,AU,ordinary_club_extension_equals_atom ultra.1 ultra.2.1 contains AU (atoms i A iA),atoms i A iA⟩
 
+
+section BoundedFodorLanguage
+variable {𝒞 : OrderedPairConvention} (K : 𝒞.Interpretation M)
+
+set_predicate AvoidFiber / avoidFiber_m[𝒞] (S f i C) in M using K :=
+  ⟪∀ a ∈ S, Formula.satisfies_orderedPairMem_iff(a,i,f) → a ∉ C⟫
+/-- H records a relation of individual fibre indices to admissible clubs.
+A club can occur in several rows, but cannot enter an earlier prefix merely
+because it happens to avoid an unrelated earlier fibre. -/
+set_predicate FodorPoolPrefix / fodorPoolPrefix_m[𝒞] (H b C) in M using K :=
+  ⟪∃ i ∈ b, Formula.satisfies_orderedPairMem_iff(i,C,H)⟫
+set_predicate FodorPoolStep / fodorPoolStep_m[𝒞] (H b d) in M using K :=
+  ⟪b ∈ d ∧ ∀ C, FodorPoolPrefix(H,b,C) →
+    ∃ t ∈ C, b ∈ t ∧ t ∈ d⟫
+end BoundedFodorLanguage
+
+/-- A local witness-pool criterion for full pressing down. The whole
+witness relation H need not be small, functional or wellorderable. Only
+the clubs assigned to fibres indexed below b must satisfy the
+actual function-bound hypothesis. In particular no selection of δ club
+witnesses (nor diagonal closure of the generated filter) is assumed. -/
+theorem no_regressive_stationary_with_locally_bounded_club_pool
+    {ω δ S f H : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (stat : Oc_stationary_d δ S)
+    (ff : M.IsSetFunctionFromTo J f S δ)
+    (down : ∀ a i, M.PairMember J a i f → M.mem i a)
+    (pclub : ∀ i C, M.PairMember J i C H → Oc_club_d δ C ∧ AvoidFiber J S f i C)
+    (hits : ∀ i, M.mem i δ → ∃ C, M.PairMember J i C H)
+    (localBound : ∀ b Hb, M.mem b δ →
+      (∀ C, M.mem C Hb ↔ FodorPoolPrefix J H b C) →
+      BoundedIndex J Hb δ) : False := by
+  let kp := ZF.modelsKP z
+  let oδ := reg.isCardinal.1
+  have first {b C : M.Domain} (bδ : M.mem b δ) (cH : Oc_club_d δ C) :
+      ∃ t, M.mem t δ ∧ M.mem b t ∧ M.mem t C ∧
+        ∀ u, M.mem u t → M.mem b u → ¬ M.mem u C := by
+    obtain ⟨v,vC,bv⟩ := cH.2 b bδ
+    obtainₛ D,dr := ⟪t ∈ δ | b ∈ t ∧ t ∈ C⟫
+    obtain ⟨t,td,least⟩ := oδ.least_eq_l z.1 (fun t ht => ((dr t).mp ht).1)
+      ⟨v,(dr v).mpr ⟨cH.1.1 v vC,bv,vC⟩⟩
+    obtain ⟨tδ,bt,tC⟩ := (dr t).mp td
+    refine ⟨t,tδ,bt,tC,fun u ut bu uC => ?_⟩
+    have uδ := oδ.transitive t tδ u ut
+    rcases least u ((dr u).mpr ⟨uδ,bu,uC⟩) with eq | tu
+    · exact KP.mem_irrefl_d kp u (eq ▸ ut)
+    · exact KP.mem_irrefl_d kp u ((oδ.mem uδ).transitive t tu u ut)
+  have step {b : M.Domain} (bδ : M.mem b δ) : ∃ d, M.mem d δ ∧ FodorPoolStep J H b d := by
+    obtainₛ Hb,hbr := ⟪C ∈ 𝒫(δ) | FodorPoolPrefix(H,b,C)⟫ using J
+    have hr C : M.mem C Hb ↔ FodorPoolPrefix J H b C :=
+      ⟨fun h => ((hbr C).mp h).2,fun ⟨i,ib,ic⟩ =>
+        (hbr C).mpr ⟨(pclub i C ic).1.1.1,i,ib,ic⟩⟩
+    obtainₛ (point) g,gf,gr := ⟪C ∈ Hb ↦ t ∈ δ |
+      t ∈ δ ∧ b ∈ t ∧ t ∈ C ∧ ∀ u ∈ t, b ∈ u → u ∉ C⟫ using J
+    case total =>
+      intro C cHb
+      obtain ⟨i,_,ic⟩ := (hr C).mp cHb
+      exact first bδ (pclub i C ic).1
+    case unique =>
+      intro C _ t u ht hu
+      obtain ⟨tδ,bt,tC,least⟩ := ht
+      obtain ⟨uδ,bu,uC,least'⟩ := hu
+      rcases oδ.compare_eq_l z.1 tδ uδ with eq | tu | ut
+      · exact eq
+      · exact (least' t tu bt tC).elim
+      · exact (least u ut bu uC).elim
+    obtain ⟨q,qδ,ub⟩ := localBound b Hb bδ hr g gf
+    obtain ⟨d,dδ,bd,qd⟩ : ∃ d, M.mem d δ ∧ M.mem b d ∧ M.mem q d := by
+      rcases oδ.compare_eq_l z.1 bδ qδ with eq | bq | qb
+      · obtain ⟨d,hd,bd⟩ := reg.isLimitOrdinal.2.2 b bδ
+        exact ⟨d,hd,bd,eq ▸ bd⟩
+      · obtain ⟨d,hd,qd⟩ := reg.isLimitOrdinal.2.2 q qδ
+        exact ⟨d,hd,(oδ.mem hd).transitive q qd b bq,qd⟩
+      · obtain ⟨d,hd,bd⟩ := reg.isLimitOrdinal.2.2 b bδ
+        exact ⟨d,hd,bd,(oδ.mem hd).transitive b bd q qb⟩
+    refine ⟨d,dδ,bd,fun C earlier => ?_⟩
+    obtain ⟨t,_,ct⟩ := gf.2.2 C ((hr C).mpr earlier)
+    have r := ((gr C t).mp ct).2
+    exact ⟨t,r.2.2.1,r.2.1,(oδ.mem dδ).transitive q qd t (ub C t ct)⟩
+  obtainₛ (point) k,kf,kr := ⟪b ∈ δ ↦ d ∈ δ | d ∈ δ ∧ FodorPoolStep(H,b,d) ∧
+    ∀ v ∈ d, ¬ FodorPoolStep(H,b,v)⟫ using J
+  case total =>
+    intro b bδ
+    obtain ⟨d,dδ,hs⟩ := step bδ
+    obtainₛ A,ar := ⟪d ∈ δ | FodorPoolStep(H,b,d)⟫ using J
+    obtain ⟨v,va,least⟩ := oδ.least_eq_l z.1 (fun v hv => ((ar v).mp hv).1)
+      ⟨d,(ar d).mpr ⟨dδ,hs⟩⟩
+    obtain ⟨vδ,vs⟩ := (ar v).mp va
+    have minimal : ∀ u, M.mem u v → ¬ FodorPoolStep J H b u := by
+      intro u uv us
+      rcases least u ((ar u).mpr ⟨oδ.transitive v vδ u uv,us⟩) with eq | vu
+      · exact KP.mem_irrefl_d kp u (eq ▸ uv)
+      · exact KP.mem_irrefl_d kp u ((oδ.mem (oδ.transitive v vδ u uv)).transitive v vu u uv)
+    exact ⟨v,vδ,vs,minimal⟩
+  case unique =>
+    intro _ _ v u hv hu
+    obtain ⟨vδ,vs,minimal⟩ := hv
+    obtain ⟨uδ,us,umin⟩ := hu
+    rcases oδ.compare_eq_l z.1 vδ uδ with eq | vu | uv
+    · exact eq
+    · exact (umin v vu vs).elim
+    · exact (minimal u uv us).elim
+  obtain ⟨D,d,dr⟩ := oc_fn_club_l J z hw wδ reg (fn0_of_function_l kp kf)
+  obtain ⟨α,αS,αD⟩ := stat.2 D d
+  obtain ⟨i,iδ,αi⟩ := ff.2.2 α αS
+  have iα := down α i αi
+  obtain ⟨C,iC⟩ := hits i iδ
+  obtain ⟨c,avoid⟩ := pclub i C iC
+  have αδ := stat.1 α αS
+  have αlim := ((dr α).mp αD).2.1
+  have cofinal (b : M.Domain) (bα : M.mem b α) :
+      ∃ t, M.mem t α ∧ M.mem b t ∧ M.mem t C := by
+    obtain ⟨c,cα,bc,ic⟩ : ∃ c, M.mem c α ∧ M.mem b c ∧ M.mem i c := by
+      rcases αlim.1.compare_eq_l z.1 bα iα with eq | bi | ib
+      · obtain ⟨c,cα,bc⟩ := αlim.2.2 b bα
+        exact ⟨c,cα,bc,eq ▸ bc⟩
+      · obtain ⟨c,cα,ic⟩ := αlim.2.2 i iα
+        exact ⟨c,cα,(αlim.1.mem cα).transitive i ic b bi,ic⟩
+      · obtain ⟨c,cα,bc⟩ := αlim.2.2 b bα
+        exact ⟨c,cα,bc,(αlim.1.mem cα).transitive b bc i ib⟩
+    obtain ⟨e,_,ce⟩ := kf.2.2 c (oδ.transitive α αδ c cα)
+    have eα := ((dr α).mp αD).2.2 c e cα ce
+    obtain ⟨t,tC,ct,te⟩ := ((kr c e).mp ce).2.2.1.2 C ⟨i,ic,iC⟩
+    have tα := αlim.1.transitive e eα t te
+    exact ⟨t,tα,(αlim.1.mem tα).transitive c ct b bc,tC⟩
+  have αC := c.mem_of_limit_subset_l αlim αδ cofinal
+  exact avoid α αS αi αC
+
+#print axioms no_regressive_stationary_with_locally_bounded_club_pool
+
 #print axioms ultrafilter_selects_atom_from_small_cover
 #print axioms ordinary_club_extension_equals_atom
 #print axioms normal_ultra_is_atomic_or_weaklyMahlo

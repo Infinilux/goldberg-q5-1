@@ -252,4 +252,293 @@ theorem ketonen_limit_exists {X Y W D h : M.Domain}
 #print axioms tagged_relation_rank
 #print axioms ketonen_limit_wellfounded
 #print axioms ketonen_limit_exists
+
+/-- Actual strict Ketonen witness. The table is a function on a
+large support of the target filter; each row is supported strictly
+below its index. The set K consists of all fully well-founded proper
+filters on the common ordinal. -/
+set_predicate KetWitness / ketWitness_m (K F G A h) in M :=
+  ⟪A ∈ G ∧ fn0_sat_l(A,K,h) ∧
+    (∀ i ∈ A, ∀ V ∈ K, rd_entry0_sat_l(i,V,h) → i ∈ V) ∧
+    ∀ B ∈ F, ∃ C ∈ G, ∀ i ∈ C, ∃ V, rd_entry0_sat_l(i,V,h) ∧ B ∈ V⟫
+
+set_predicate KetLt / ketLt_m (K F G) in M :=
+  ⟪∃ A h, KetWitness(K,F,G,A,h)⟫
+
+include z in
+/-- Set of all well-founded proper filters on a fixed set. -/
+theorem ketonen_filter_space (δ : M.Domain) :
+    ∃ K, ∀ F, M.mem F K ↔ KetWfFilter (M := M) δ F := by
+  obtainₛ P,hP := ⟪𝒫(δ)⟫
+  obtainₛ Q,hQ := ⟪𝒫(P)⟫
+  obtainₛ K,hK := ⟪F ∈ Q | KetWfFilter(δ,F)⟫ using J
+  refine ⟨K,fun F => (hK F).trans ⟨And.right,fun wf => ?_⟩⟩
+  exact ⟨(hQ F).mpr (fun B BF => (hP B).mpr (wf.1.1 B BF)),wf⟩
+
+private set_predicate KetCompRow / ketCompRow_m (δ W h k i V) in M :=
+  ⟪∃ T, rd_entry0_sat_l(i,T,h) ∧ KetLimit(δ,δ,T,k,V)⟫
+
+/-- Compose two actual Ketonen witnesses, keeping the row-by-row
+strict decrease. No choice of local limit filters is needed: each
+is defined by Separation and unique by Extensionality. The
+extra support Z can be any large set for the target filter. -/
+theorem ketonen_compose_witness {δ K E F G A h B k Z : M.Domain}
+    (od : M.IsOrdinal δ) (allK : ∀ V, M.mem V K ↔ KetWfFilter (M := M) δ V)
+    (GK : M.mem G K) (ZW : M.mem Z G)
+    (fg : KetWitness (M := M) K F G A h)
+    (ef : KetWitness (M := M) K E F B k) :
+    ∃ C l, KetWitness (M := M) K E G C l ∧ M.MemberSubset C Z ∧
+      M.MemberSubset C A ∧ ∀ i V T, M.mem i C → M.PairMember J i V l →
+        M.PairMember J i T h → KetLt (M := M) K V T := by
+  let kp := ZF.modelsKP z
+  obtain ⟨AG,hfn,hrow,hlim⟩ := fg
+  obtain ⟨BF,kfn,krow,klim⟩ := ef
+  have hf := fn0_function_l kp hfn
+  have kf := fn0_function_l kp kfn
+  have gwf := (allK G).mp GK
+  obtain ⟨D,DG,Dread⟩ := hlim B BF
+  obtainₛ C,hC := ⟪i ∈ A | i ∈ Z ∧ ∃ V, rd_entry0_sat_l(i,V,h) ∧ B ∈ V⟫ using J
+  obtain ⟨H,HG,hA,hD⟩ := gwf.1.2.2.2 A D AG DG
+  obtain ⟨J₀,JG,jH,jZ⟩ := gwf.1.2.2.2 H Z HG ZW
+  have CG := gwf.1.2.2.1 J₀ C JG (fun i ij => by
+    obtain ⟨V,iV,BV⟩ := Dread i (hD i (jH i ij))
+    exact (hC i).mpr ⟨hA i (jH i ij),jZ i ij,V,iV,BV⟩)
+    (fun i iC => gwf.1.1 A AG i ((hC i).mp iC).1)
+  have localExists (i : M.Domain) (iC : M.mem i C) :
+      ∃ V, M.mem V K ∧ KetCompRow (M := M) δ G h k i V := by
+    obtain ⟨iA,_,T,iT,BT⟩ := (hC i).mp iC
+    have TK := hf.output_mem_of_pairMember iT
+    obtain ⟨V,lim,vwf⟩ := ketonen_limit_exists z ((allK T).mp TK) BT
+      (fun j jB => by
+        obtain ⟨W,WK,jW⟩ := kf.2.2 j jB
+        exact ⟨W,jW,(allK W).mp WK⟩) kf.1
+    exact ⟨V,(allK V).mpr vwf,T,iT,lim⟩
+  obtainₛ l,lf,hl := ⟪i ∈ C ↦ V ∈ K | KetCompRow(δ,G,h,k,i,V) ∧ V ∈ K⟫ using J
+  case total =>
+    intro i iC
+    obtain ⟨V,VK,comp⟩ := localExists i iC
+    exact ⟨V,comp,VK⟩
+  case unique =>
+    intro i _ V V' hv hv'
+    obtain ⟨⟨T,iT,lim⟩,_⟩ := hv
+    obtain ⟨⟨T',iT',lim'⟩,_⟩ := hv'
+    have eq := hf.1.2 i T T' iT iT'
+    exact z.1.eq_of_same_members V V' (fun U => (lim U).trans ((eq.symm ▸ lim') U).symm)
+  have low (i V : M.Domain) (iC : M.mem i C) (iV : M.PairMember J i V l) :
+      ∃ T, M.PairMember J i T h ∧ KetLimit (M := M) δ δ T k V ∧ M.mem B T := by
+    obtain ⟨⟨T,iT,lim⟩,_⟩ := ((hl i V).mp iV).2
+    obtain ⟨_,_,W,iW,BW⟩ := (hC i).mp iC
+    exact ⟨T,iT,lim,(hf.1.2 i W T iW iT) ▸ BW⟩
+  refine ⟨C,l,⟨CG,fn0_of_function_l kp lf,?_,?_⟩,
+    fun i iC => ((hC i).mp iC).2.1,fun i iC => ((hC i).mp iC).1,?_⟩
+  · intro i iC V VK iV
+    obtain ⟨T,iT,lim,BT⟩ := low i V iC iV
+    have TK := hf.output_mem_of_pairMember iT
+    have iTmem := hrow i ((hC i).mp iC).1 T TK iT
+    have twf := (allK T).mp TK
+    have iδ := gwf.1.1 C CG i iC
+    obtain ⟨L,LT,lB,li⟩ := twf.1.2.2.2 B i BT iTmem
+    refine (lim i).mpr ⟨od.transitive i iδ,L,LT,fun j jL => ?_⟩
+    obtain ⟨U,UK,jU⟩ := kf.2.2 j (lB j jL)
+    have ju := krow j (lB j jL) U UK jU
+    exact ⟨U,jU,((allK U).mp UK).1.2.2.1 j i ju
+      ((od.mem iδ).transitive j (li j jL)) (od.transitive i iδ)⟩
+  · intro R RE
+    obtain ⟨S,SF,sread⟩ := klim R RE
+    obtain ⟨D',D'G,dread⟩ := hlim S SF
+    obtain ⟨H',H'G,h'C,h'D⟩ := gwf.1.2.2.2 C D' CG D'G
+    refine ⟨H',H'G,fun i iH => ?_⟩
+    obtain ⟨V,VK,iV⟩ := lf.2.2 i (h'C i iH)
+    obtain ⟨T,iT,lim,_⟩ := low i V (h'C i iH) iV
+    obtain ⟨W,iW,SW⟩ := dread i (h'D i iH)
+    have ST := (hf.1.2 i W T iW iT) ▸ SW
+    have Rδ : M.MemberSubset R δ := by
+      obtain ⟨j,jS⟩ := ((allK T).mp (hf.output_mem_of_pairMember iT)).2.1 S ST
+      obtain ⟨W,jW,RW⟩ := sread j jS
+      exact ((allK W).mp (kf.output_mem_of_pairMember jW)).1.1 R RW
+    exact ⟨V,iV,(lim R).mpr ⟨Rδ,S,ST,sread⟩⟩
+  · intro i V T iC iV iT
+    obtain ⟨T',iT',lim,BT⟩ := low i V iC iV
+    have eq := hf.1.2 i T' T iT' iT
+    exact ⟨B,k,eq ▸ BT,kfn,krow,fun R RV => ((eq ▸ lim) R |>.mp RV).2⟩
+
+#print axioms ketonen_filter_space
+#print axioms ketonen_compose_witness
+
+set_predicate KetSupportWf / ketSupportWf_m (K α) in M :=
+  ⟪∀ S, (∀ F ∈ S, F ∈ K ∧ α ∈ F) → (∃ F ∈ S, ¬ ⊥) →
+    ∃ F ∈ S, ∀ E ∈ S, ¬ KetLt(K,E,F)⟫
+
+private set_predicate KetWitnessRank / ketWitnessRank_m (α A h r e i a) in M :=
+  ⟪((i ∈ α ∧ i ∈ A) ∧ ∃ V, rd_entry0_sat_l(i,V,h) ∧ TaggedValue(r,i,V,a)) ∨
+     (¬ (i ∈ α ∧ i ∈ A) ∧ a = e)⟫
+
+include z in
+/-- Induction step in Goldberg 4.2. One ordinal rank function on the
+disjoint union of all lower support levels ranks every possible
+witness table. The minimal profile is chosen in a genuinely internal
+reduced product. Composing two witnesses strictly decreases the
+profile on a large set. -/
+theorem ketonen_support_wf_step {δ K α : M.Domain}
+    (od : M.IsOrdinal δ) (allK : ∀ V, M.mem V K ↔ KetWfFilter (M := M) δ V)
+    (ih : ∀ β, M.mem β α → KetSupportWf (M := M) K β) :
+    KetSupportWf (M := M) K α := by
+  let kp := ZF.modelsKP z
+  intro S ss ne
+  apply Classical.byContradiction
+  intro no
+  have smaller (G : M.Domain) (GS : M.mem G S) :
+      ∃ F, M.mem F S ∧ KetLt (M := M) K F G := by
+    apply Classical.byContradiction
+    intro nf
+    exact no ⟨G,GS,fun F FS lt => nf ⟨F,FS,lt⟩⟩
+  obtain ⟨G,GS,_⟩ := ne
+  have GK := (ss G GS).1
+  have αG := (ss G GS).2
+  have gwf := (allK G).mp GK
+  obtainₛ P,hP := ⟪α × K⟫ using J
+  obtainₛ T,hT := ⟪p ∈ P | ∃ i V, kpair0_sat_l(p,i,V) ∧ i ∈ V⟫ using J
+  have prod p : M.mem p T ↔ ∃ i V, M.mem i α ∧ M.mem V K ∧ M.mem i V ∧ KPair_d M p i V := by
+    change M.mem p T ↔ _
+    refine (hT p).trans ⟨?_,?_⟩
+    · rintro ⟨pP,i,V,piv,iV⟩
+      obtain ⟨i',i'α,V',V'K,piv'⟩ := (hP p).mp pP
+      obtain ⟨ei,ev⟩ := kpair_injective_l M piv' piv
+      exact ⟨i,V,ei ▸ i'α,ev ▸ V'K,iV,piv⟩
+    · rintro ⟨i,V,iα,VK,iV,piv⟩
+      exact ⟨(hP p).mpr ⟨i,iα,V,VK,piv⟩,i,V,piv,iV⟩
+  obtainₛ R,rr,hR := ⟪p,q ∈ T | ∃ i V W,
+    kpair0_sat_l(p,i,V) ∧ kpair0_sat_l(q,i,W) ∧ KetLt(K,V,W)⟫ using J
+  obtain ⟨ξ,r,oξ,rf,wr⟩ := tagged_relation_rank z (D:=α) (P:=K) (X:=T) (R:=R)
+    (fun p pt => by
+      obtain ⟨i,V,iα,VK,_,piv⟩ := (prod p).mp pt
+      exact ⟨i,V,iα,VK,piv⟩) (fun p q pq => by
+      obtain ⟨_,_,i,V,W,piv,qiw,_⟩ := (hR p q).mp pq
+      exact ⟨i,V,W,piv,qiw⟩) (by
+      intro i B iα bdom neB
+      have bb : ∀ V, M.mem V B → M.mem V K ∧ M.mem i V := by
+        intro V VB
+        obtain ⟨p,piv,pT⟩ := bdom V VB
+        obtain ⟨j,W,_,WK,jW,pjw⟩ := (prod p).mp pT
+        obtain ⟨ei,ev⟩ := kpair_injective_l M pjw piv
+        exact ⟨ev ▸ WK,ev ▸ ei ▸ jW⟩
+      obtain ⟨V,VB,min⟩ := ih i iα B bb (neB.imp fun _ h => ⟨h,id⟩)
+      refine ⟨V,VB,fun W p q WB piw qiv pq => ?_⟩
+      obtain ⟨_,_,j,W',V',pjw,qjv,lt⟩ := (hR p q).mp pq
+      exact min W WB (((kpair_injective_l M pjw piw).2) ▸
+        ((kpair_injective_l M qjv qiv).2) ▸ lt))
+  obtainₛ e,he := ⟪∅[M]⟫
+  obtainₛ ν,hν := ⟪succₛ(ξ)⟫
+  have on := KP.successor_isOrdinal kp oξ hν
+  have ξν := (hν ξ).mpr (.inr fun _ => Iff.rfl)
+  have eν := on.empty_mem_of_nonempty kp ⟨ξ,ξν⟩ he
+  have rankRead (i V : M.Domain) (iα : M.mem i α) (VK : M.mem V K) (iV : M.mem i V) :
+      ∃ a, M.mem a ξ ∧ TaggedValue (M := M) r i V a := by
+    obtain ⟨p,piv⟩ := (J).total i V
+    have pT := (prod p).mpr ⟨i,V,iα,VK,iV,piv⟩
+    obtain ⟨a,aξ,pa⟩ := rf.2.2 p pT
+    exact ⟨a,aξ,p,piv,pa⟩
+  have uniqueRank {i V a b : M.Domain} (ra : TaggedValue (M := M) r i V a)
+      (rb : TaggedValue (M := M) r i V b) : a = b := by
+    obtain ⟨p,piv,pa⟩ := ra
+    obtain ⟨q,qiv,qb⟩ := rb
+    have eq := kpair_unique_l M z.1 qiv piv
+    exact rf.1.2 p a b pa (eq ▸ qb)
+  have profiles (F A h : M.Domain) (wit : KetWitness (M := M) K F G A h) :
+      ∃ g, M.IsSetFunctionFromTo J g δ ν ∧
+        ∀ i a, M.PairMember J i a g → KetWitnessRank (M := M) α A h r e i a := by
+    have hf := fn0_function_l kp wit.2.1
+    obtainₛ g,gf,hg := ⟪i ∈ δ ↦ a ∈ ν | KetWitnessRank(α,A,h,r,e,i,a)⟫ using J
+    case total =>
+      intro i iδ
+      by_cases good : M.mem i α ∧ M.mem i A
+      · obtain ⟨V,VK,iV⟩ := hf.2.2 i good.2
+        obtain ⟨a,aξ,rank⟩ := rankRead i V good.1 VK (wit.2.2.1 i good.2 V VK iV)
+        exact ⟨a,Or.inl ⟨good,V,iV,rank⟩⟩
+      · exact ⟨e,Or.inr ⟨good,fun _ => Iff.rfl⟩⟩
+    case unique =>
+      intro i _ a b ha hb
+      rcases ha with ⟨good,V,iV,ra⟩ | ⟨bad,ha⟩
+      · rcases hb with ⟨_,W,iW,rb⟩ | ⟨bad,_⟩
+        · exact uniqueRank ra ((hf.1.2 i W V iW iV) ▸ rb)
+        · exact (bad good).elim
+      · rcases hb with ⟨good,_,_,_⟩ | ⟨_,hb⟩
+        · exact (bad good).elim
+        · exact (z.1.eq_of_same_members a e ha).trans (z.1.eq_of_same_members b e hb).symm
+    case bound =>
+      intro i a _ ha
+      rcases ha with ⟨good,V,iV,rank⟩ | ⟨_,eq⟩
+      · have VK := hf.output_mem_of_pairMember iV
+        obtain ⟨b,bξ,rb⟩ := rankRead i V good.1 VK (wit.2.2.1 i good.2 V VK iV)
+        exact (uniqueRank rank rb).symm ▸ (hν b).mpr (.inl bξ)
+      · exact (z.1.eq_of_same_members a e eq).symm ▸ eν
+    exact ⟨g,gf,fun i a ia => ((hg i a).mp ia).2⟩
+  obtain ⟨Space,hSpace⟩ := ZF.exists_functionSpace z J δ ν
+  obtainₛ Profiles,hProfiles := ⟪g ∈ Space | ∃ F ∈ S, ∃ A h,
+    KetWitness(K,F,G,A,h) ∧ ∀ i a, rd_entry0_sat_l(i,a,g) → KetWitnessRank(α,A,h,r,e,i,a)⟫ using J
+  obtain ⟨F,FS,A,h,wit⟩ := smaller G GS
+  obtain ⟨g,gf,gread⟩ := profiles F A h wit
+  have gP := (hProfiles g).mpr ⟨(hSpace g).mpr gf,F,FS,A,h,wit,gread⟩
+  obtain ⟨p,pP,min⟩ := (ketReducedWf_iff z).mp (gwf.2.2 ν on) Profiles
+    (fun g gP' => (hSpace g).mp ((hProfiles g).mp gP').1) ⟨g,gP⟩
+  obtain ⟨pSpace,F',F'S,A',h',fg,pread⟩ := (hProfiles p).mp pP
+  have pfun := (hSpace p).mp pSpace
+  obtain ⟨E,ES,B,k,ef⟩ := smaller F' F'S
+  obtain ⟨C,l,comp,cα,cA,lower⟩ := ketonen_compose_witness z od allK GK αG fg ef
+  obtain ⟨q,qfun,qread⟩ := profiles E C l comp
+  have qP := (hProfiles q).mpr ⟨(hSpace q).mpr qfun,E,ES,C,l,comp,qread⟩
+  apply min q qP
+  refine ⟨C,comp.1,fun i iC => ?_⟩
+  have iδ := gwf.1.1 C comp.1 i iC
+  obtain ⟨a,aν,ia⟩ := qfun.2.2 i iδ
+  obtain ⟨b,bν,ib⟩ := pfun.2.2 i iδ
+  obtain ⟨_,V,iV,p,piv,pa⟩ := (qread i a ia).resolve_right (fun bad => bad.1 ⟨cα i iC,iC⟩)
+  obtain ⟨_,W,iW,t,tiw,tb⟩ := (pread i b ib).resolve_right (fun bad => bad.1 ⟨cα i iC,cA i iC⟩)
+  have lf := fn0_function_l kp comp.2.1
+  have hf := fn0_function_l kp fg.2.1
+  have VK := lf.output_mem_of_pairMember iV
+  have WK := hf.output_mem_of_pairMember iW
+  have pT := (prod p).mpr ⟨i,V,cα i iC,VK,comp.2.2.1 i iC V VK iV,piv⟩
+  have tT := (prod t).mpr ⟨i,W,cα i iC,WK,fg.2.2.1 i (cA i iC) W WK iW,tiw⟩
+  have pt := (hR p t).mpr ⟨pT,tT,i,V,W,piv,tiw,lower i V W iC iV iW⟩
+  exact ⟨a,b,ia,ib,tagged_rank_strict z wr pT pt pa tb⟩
+
+include z in
+/-- Goldberg 4.2: the strict Ketonen order on all actual well-founded
+proper filters on an ordinal is internally well-founded. Its support
+induction is a least bad ordinal in the model, not an external
+induction over model-dependent ordinals. -/
+theorem ketonen_wellfounded {δ : M.Domain} (od : M.IsOrdinal δ) :
+    ∃ K R, (∀ F, M.mem F K ↔ KetWfFilter (M := M) δ F) ∧
+      Wf_rel_d K R ∧
+      ∀ F G, Rd_entry_d F G R ↔ M.mem F K ∧ M.mem G K ∧ KetLt (M := M) K F G := by
+  obtain ⟨K,allK⟩ := ketonen_filter_space z δ
+  obtainₛ ν,hν := ⟪succₛ(δ)⟫
+  have on := KP.successor_isOrdinal (ZF.modelsKP z) od hν
+  have δν : M.mem δ ν := (hν δ).mpr (.inr fun _ => Iff.rfl)
+  obtainₛ Bad,hBad := ⟪α ∈ ν | ¬ KetSupportWf(K,α)⟫ using J
+  have good : KetSupportWf (M := M) K δ := by
+    apply Classical.byContradiction
+    intro no
+    obtain ⟨α,αB,min⟩ := on.least_eq_l z.1
+      (fun a aB => ((hBad a).mp aB).1) ⟨δ,(hBad δ).mpr ⟨δν,no⟩⟩
+    have αν := ((hBad α).mp αB).1
+    apply ((hBad α).mp αB).2
+    apply ketonen_support_wf_step z od allK
+    intro β βα
+    apply Classical.byContradiction
+    intro bad
+    have βB := (hBad β).mpr ⟨on.transitive α αν β βα,bad⟩
+    rcases min β βB with eq | αβ
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) α (eq ▸ βα)
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) α ((on.mem αν).transitive β βα α αβ)
+  obtainₛ R,rr,hR := ⟪F,G ∈ K | KetLt(K,F,G)⟫ using J
+  refine ⟨K,R,allK,?_,hR⟩
+  intro S sub ne
+  obtain ⟨F,FS,min⟩ := good S (fun V VS => ⟨sub V VS,((allK V).mp (sub V VS)).1.2.1⟩)
+    (ne.imp fun _ h => ⟨h,id⟩)
+  exact ⟨F,FS,fun E ES EF => min E ES ((hR E F).mp EF).2.2⟩
+
+#print axioms ketonen_support_wf_step
+#print axioms ketonen_wellfounded
 end Goldberg.Internal

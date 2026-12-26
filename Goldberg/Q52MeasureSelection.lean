@@ -1084,6 +1084,187 @@ theorem no_source_uniform_cofinal_table
 
 #print axioms no_source_uniform_cofinal_table
 
+
+/-- An elementary rank map transports the full internal function space,
+even when the ordinal range moves. The source and target both contain
+every relevant actual function. -/
+theorem smap_image_function_pool
+    {ω ρ V c R j D μ μ' : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (ed : Rd_entry_d D D j) (eμ : Rd_entry_d μ μ' j) :
+    ∃ P P', Rd_entry_d P P' j ∧
+      (∀ g, M.mem g P ↔ M.IsSetFunctionFromTo J g D μ) ∧
+      (∀ g, M.mem g P' ↔ M.IsSetFunctionFromTo J g D μ') := by
+  let K := ZF.modelsKP z
+  let dv := map.1.1.input_mem_of_pairMember ed
+  let mv := map.1.1.input_mem_of_pairMember eμ
+  let mv' := map.1.1.output_mem_of_pairMember eμ
+  obtain ⟨P,PV,pool⟩ := v_fspace_exists_l J K rk lim dv mv
+  obtain ⟨P',P'V,eP⟩ := map.1.1.2.2 P PV
+  let ne : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨D,dv⟩⟩
+  let env : Env (rt_model_l V ne) 3 := triple (rt_model_l V ne) ⟨D,dv⟩ ⟨μ,mv⟩ ⟨P,PV⟩
+  let env' : Env (rt_model_l V ne) 3 := triple (rt_model_l V ne) ⟨D,dv⟩ ⟨μ',mv'⟩ ⟨P',P'V⟩
+  obtainₛ e,he := ⟪∅[M]⟫
+  have transfer := spred_source_l J z hw
+    ⟨c,R,c,R,src.empty_pred_l J he,src.empty_pred_l J he,map⟩ ne ne
+    (fullFunctionPool_m (.bound 0) (.bound 1) (.bound 2)) (by decide) env env'
+    (Fin.cases ed (Fin.cases eμ (Fin.cases eP (fun i => Fin.elim0 i))))
+  have pp := (fullFunctionPool_iff z rk lim ne env' (.bound 0) (.bound 1) (.bound 2)).mp
+    (transfer.mp ((fullFunctionPool_iff z rk lim ne env (.bound 0) (.bound 1) (.bound 2)).mpr pool))
+  exact ⟨P,P',eP,fun g => (pool g).trans ⟨fn0_function_l K,fn0_of_function_l K⟩,
+    fun g => (pp g).trans ⟨fn0_function_l K,fn0_of_function_l K⟩⟩
+
+set_predicate LeastCompleteSource / leastCompleteSource_m (D μ G P) in M :=
+  ⟪(∃ f ∈ P, ¬ SourceBoundedConst(μ,G,f)) ∧
+    ∀ γ ∈ μ, ∀ f ∈ P, fn0_sat_l(D,γ,f) → SourceBoundedConst(μ,G,f)⟫
+theorem leastCompleteSource_delta {n : Nat} (D μ G P : Term n) :
+    Formula.IsDelta0 (leastCompleteSource_m D μ G P) :=
+  .conj (.existsMem _ (.neg (.existsMem _ (.existsMem _ (.forallMem _ (rd_entry0_delta_l ..))))))
+    (.forallMem _ (.forallMem _ (.imp (fn0_delta_l ..)
+      (.existsMem _ (.existsMem _ (.forallMem _ (rd_entry0_delta_l ..)))))))
+
+/-- The smallest nonconstant ordinal range is absolute to the fixed
+sample ultrafilter. There is no assumption that the rank map fixes μ. -/
+theorem sample_completeness_ordinal_fixed
+    {ω δ μ ρ V c R j X S F G h : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (fixδ : Rd_entry_d δ δ j) (μV : M.mem μ V) (oμ : M.IsOrdinal μ)
+    (p : Presentation J ω δ X S F)
+    (ult : Maximal_d (ℳ := M) X G) (ext : M.MemberSubset F G)
+    (comp : OrdComplete z μ G)
+    (hf : M.IsSetFunctionFromTo J h X μ) (nc : ¬ LargeConstant G h) :
+    Rd_entry_d μ μ j := by
+  let K := ZF.modelsKP z
+  have tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  obtain ⟨ex,eG,_,_,_⟩ := smap_fixes_sample_ultrafilter z hw wd reg rk lim src map fixδ p ult.1 ult.2.1 ext
+  obtain ⟨μ',_,eμ⟩ := map.1.1.2.2 μ μV
+  have oμ' := map.ordinal_l z hw tr tr src src eμ oμ
+  obtain ⟨P,P',eP,pool,pool'⟩ := smap_image_function_pool z hw rk lim src map ex eμ
+  have boundedConst {r f : M.Domain} (ff : M.IsSetFunctionFromTo J f X r) :
+      SourceBoundedConst r G f ↔ LargeConstant G f := by
+    constructor
+    · rintro ⟨A,AG,v,_,br⟩
+      exact ⟨A,AG,v,br⟩
+    · rintro ⟨A,AG,v,br⟩
+      obtain ⟨x,xa⟩ := ult.2.1 A AG
+      exact ⟨A,AG,v,ff.output_mem_of_pairMember (br x xa),br⟩
+  have code : LeastCompleteSource X μ G P := by
+    refine ⟨⟨h,(pool h).mpr hf,fun h => nc ((boundedConst hf).mp h)⟩,fun γ γμ f fP ff => ?_⟩
+    exact (boundedConst ((pool f).mp fP)).mpr
+      (large_constant_of_ordinal_complete z ult comp γμ (fn0_function_l K ff))
+  have move := bd (leastCompleteSource_m (.bound 0) (.bound 1) (.bound 2) (.bound 3))
+    (leastCompleteSource_delta ..) (by decide) (quadruple M X μ G P) (quadruple M X μ' G P')
+    (Fin.cases ex (Fin.cases eμ (Fin.cases eG (Fin.cases eP (fun i => Fin.elim0 i)))))
+  rw [leastCompleteSource_sat_l (hE := z.1),leastCompleteSource_sat_l (hE := z.1)] at move
+  obtain ⟨⟨g,gP,ncg⟩,smaller⟩ := move.mp code
+  have gf := (pool' g).mp gP
+  rcases KP.ordinal_trichotomy_l K oμ oμ' with eq | lt | gt
+  · exact eq.symm ▸ eμ
+  · have hP := (pool' h).mpr (hf.mono_target_l J (oμ'.transitive μ lt))
+    exact (nc ((boundedConst ((pool' h).mp hP)).mp
+      (smaller μ lt h hP (fn0_of_function_l K hf)))).elim
+  · exact (ncg ((boundedConst gf).mpr (large_constant_of_ordinal_complete z ult comp gt gf))).elim
+
+#print axioms smap_image_function_pool
+#print axioms sample_completeness_ordinal_fixed
+
+
+private set_predicate BoundedSeedPush / boundedSeedPush_m (D Q G h U) in M :=
+  ⟪U ⊆ Q ∧ ∀ B ∈ Q, B ∈ U ↔
+    ∃ A ∈ G, ∀ x ∈ D, x ∈ A ↔ ∃ y ∈ B, rd_entry0_sat_l(x,y,h)⟫
+private theorem boundedSeedPush_delta {n : Nat} (D Q G h U : Term n) :
+    Formula.IsDelta0 (boundedSeedPush_m D Q G h U) :=
+  .conj (.atom ..) (.forallMem _ (.iff (.mem ..) (.existsMem _
+    (.forallMem _ (.iff (.mem ..) (.existsMem _ (rd_entry0_delta_l ..)))))))
+
+private theorem boundedSeedPush_iff {D μ Q G h U : M.Domain}
+    (pow : M.IsPowerSetOf Q μ) (fil : IsFilter_d (ℳ := M) D G)
+    (hf : M.IsSetFunctionFromTo J h D μ) :
+    BoundedSeedPush D Q G h U ↔ Fi_push_d J μ h G U := by
+  constructor
+  · rintro ⟨sub,read⟩ B
+    refine ⟨fun BU => ?_,fun ⟨bμ,A,AG,ar⟩ => ?_⟩
+    · have bQ := sub B BU
+      obtain ⟨A,AG,ar⟩ := (read B bQ).mp BU
+      refine ⟨(pow B).mp bQ,A,AG,fun x => ?_⟩
+      refine ⟨fun xa => (ar x (fil.1 A AG x xa)).mp xa,fun h => ?_⟩
+      obtain ⟨y,yB,xy⟩ := h
+      exact (ar x (hf.input_mem_of_pairMember xy)).mpr ⟨y,yB,xy⟩
+    · exact (read B ((pow B).mpr bμ)).mpr ⟨A,AG,fun x _ => ar x⟩
+  · intro push
+    refine ⟨fun B BU => (pow B).mpr ((push B).mp BU).1,fun B bQ => ?_⟩
+    refine ⟨fun BU => ?_,fun ⟨A,AG,ar⟩ => ?_⟩
+    · obtain ⟨_,A,AG,ar⟩ := (push B).mp BU
+      exact ⟨A,AG,fun x _ => ar x⟩
+    · refine (push B).mpr ⟨(pow B).mp bQ,A,AG,fun x => ?_⟩
+      refine ⟨fun xa => (ar x (fil.1 A AG x xa)).mp xa,fun h => ?_⟩
+      obtain ⟨y,yB,xy⟩ := h
+      exact (ar x (hf.input_mem_of_pairMember xy)).mpr ⟨y,yB,xy⟩
+
+/-- The actual pushforward measure is fixed by every rank map fixing δ.
+The cardinal itself is first proved fixed by its unique completeness
+property, and the seed is only fixed on a common large event. -/
+theorem sample_normal_push_fixed
+    {ω δ μ ρ V c R j X S F G h U : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (fixδ : Rd_entry_d δ δ j) (μV : M.mem μ V) (oμ : M.IsOrdinal μ)
+    (p : Presentation J ω δ X S F)
+    (ult : Maximal_d (ℳ := M) X G) (ext : M.MemberSubset F G)
+    (comp : OrdComplete z μ G)
+    (hf : M.IsSetFunctionFromTo J h X μ) (un : UnboundedMod μ G h)
+    (strong : ∀ g, M.IsSetFunctionFromTo J g X μ → BelowMod G g h → LargeConstant G g)
+    (push : Fi_push_d J μ h G U) :
+    Rd_entry_d μ μ j ∧ Rd_entry_d U U j := by
+  let K := ZF.modelsKP z
+  have tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  have eμ := sample_completeness_ordinal_fixed z hw wd reg rk lim src map fixδ μV oμ p ult ext
+    comp hf (fun nc => unbounded_not_large_constant z ult hf un nc)
+  obtain ⟨ex,eG,_,_,_⟩ := smap_fixes_sample_ultrafilter z hw wd reg rk lim src map fixδ p ult.1 ult.2.1 ext
+  obtain ⟨h',L,eh,LG,_,same⟩ := sample_seed_values_fixed z hw wd reg rk lim src map fixδ eμ oμ p ult ext hf un strong
+  have hf' := fn0_function_l K ((map.function_l z hw tr tr src src ex eμ eh).mp (fn0_of_function_l K hf))
+  obtainₛ Q,pow := ⟪𝒫(μ)⟫
+  have eQ := smap_fixed_power z hw rk lim src map eμ pow
+  have uV := v_subset_mem_l J rk (map.1.1.input_mem_of_pairMember eQ)
+    (fun B BU => (pow B).mpr ((push B).mp BU).1)
+  obtain ⟨U',_,eu⟩ := map.1.1.2.2 U uV
+  have move := bd (boundedSeedPush_m (.bound 0) (.bound 1) (.bound 2) (.bound 3) (.bound 4))
+    (boundedSeedPush_delta ..) (by decide) (⟨Fin.cases X (Fin.cases Q (Fin.cases G (Fin.cases h (fun _ => U)))),fun _ => U⟩ : Env M 5)
+    (⟨Fin.cases X (Fin.cases Q (Fin.cases G (Fin.cases h' (fun _ => U')))),fun _ => U'⟩ : Env M 5)
+    (Fin.cases ex (Fin.cases eQ (Fin.cases eG (Fin.cases eh (Fin.cases eu (fun i => Fin.elim0 i))))))
+  rw [boundedSeedPush_sat_l (hE := z.1),boundedSeedPush_sat_l (hE := z.1)] at move
+  have push' := (boundedSeedPush_iff z pow ult.1 hf').mp
+    (move.mp ((boundedSeedPush_iff z pow ult.1 hf).mpr push))
+  have transfer {f g W W' : M.Domain} (ff : M.IsSetFunctionFromTo J f X μ)
+      (gf : M.IsSetFunctionFromTo J g X μ) (p : Fi_push_d J μ f G W)
+      (p' : Fi_push_d J μ g G W')
+      (sg : ∀ x v, M.mem x L → M.PairMember J x v f → M.PairMember J x v g) :
+      M.MemberSubset W W' := by
+    intro B BW
+    obtain ⟨bμ,A,AG,ar⟩ := (p B).mp BW
+    obtainₛ A',ar' := ⟪x ∈ X | ∃ v ∈ B, rd_entry0_sat_l(x,v,g)⟫ using J
+    obtain ⟨T,TG,tl,ta⟩ := ult.1.2.2.2 L A LG AG
+    have aG := ult.1.2.2.1 T A' TG (fun x xt => by
+      obtain ⟨v,vB,xv⟩ := (ar x).mp (ta x xt)
+      exact (ar' x).mpr ⟨ult.1.1 T TG x xt,v,vB,sg x v (tl x xt) xv⟩)
+      (fun x xa => ((ar' x).mp xa).1)
+    exact (p' B).mpr ⟨bμ,A',aG,fun x => (ar' x).trans
+      ⟨And.right,fun h => ⟨by obtain ⟨_,_,e⟩ := h; exact gf.input_mem_of_pairMember e,h⟩⟩⟩
+  have eq := z.1.eq_of_same_members U' U (fun B => ⟨transfer hf' hf push' push
+    (fun x v xl xv => by
+      obtain ⟨w,_,xw⟩ := hf.2.2 x (ult.1.1 L LG x xl)
+      exact (hf'.1.2 x w v (same x w xl xw).1 xv) ▸ xw) B,
+    transfer hf hf' push push' (fun x v xl xv => (same x v xl xv).1) B⟩)
+  exact ⟨eμ,eq ▸ eu⟩
+
+#print axioms sample_normal_push_fixed
+
 #print axioms actual_successor_compression_carrier_not_atomic
 
 #print axioms compression_lift_complete

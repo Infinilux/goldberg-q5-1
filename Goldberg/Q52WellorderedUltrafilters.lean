@@ -204,21 +204,22 @@ choice of one extension for each F, this produces a single internally
 wellordered family. Every member is a ν-complete well-founded
 ultrafilter, and it meets the extension requirement for every actual
 ε-complete proper filter on the underlying ordinal. -/
-theorem wellordered_extensions_of_fine_source
-    {δ ε ν D W C Y : M.Domain}
+theorem wellordered_extensions_of_fine_source_at
+    {δ ε ν D W C Y ξ : M.Domain}
     (od : M.IsOrdinal δ) (oe : M.IsOrdinal ε) (pow : M.IsPowerSetOf Y δ)
     (ult : Maximal_d (ℳ := M) D W) (compl : OrdComplete z ν W)
-    (wf : ReducedWellFoundedOn z D δ W) (CW : M.mem C W)
+    (range : M.MemberSubset δ ξ) (wf : ReducedWellFoundedOn z D ξ W) (CW : M.mem C W)
     (small : ∀ σ, M.mem σ C → ∃ P, M.IsPowerSetOf P σ ∧
       ¬ M.CardinalLessOrEqual J ε P)
     (fine : ∀ B, M.mem B Y → ∃ A, M.mem A W ∧ ∀ σ, M.mem σ A → M.mem B σ) :
     ∃ L r τ, M.IsSetCodedWellOrder J r L ∧ M.IsOrdinal τ ∧ M.Equinumerous J L τ ∧
       (∀ U, M.mem U L →
-        Maximal_d (ℳ := M) δ U ∧ OrdComplete z ν U ∧ ReducedWellFoundedOn z δ δ U) ∧
+        Maximal_d (ℳ := M) δ U ∧ OrdComplete z ν U ∧ ReducedWellFoundedOn z δ ξ U) ∧
       (∀ F, IsFilter_d (ℳ := M) δ F → Proper_d F → OrdComplete z ε F →
         ∃ U, M.mem U L ∧ M.MemberSubset F U) := by
   let K := ZF.modelsKP z
-  obtain ⟨L,r,τ,ord,oτ,equi,fam⟩ := wellordered_projection_family z od ult wf
+  obtain ⟨L,r,τ,ord,oτ,equi,fam⟩ := wellordered_projection_family z od ult (fun S sf ne =>
+    wf S (fun f fs => (sf f fs).mono_target_l J range) ne)
   refine ⟨L,r,τ,ord,oτ,equi,?_,?_⟩
   · intro U UL
     obtain ⟨f,pr⟩ := (fam U).mp UL
@@ -247,6 +248,22 @@ theorem wellordered_extensions_of_fine_source
     refine ⟨U,(fam U).mpr ⟨f,fn0_of_function_l K ff,push⟩,fun B BF => (push B).mpr ?_⟩
     obtain ⟨A,AW,pre⟩ := pull B BF
     exact ⟨fil.1 B BF,A,AW,pre⟩
+
+/-- The carrier-range form of the simultaneous family theorem. -/
+theorem wellordered_extensions_of_fine_source
+    {δ ε ν D W C Y : M.Domain}
+    (od : M.IsOrdinal δ) (oe : M.IsOrdinal ε) (pow : M.IsPowerSetOf Y δ)
+    (ult : Maximal_d (ℳ := M) D W) (compl : OrdComplete z ν W)
+    (wf : ReducedWellFoundedOn z D δ W) (CW : M.mem C W)
+    (small : ∀ σ, M.mem σ C → ∃ P, M.IsPowerSetOf P σ ∧
+      ¬ M.CardinalLessOrEqual J ε P)
+    (fine : ∀ B, M.mem B Y → ∃ A, M.mem A W ∧ ∀ σ, M.mem σ A → M.mem B σ) :
+    ∃ L r τ, M.IsSetCodedWellOrder J r L ∧ M.IsOrdinal τ ∧ M.Equinumerous J L τ ∧
+      (∀ U, M.mem U L →
+        Maximal_d (ℳ := M) δ U ∧ OrdComplete z ν U ∧ ReducedWellFoundedOn z δ δ U) ∧
+      (∀ F, IsFilter_d (ℳ := M) δ F → Proper_d F → OrdComplete z ε F →
+        ∃ U, M.mem U L ∧ M.MemberSubset F U) :=
+  wellordered_extensions_of_fine_source_at z od oe pow ult compl (fun _ h => h) wf CW small fine
 
 private set_predicate NaturalPredecessorValue / naturalPredecessorValue_m (f e x y) in M :=
   ⟪∃ t, rd_entry0_sat_l(x,t,f) ∧
@@ -347,19 +364,61 @@ theorem omega_reduced_wellfounded_countably_complete
     · exact (z.1.eq_of_same_members γ ω eq) ▸ fun _ h => h
   exact omega_reduced_wellfounded_large_constant z hw ult wf f (ff.mono_target_l J sub)
 
+private set_predicate NativeReducedWf / nativeReducedWf_m (D ξ W) in M :=
+  ⟪∀ S, (∀ f ∈ S, fn0_sat_l(D,ξ,f)) → (∃ f ∈ S, ¬ ⊥) →
+    ∃ f ∈ S, ∀ g ∈ S, ¬ BelowMod(W,g,f)⟫
+
+include z in
+private theorem nativeReducedWf_iff {D ξ W : M.Domain} :
+    NativeReducedWf (M := M) D ξ W ↔ ReducedWellFoundedOn z D ξ W := by
+  let K := ZF.modelsKP z
+  constructor
+  · intro h S sf ne
+    exact h S (fun f fs => fn0_of_function_l K (sf f fs)) (ne.imp fun _ fs => ⟨fs,id⟩)
+  · intro h S sf ne
+    exact h S (fun f fs => fn0_function_l K (sf f fs)) (ne.imp fun _ h => h.1)
+
+/-- A single ordinal bound detects *all* failures of internally
+well-founded ordinal reduced products for filters on a fixed set δ.
+The candidate filters form the set P(P(δ)); collection of bad-range
+witnesses yields one bounded set, with no choice of counterexamples. -/
+theorem uniform_reduced_wellfounded_test_bound {δ : M.Domain} (od : M.IsOrdinal δ) :
+    ∃ ξ, M.IsOrdinal ξ ∧ M.mem δ ξ ∧ ∀ U,
+      (∀ A, M.mem A U → M.MemberSubset A δ) → ReducedWellFoundedOn z δ ξ U →
+      ∀ η, M.IsOrdinal η → ReducedWellFoundedOn z δ η U := by
+  obtainₛ P,hP := ⟪𝒫(δ)⟫
+  obtainₛ Q,hQ := ⟪𝒫(P)⟫
+  obtainₛ B,hB := ⟪U ∈ Q | ∃ η, Formula.satisfies_isOrdinal_iff(η) ∧ ¬ NativeReducedWf(δ,η,U)⟫ using J
+  have vals (U : M.Domain) (UB : M.mem U B) :
+      ∃ η, M.IsOrdinal η ∧ ¬ NativeReducedWf (M := M) δ η U := ((hB U).mp UB).2
+  obtainₛ (via [vals]) C,hC := ⟪∀ U ∈ B, ∃ η ∈ C,
+    Formula.satisfies_isOrdinal_iff(η) ∧ ¬ NativeReducedWf(δ,η,U)⟫ using J
+  obtain ⟨ξ,oξ,δξ,upper⟩ := ordinal_member_bound z od C
+  refine ⟨ξ,oξ,δξ,fun U sub wf η oη => ?_⟩
+  apply Classical.byContradiction
+  intro no
+  have UQ := (hQ U).mpr (fun A AU => (hP A).mpr (sub A AU))
+  have UB := (hB U).mpr ⟨UQ,η,oη,fun h => no ((nativeReducedWf_iff z).mp h)⟩
+  obtain ⟨γ,γC,oγ,bad⟩ := hC U UB
+  have γξ := upper γ γC oγ
+  apply bad
+  apply (nativeReducedWf_iff z).mpr
+  intro S sf ne
+  exact wf S (fun f fs => (sf f fs).mono_target_l J (oξ.transitive γ γξ)) ne
+
 /-- One threshold above a rank Berkeley cardinal suffices for
 simultaneous extension of every complete ordinal filter. For each
 carrier δ>ω and completeness ε above that threshold, we obtain a
-single genuine wellordered set of ω+1-complete δ-well-founded
+single genuine wellordered set of ω+1-complete fully well-founded
 ultrafilters. No high critical point is required. -/
-theorem wellordered_extensions_of_rankBerkeley
+theorem wellordered_full_extensions_of_rankBerkeley
     {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
     ∃ b, M.IsOrdinal b ∧ M.mem lam b ∧
       ∀ δ ε, M.IsOrdinal δ → M.mem ω δ → M.IsOrdinal ε → M.mem b ε →
         ∃ L r τ ν, M.IsSetCodedWellOrder J r L ∧ M.IsOrdinal τ ∧
           M.Equinumerous J L τ ∧ M.SuccessorOf ν ω ∧
           (∀ U, M.mem U L → Maximal_d (ℳ := M) δ U ∧
-            OrdComplete z ν U ∧ ReducedWellFoundedOn z δ δ U) ∧
+            OrdComplete z ν U ∧ (∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z δ ξ U)) ∧
           (∀ F, IsFilter_d (ℳ := M) δ F → Proper_d F → OrdComplete z ε F →
             ∃ U, M.mem U L ∧ M.MemberSubset F U) := by
   let K := ZF.modelsKP z
@@ -376,32 +435,55 @@ theorem wellordered_extensions_of_rankBerkeley
     rintro ⟨f,fi⟩
     obtain ⟨g,gi⟩ := ZF.exists_inclusionInjection z J (oe.transitive κ (oe.transitive b bε κ kb))
     exact hκ.not_cardinalLessOrEqual K (ZF.exists_compositionInjection z J gi fi)
+  obtain ⟨ξ,oξ,δξ,full⟩ := uniform_reduced_wellfounded_test_bound z od
+  have wξ := oξ.transitive δ δξ ω wδ
   obtain ⟨Y,Space,W,C,hY,_,wult,wf,cW,small,fine⟩ :=
-    fine_wellfounded_source_of_almostSupercompact_at_threshold z hw wθ asc rz pZ no od
+    fine_wellfounded_source_of_almostSupercompact_at_threshold z hw wθ asc rz pZ no oξ
   have wfw : ReducedWellFoundedOn z Space ω W := fun S sf hs =>
-    wf S (fun f fs => (sf f fs).mono_target_l J (od.transitive ω wδ)) hs
+    wf S (fun f fs => (sf f fs).mono_target_l J (oξ.transitive ω wξ)) hs
   obtainₛ ν,hν := ⟪succₛ(ω)⟫
   have compl := omega_reduced_wellfounded_countably_complete z hw hν wult wfw
   obtain ⟨L,r,τ,ord,oτ,eq,members,extension⟩ :=
-    wellordered_extensions_of_fine_source z od oe hY wult compl wf cW small fine
-  exact ⟨L,r,τ,ν,ord,oτ,eq,hν,members,extension⟩
+    wellordered_extensions_of_fine_source_at z od oe hY wult compl (oξ.transitive δ δξ) wf cW small fine
+  refine ⟨L,r,τ,ν,ord,oτ,eq,hν,fun U UL => ?_,extension⟩
+  obtain ⟨ult,comp,uwf⟩ := members U UL
+  exact ⟨ult,comp,full U ult.1.1 uwf⟩
+
+/-- Bounded-range consequence of the fully well-founded family. -/
+theorem wellordered_extensions_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ b, M.IsOrdinal b ∧ M.mem lam b ∧
+      ∀ δ ε, M.IsOrdinal δ → M.mem ω δ → M.IsOrdinal ε → M.mem b ε →
+        ∃ L r τ ν, M.IsSetCodedWellOrder J r L ∧ M.IsOrdinal τ ∧
+          M.Equinumerous J L τ ∧ M.SuccessorOf ν ω ∧
+          (∀ U, M.mem U L → Maximal_d (ℳ := M) δ U ∧
+            OrdComplete z ν U ∧ ReducedWellFoundedOn z δ δ U) ∧
+          (∀ F, IsFilter_d (ℳ := M) δ F → Proper_d F → OrdComplete z ε F →
+            ∃ U, M.mem U L ∧ M.MemberSubset F U) := by
+  obtain ⟨b,ob,lb,full⟩ := wellordered_full_extensions_of_rankBerkeley z hw rb
+  refine ⟨b,ob,lb,fun δ ε od wδ oe bε => ?_⟩
+  obtain ⟨L,r,τ,ν,ord,oτ,equi,hν,members,ext⟩ := full δ ε od wδ oe bε
+  refine ⟨L,r,τ,ν,ord,oτ,equi,hν,fun U UL => ?_,ext⟩
+  obtain ⟨ult,comp,wf⟩ := members U UL
+  exact ⟨ult,comp,wf δ od⟩
 
 /-- A single actual wellordered family of countably complete measures
 hits every stationary subset of any sufficiently high regular
 cardinal. Each member extends the *ordinary* club filter, not just
 the ω-club filter. The construction does not assert that the members
 are normal, or that every stationary set is a set of regular cardinals. -/
-theorem wellordered_stationary_measures_of_rankBerkeley
+theorem wellordered_full_stationary_measures_of_rankBerkeley
     {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
     ∃ b, M.IsOrdinal b ∧ M.mem lam b ∧
       ∀ δ, M.IsRegularCardinal J δ → M.mem b δ →
         ∃ L r τ ν, M.IsSetCodedWellOrder J r L ∧ M.IsOrdinal τ ∧
           M.Equinumerous J L τ ∧ M.SuccessorOf ν ω ∧
           (∀ U, M.mem U L → Maximal_d (ℳ := M) δ U ∧ OrdComplete z ν U ∧
-            ReducedWellFoundedOn z δ δ U ∧ (∀ C, Oc_club_d δ C → M.mem C U)) ∧
+            (∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z δ ξ U) ∧
+            (∀ C, Oc_club_d δ C → M.mem C U)) ∧
           (∀ S, Oc_stationary_d δ S → ∃ U, M.mem U L ∧ M.mem S U) := by
   let K := ZF.modelsKP z
-  obtain ⟨b,ob,lb,extensions⟩ := wellordered_extensions_of_rankBerkeley z hw rb
+  obtain ⟨b,ob,lb,extensions⟩ := wellordered_full_extensions_of_rankBerkeley z hw rb
   obtain ⟨ε,bε,oe,asc⟩ := asc_unbounded_of_ordinary z hw rb ob
   have lε := oe.transitive b bε lam lb
   have wε := oe.transitive lam lε ω rb.2.1
@@ -446,6 +528,24 @@ theorem wellordered_stationary_measures_of_rankBerkeley
     obtain ⟨U,UL,GU⟩ := ext G gfil properG (atom_extension_complete z fil compl read)
     exact ⟨U,(hL U).mpr ⟨UL,fun A AF => GU A (fg A AF)⟩,GU S sG⟩
 
+/-- Carrier-bounded well-foundedness is the immediate specialization
+of the fully well-founded stationary-trace family. -/
+theorem wellordered_stationary_measures_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ b, M.IsOrdinal b ∧ M.mem lam b ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem b δ →
+        ∃ L r τ ν, M.IsSetCodedWellOrder J r L ∧ M.IsOrdinal τ ∧
+          M.Equinumerous J L τ ∧ M.SuccessorOf ν ω ∧
+          (∀ U, M.mem U L → Maximal_d (ℳ := M) δ U ∧ OrdComplete z ν U ∧
+            ReducedWellFoundedOn z δ δ U ∧ (∀ C, Oc_club_d δ C → M.mem C U)) ∧
+          (∀ S, Oc_stationary_d δ S → ∃ U, M.mem U L ∧ M.mem S U) := by
+  obtain ⟨b,ob,lb,full⟩ := wellordered_full_stationary_measures_of_rankBerkeley z hw rb
+  refine ⟨b,ob,lb,fun δ reg bδ => ?_⟩
+  obtain ⟨L,r,τ,ν,ord,oτ,equi,hν,members,ext⟩ := full δ reg bδ
+  refine ⟨L,r,τ,ν,ord,oτ,equi,hν,fun U UL => ?_,ext⟩
+  obtain ⟨ult,comp,wf,club⟩ := members U UL
+  exact ⟨ult,comp,wf δ reg.1.1,club⟩
+
 end Goldberg.Internal
 #print axioms Goldberg.Internal.wellordered_projection_family
 #print axioms Goldberg.Internal.wellordered_extensions_of_fine_source
@@ -453,3 +553,6 @@ end Goldberg.Internal
 #print axioms Goldberg.Internal.omega_reduced_wellfounded_countably_complete
 #print axioms Goldberg.Internal.wellordered_extensions_of_rankBerkeley
 #print axioms Goldberg.Internal.wellordered_stationary_measures_of_rankBerkeley
+#print axioms Goldberg.Internal.uniform_reduced_wellfounded_test_bound
+#print axioms Goldberg.Internal.wellordered_full_extensions_of_rankBerkeley
+#print axioms Goldberg.Internal.wellordered_full_stationary_measures_of_rankBerkeley

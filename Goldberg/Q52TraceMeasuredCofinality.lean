@@ -300,4 +300,127 @@ theorem minimal_trace_no_measured_regular_sup_stratum
   exact min V vwf vult fv lt
 
 #print axioms minimal_trace_no_measured_regular_sup_stratum
+section
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate VariableMeasuredTraceRow / variableMeasuredTraceRow_m[𝒞] (g δ a L wo T) in M using I :=
+  ⟪∃ r s q D, isCof(r,a) ∧ Q52RegularSup(r,s) ∧ isCof(q,s) ∧
+    rd_entry0_sat_l(q,D,g) ∧ MeasuredTraceRow(q,D,δ,a,L,wo,T)⟫
+end
+
+private theorem variable_measured_trace_row_unique {ω g δ a L wo T T' : M.Domain}
+    (hw : M.IsOmega ω) (gf : M.IsSetFunction J g)
+    (valid : ∀ q D, M.PairMember J q D g → M.mem ω q ∧ M.IsRegularCardinal J q ∧
+      KetWfFilter (M := M) q D ∧ Maximal_d (ℳ := M) q D ∧
+      (∀ C, Oc_club_d q C → M.mem C D))
+    (t : VariableMeasuredTraceRow J g δ a L wo T)
+    (t' : VariableMeasuredTraceRow J g δ a L wo T') : T = T' := by
+  obtain ⟨r,s,q,D,cf,rs,cs,qd,tr⟩ := t
+  obtain ⟨r',s',q',D',cf',rs',cs',qd',tr'⟩ := t'
+  obtain rfl := cf.eq cf'
+  have eqs := z.1.eq_of_same_members s s' (fun x => (rs x).trans (rs' x).symm)
+  subst s'
+  obtain rfl := cs.eq cs'
+  obtain rfl := gf.2 q D D' qd qd'
+  obtain ⟨wq,rq,dw,_,clubs⟩ := valid q D qd
+  exact measured_trace_row_unique z hw wq rq dw.1 clubs tr tr'
+
+/-- The initial minimal ultrafilter need not choose a single q-fiber.
+One actual table of measured cofinalities suffices on a large set. -/
+theorem minimal_trace_no_variable_measured_regular_sup
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ ε, M.IsOrdinal ε ∧ M.mem lam ε ∧
+      ∀ δ F U K A g, M.IsRegularCardinal J δ → M.mem ε δ →
+        Q52ExactTraceFilter J δ F → KetWfFilter (M := M) δ U →
+        Maximal_d (ℳ := M) δ U → M.MemberSubset F U →
+        (∀ V, M.mem V K ↔ KetWfFilter (M := M) δ V) →
+        (∀ V, KetWfFilter (M := M) δ V → Maximal_d (ℳ := M) δ V →
+          M.MemberSubset F V → ¬ KetLt (M := M) K V U) →
+        M.mem A U → M.IsSetFunction J g →
+        (∀ q D, M.PairMember J q D g → M.mem ω q ∧ M.IsRegularCardinal J q ∧
+          KetWfFilter (M := M) q D ∧ Maximal_d (ℳ := M) q D ∧
+          (∀ C, Oc_club_d q C → M.mem C D)) →
+        (∀ a, M.mem a A → ∃ r s q D, M.IsCofinality J r a ∧ M.mem ε r ∧
+          Q52RegularSup J r s ∧ M.IsCofinality J q s ∧ M.PairMember J q D g) → False := by
+  obtain ⟨c,oc,lc,ext⟩ := wellordered_full_extensions_of_rankBerkeley z hw rb
+  obtain ⟨ε,ce,oe,asc⟩ := asc_unbounded_of_ordinary z hw rb oc
+  have le := oe.transitive c ce lam lc
+  have we := oe.transitive lam le ω rb.2.1
+  refine ⟨ε,oe,le,fun δ F U K A g reg eδ read uwf uult extF allK min AU gf valid strata => ?_⟩
+  have od := reg.1.1
+  have wd := od.transitive ε eδ ω we
+  obtain ⟨L,wo,τ,ν,ord,_,_,_,all,extensions⟩ := ext δ ε od wd oe ce
+  have full (V : M.Domain) (vl : M.mem V L) :
+      KetWfFilter (M := M) δ V ∧ Maximal_d (ℳ := M) δ V :=
+    ⟨⟨(all V vl).1.1,(all V vl).1.2.1,fun ξ oξ => (ketReducedWf_iff z).mpr ((all V vl).2.2 ξ oξ)⟩,
+      (all V vl).1⟩
+  have row (a : M.Domain) (aa : M.mem a A) :
+      ∃ T, VariableMeasuredTraceRow J g δ a L wo T ∧ KetWfFilter (M := M) δ T ∧
+        Maximal_d (ℳ := M) δ T ∧ M.mem a T := by
+    obtain ⟨r,s,q,D,cf,er,rs,cs,qd⟩ := strata a aa
+    obtain ⟨wq,_,dw,du,clubs⟩ := valid q D qd
+    obtain ⟨T,tr,tw,tu,at',_⟩ := measured_trace_row_exists z hw oe we asc od
+      (uwf.1.1 A AU a aa) cf er rs cs wq dw du clubs ord full extensions
+    exact ⟨T,⟨r,s,q,D,cf,rs,cs,qd,tr⟩,tw,tu,at'⟩
+  obtainₛ h,hf,hr := ⟪a ∈ A ↦ T ∈ K | VariableMeasuredTraceRow(g,δ,a,L,wo,T) ∧ T ∈ K⟫ using J
+  case total =>
+    intro a aa
+    obtain ⟨T,tr,tw,_,_⟩ := row a aa
+    exact ⟨T,tr,(allK T).mpr tw⟩
+  case unique =>
+    intro a _ T T' t t'
+    exact variable_measured_trace_row_unique z hw gf valid t.1 t'.1
+  have rows (a : M.Domain) (aa : M.mem a A) :
+      ∃ T, M.PairMember J a T h ∧ KetWfFilter (M := M) δ T := by
+    obtain ⟨T,tk,at'⟩ := hf.2.2 a aa
+    exact ⟨T,at',(allK T).mp tk⟩
+  have row_eq (a T V : M.Domain) (at' : M.PairMember J a T h)
+      (v : VariableMeasuredTraceRow J g δ a L wo V) : V = T :=
+    variable_measured_trace_row_unique z hw gf valid v ((hr a T).mp at').2.1
+  have maxRows (a T : M.Domain) (aa : M.mem a A) (at' : M.PairMember J a T h) :
+      Maximal_d (ℳ := M) δ T := by
+    obtain ⟨V,v,_,vu,_⟩ := row a aa
+    exact row_eq a T V at' v ▸ vu
+  obtain ⟨V,lim,vwf⟩ := ketonen_limit_exists z uwf AU rows hf.1
+  have vult := ketonen_limit_maximal z uwf uult AU rows maxRows hf.1 lim
+  have lt : KetLt (M := M) K V U := by
+    refine ⟨A,h,AU,fn0_of_function_l (ZF.modelsKP z) hf,?_,fun X xv => ((lim X).mp xv).2⟩
+    intro a aa T _ at'
+    obtain ⟨W,w,_,_,aw⟩ := row a aa
+    exact row_eq a T W at' w ▸ aw
+  have fp : Proper_d F := fun X XF => uwf.2.1 X (extF X XF)
+  have fv : M.MemberSubset F V := by
+    intro X XF
+    obtain ⟨xd,b,bd,C,cc,base⟩ := (read X).mp XF
+    obtain ⟨θ,θδ,bθ,rt⟩ := proper_trace_regulars_unbounded z wd reg fp read b bd
+    obtain ⟨cl,tails⟩ := trace_filter_contains z wd reg read
+    obtain ⟨S,SF,sr⟩ := tails θ θδ
+    obtain ⟨J₀,jc,jr⟩ := accumulation_club_of_unbounded_cf z hw wd reg cc.1.1 cc.2
+    obtain ⟨B,BU,ba,bs⟩ := uwf.1.2.2.2 A S AU (extF S SF)
+    obtain ⟨H,HU,hb,hj⟩ := uwf.1.2.2.2 B J₀ BU (extF J₀ (cl J₀ jc))
+    refine (lim X).mpr ⟨xd,H,HU,fun a ah => ?_⟩
+    have aa := ba a (hb a ah)
+    obtain ⟨r,s,q,D,cf,er,rs,cs,qd⟩ := strata a aa
+    obtain ⟨ad,r',θr,cf'⟩ := (sr a).mp (bs a (hb a ah))
+    obtain rfl := cf.eq cf'
+    have bS := (rs b).mpr ⟨θ,θr,rt,bθ⟩
+    obtain ⟨_,acc⟩ := (jr a).mp (hj a ah)
+    obtainₛ Ca,car := ⟪x ∈ C | x ∈ a⟫
+    have ca : Oc_club_d a Ca := ⟨⟨fun x xc => ((car x).mp xc).2,fun t ta ac => by
+      have tc := cc.1.2 t (od.transitive a ad t ta) ⟨
+        ac.1.imp (fun x h => ⟨h.1,((car x).mp h.2).1⟩),
+        fun u ut => (ac.2 u ut).imp (fun x h => ⟨h.1,h.2.1,((car x).mp h.2.2).1⟩)⟩
+      exact (car t).mpr ⟨tc,ta⟩⟩,
+      fun v va => by
+        obtain ⟨x,xa,vx,xc⟩ := acc.2 v va
+        exact ⟨x,(car x).mpr ⟨xc,xa⟩,vx⟩⟩
+    obtain ⟨wq,_,dw,du,clubs⟩ := valid q D qd
+    obtain ⟨W,wr,_,_,_,holds⟩ := measured_trace_row_exists z hw oe we asc od ad
+      cf er rs cs wq dw du clubs ord full extensions
+    obtain ⟨T,_,at'⟩ := hf.2.2 a aa
+    have xW := holds b X Ca bS xd ca (fun x xc tail => base x ((car x).mp xc).1 tail)
+    exact ⟨T,at',row_eq a T W at' ⟨r,s,q,D,cf,rs,cs,qd,wr⟩ ▸ xW⟩
+  exact min V vwf vult fv lt
+
+#print axioms minimal_trace_no_variable_measured_regular_sup
+
 end Goldberg.Internal

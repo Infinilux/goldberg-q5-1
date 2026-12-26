@@ -6,6 +6,12 @@ import Goldberg.Clubs
 import Goldberg.InternalClubs
 import Goldberg.MahloNormalMeasure
 import Goldberg.MahloEmbedding
+import Goldberg.Q52AtomicReflection
+import Goldberg.Q52RegularStructure
+import Goldberg.Q52ClosureJump
+import Goldberg.Q52Uniformization
+import Goldberg.Q52MeasureExistence
+import Goldberg.Q52Alternative
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
@@ -31,3 +37,13 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Internal.weaklyMahlo_of_normal_ultra_uniformization
 
 #check Goldberg.Internal.weaklyMahlo_of_regular_closure_jump
+
+-- Q5.2 parallel research: sufficient conditions and genuine partial results.
+#check Goldberg.Internal.question52_below_rankBerkeley
+#check Goldberg.Internal.question52_counterexample_last_and_sup
+#check Goldberg.Internal.first_closure_jump_above_of_rankBerkeley
+#check Goldberg.Internal.question52_or_first_jump_of_moved_small_cofinality
+#check Goldberg.Internal.question52_iff_stationary_limit
+#check Goldberg.Internal.cofinality_stratum_reflects_iff
+#check Goldberg.Internal.pool_uniform_large_coordinate
+#check Goldberg.Internal.ordinal_filter_wellfounded_extension

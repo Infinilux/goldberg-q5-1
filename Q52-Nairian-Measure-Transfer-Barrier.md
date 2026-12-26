@@ -33,6 +33,26 @@ For a fully μ-complete uniform atom U on an ordinal μ, and κ ≤ μ, every bo
 
 This comparison could be relevant for ultrafilters of **lower** completeness and attempts to strengthen an exact-trace extension. It supplies no transfer of normality or stationary traces back to the original ordinal without a further explicit argument.
 
+## Why the natural factor projection loses a cofinality trace
+
+There is a specific obstruction, even granting the complete factor filter of the continuum-paper lemma. Let δ be regular, ν<κ<δ, U an ultrafilter on δ, g:δ→ν and D=g_*U. Assume the ordinal reduced power ρ=δ^ν/D is wellfounded. Write $c_\alpha$ for the constant class at α. Define the ordinal ceiling
+$
+m([h]_D)=\min\{\alpha<\delta:[h]_D\leq c_\alpha\}.
+$
+This is an actual function on the ordinal quotient: each h has domain ν<δ and bounded range in the true regular δ, and the minimum is independent of the representative.
+
+For any ordinary closed club C⊆δ, the internal constant predicate $j_D(C)$ on reduced-power classes is contained in $m^{-1}(C)$. Indeed, if h is constant modulo D then the conclusion is immediate. Otherwise for α=m([h]) we have h<α almost everywhere, while for each β<α, h>β almost everywhere. Intersect these sets with the h-preimage of C to see that C∩α is cofinal in α, so α belongs to C.
+
+However, if D is nonprincipal, the derived factor ultrafilter contains the internal set represented by
+$
+u\longmapsto g^{-1}[\{u\}],
+$
+because testing its image by the factor embedding at [id]_U is simply the identity g(a)=g(a). This represented set has no constant class: $c_\alpha$ belongs to it exactly when $\{g(\alpha)\}\in D$.
+
+For every nonconstant reduced class [h], its ceiling α is a limit with cofinality ≤ν: the range of the given actual ordinal-indexed h below α is cofinal, even though h is not monotone. Therefore the above internal set is contained in $m^{-1}[E_{<\kappa}]$. Every ambient filter extending the factor filter, regardless of its additional completeness, must contain this inverse image. Its pushforward under m is concentrated on the low-cofinality region δ∩E_{<κ}, not on all cofinality tails.
+
+Thus this natural canonical projection can recover ordinary clubs but **cannot** also recover the original cofinality trace if the first factor D is nonprincipal. If D is principal, g is constant modulo U, and maximality of g says all bounded ordinal maps into κ are constant modulo U, i.e. U was already κ-complete for internal ordinal-indexed families. The argument leaves open noncanonical or differently structured transfer mechanisms; it is not a claim that no trace strengthening exists.
+
 ## Outcome
 
 The Nairian paper offers an independent explanation of why canonical low measures, actual cover/approximation, or a uniform internal cofinal-witness pool would be decisive. None of the applicable rank-Berkeley reduced-power/partition results reviewed here establishes those missing objects.

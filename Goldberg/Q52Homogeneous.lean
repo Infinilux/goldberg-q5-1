@@ -556,4 +556,251 @@ theorem er_homogeneous_threshold_exists {L d : M.Domain}
 
 #print axioms er_homogeneous_of_hartogs
 #print axioms er_homogeneous_threshold_exists
+
+/-- An actual coloring function on the internal set of increasing
+ordered pairs supplies the exact interface used above. -/
+theorem erColoring_of_pair_function {K L P c : M.Domain}
+    (pairs : ∀ p, M.mem p P ↔ ∃ a b,
+      M.mem a K ∧ M.mem b K ∧ M.mem a b ∧ KPair_d M p a b)
+    (fn : M.IsSetFunctionFromTo J c P L) : ERColoring z K L c := by
+  refine ⟨?_,fun a b x y h h' => productValue_unique z fn h h'⟩
+  intro a b aK bK ab
+  obtain ⟨p,hp⟩ := (kp_pair_l (ZF.modelsKP z)).total a b
+  obtain ⟨y,yL,py⟩ := fn.2.2 p ((pairs p).mpr ⟨a,b,aK,bK,ab,hp⟩)
+  exact ⟨y,yL,p,hp,py⟩
+
+/-- Recover an actual homogeneous set and its increasing bijection,
+rather than merely the injection used by the combinatorial argument. -/
+theorem er_homogeneous_subset_of_hartogs
+    {K L c d C H : M.Domain}
+    (oK : M.IsOrdinal K) (reg : M.IsRegularCardinal J d) (Ld : M.mem L d)
+    (color : ERColoring z K L c)
+    (codes : ∀ p, M.mem p C ↔ ERShortSequence d L p)
+    (hart : M.IsHartogsNumber J H C) (HK : M.mem H K) :
+    ∃ A y f, M.MemberSubset A K ∧ M.mem y L ∧ M.IsSetBijectionFromTo J f d A ∧
+      (∀ i j a b, M.mem i j → M.PairMember J i a f → M.PairMember J j b f → M.mem a b) ∧
+      (∀ a b, M.mem a A → M.mem b A → M.mem a b → ProductValue J a b y c) := by
+  obtain ⟨y,f,yL,inj,hom⟩ := er_homogeneous_of_hartogs z oK reg Ld color codes hart HK
+  obtainₛ A,ra := ⟪ranₛ(f)⟫ using J
+  have fn := inj.1
+  have sub : M.MemberSubset A K := fun a aA => ((ra a).mp aA).elim fun _ ia => fn.output_mem_of_pairMember ia
+  have fA : M.IsSetFunctionFromTo J f d A := ⟨fn.1,fn.2.1,fun i id' => by
+    obtain ⟨a,_,ia⟩ := fn.2.2 i id'
+    exact ⟨a,(ra a).mpr ⟨i,ia⟩,ia⟩⟩
+  refine ⟨A,y,f,sub,yL,⟨⟨fA,inj.2⟩,fun a aA =>
+    ((ra a).mp aA).imp fun i ia => ⟨fn.input_mem_of_pairMember ia,ia⟩⟩,
+    fun i j a b ij ia jb => (hom i j a b ij ia jb).1,?_⟩
+  intro a b aA bA ab
+  obtain ⟨i,ia⟩ := (ra a).mp aA
+  obtain ⟨j,jb⟩ := (ra b).mp bA
+  rcases reg.1.1.compare_eq_l z.1 (fn.input_mem_of_pairMember ia) (fn.input_mem_of_pairMember jb) with eq | ij | ji
+  · subst j
+    exact (KP.mem_irrefl_d (ZF.modelsKP z) a ((fn.1.2 i a b ia jb).symm ▸ ab)).elim
+  · exact (hom i j a b ij ia jb).2
+  · exact (KP.mem_irrefl_d (ZF.modelsKP z) b
+      ((oK.mem (sub b bA)).transitive a ab b (hom j i b a ji jb ia).1)).elim
+
+#print axioms erColoring_of_pair_function
+#print axioms er_homogeneous_subset_of_hartogs
+
+section Canonical
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate ERLongPath / erLongPath_m[𝒞] (K c d a h) in M using I :=
+  ⟪a ∈ K ∧ ERPath(c,a,K,d,h) ∧ ∀ i ∈ d, ¬ rd_entry0_sat_l(i,a,h)⟫
+set_predicate ERColorTable / erColorTable_m[𝒞] (c a h d L g) in M using I :=
+  ⟪fn0_sat_l(d,L,g) ∧ ∀ i ∈ d, ∀ y, rd_entry0_sat_l(i,y,g) → ERColorValue(c,a,h,i,y)⟫
+set_predicate ERUnboundedFiber / erUnboundedFiber_m (d g y) in M :=
+  ⟪∀ i ∈ d, ∃ j ∈ d, i ∈ j ∧ rd_entry0_sat_l(j,y,g)⟫
+set_predicate ERWholeImage / erWholeImage_m (K d h g y H) in M :=
+  ⟪∀ x, x ∈ H ↔ x ∈ K ∧ ∃ i ∈ d, rd_entry0_sat_l(i,x,h) ∧ rd_entry0_sat_l(i,y,g)⟫
+
+/-- The endpoint and the unbounded color are least ordinals, the path
+and color table are uniquely recursive, and the output set is the
+entire image of that color fiber (not a chosen cofinal subsequence). -/
+set_predicate ERCanonicalHomogeneous / erCanonicalHomogeneous_m[𝒞] (K L c d y H) in M using I :=
+  ⟪∃ a h g, ERLongPath(K,c,d,a,h) ∧ (∀ b ∈ a, ¬ ∃ p, ERLongPath(K,c,d,b,p)) ∧
+    ERColorTable(c,a,h,d,L,g) ∧ y ∈ L ∧ ERUnboundedFiber(d,g,y) ∧
+    (∀ v ∈ y, ¬ ERUnboundedFiber(d,g,v)) ∧ ERWholeImage(K,d,h,g,y,H)⟫
+end Canonical
+
+private theorem er_color_table_exists {K L c d a h : M.Domain}
+    (color : ERColoring z K L c) (long : ERLongPath J K c d a h) :
+    ∃ g, ERColorTable J c a h d L g := by
+  let kp := ZF.modelsKP z
+  obtain ⟨aK,ph,miss⟩ := long
+  have hf := fn0_function_l kp ph.1
+  obtainₛ g,gf,hg := ⟪i ∈ d ↦ y ∈ L | ERColorValue(c,a,h,i,y)⟫ using J
+  · intro i id'
+    obtain ⟨x,xK,ix⟩ := hf.2.2 i id'
+    have xa : M.mem x a := ((ph.2 i id' x ix).1).1.elim id
+      (fun eq => (miss i id' ((z.1.eq_of_same_members x a eq) ▸ ix)).elim)
+    obtain ⟨y,_,cy⟩ := color.1 x a xK aK xa
+    exact ⟨y,x,ix,cy⟩
+  · intro i _ y v hy hv
+    obtain ⟨x,ix,cx⟩ := hy
+    obtain ⟨w,iw,cw⟩ := hv
+    obtain rfl := hf.1.2 i x w ix iw
+    exact color.2 x a y v cx cw
+  · intro i y id' hy
+    obtain ⟨x,ix,cx⟩ := hy
+    have xa : M.mem x a := ((ph.2 i id' x ix).1).1.elim id
+      (fun eq => (miss i id' ((z.1.eq_of_same_members x a eq) ▸ ix)).elim)
+    obtain ⟨v,vL,cv⟩ := color.1 x a (hf.output_mem_of_pairMember ix) aK xa
+    exact (color.2 x a y v cx cv).symm ▸ vL
+  · exact ⟨g,fn0_of_function_l kp gf,fun i _ y iy => ((hg i y).mp iy).2⟩
+
+theorem er_canonical_exists_of_short_sequence_bound
+    {K L c d C : M.Domain}
+    (oK : M.IsOrdinal K) (reg : M.IsRegularCardinal J d) (Ld : M.mem L d)
+    (color : ERColoring z K L c)
+    (codes : ∀ p, M.mem p C ↔ ERShortSequence d L p)
+    (big : ¬ M.CardinalLessOrEqual J K C) :
+    ∃ y H, ERCanonicalHomogeneous J K L c d y H := by
+  let kp := ZF.modelsKP z
+  obtain ⟨a,h,aK,ph,miss⟩ := er_long_path z oK reg.1.1 color codes big
+  obtainₛ A,hA := ⟪a ∈ K | ∃ h, ERLongPath(K,c,d,a,h)⟫ using J
+  obtain ⟨b,bA,min⟩ := oK.least_eq_l z.1 (fun x hx => ((hA x).mp hx).1)
+    ⟨a,(hA a).mpr ⟨aK,h,aK,ph,miss⟩⟩
+  obtain ⟨bK,p,plong⟩ := (hA b).mp bA
+  have least : ∀ x, M.mem x b → ¬ ∃ p, ERLongPath J K c d x p := by
+    intro x xb e
+    have xA := (hA x).mpr ⟨oK.transitive b bK x xb,e⟩
+    rcases min x xA with eq | bx
+    · exact KP.mem_irrefl_d kp b (eq ▸ xb)
+    · exact KP.mem_irrefl_d kp b ((oK.mem bK).transitive x xb b bx)
+  obtain ⟨g,tab⟩ := er_color_table_exists z color plong
+  obtain ⟨v,vL,cof⟩ := er_unbounded_color_fiber z reg Ld (fn0_function_l kp tab.1)
+  obtainₛ R,hR := ⟪y ∈ L | ERUnboundedFiber(d,g,y)⟫
+  have oL := reg.1.1.mem Ld
+  have vR := (hR v).mpr ⟨vL,cof⟩
+  obtain ⟨y,yR,ymin⟩ := oL.least_eq_l z.1 (fun w wR => ((hR w).mp wR).1) ⟨v,vR⟩
+  obtain ⟨yL,ycof⟩ := (hR y).mp yR
+  have leastY : ∀ w, M.mem w y → ¬ ERUnboundedFiber d g w := by
+    intro w wy wc
+    rcases ymin w ((hR w).mpr ⟨oL.transitive y yL w wy,wc⟩) with eq | yw
+    · exact KP.mem_irrefl_d kp y (eq ▸ wy)
+    · exact KP.mem_irrefl_d kp y ((oL.mem yL).transitive w wy y yw)
+  obtainₛ H,hH := ⟪x ∈ K | ∃ i ∈ d, rd_entry0_sat_l(i,x,p) ∧ rd_entry0_sat_l(i,y,g)⟫
+  exact ⟨y,H,b,p,g,plong,least,tab,yL,ycof,leastY,hH⟩
+
+theorem er_canonical_exists_of_hartogs
+    {K L c d C H : M.Domain}
+    (oK : M.IsOrdinal K) (reg : M.IsRegularCardinal J d) (Ld : M.mem L d)
+    (color : ERColoring z K L c)
+    (codes : ∀ p, M.mem p C ↔ ERShortSequence d L p)
+    (hart : M.IsHartogsNumber J H C) (HK : M.mem H K) :
+    ∃ y B, ERCanonicalHomogeneous J K L c d y B := by
+  apply er_canonical_exists_of_short_sequence_bound z oK reg Ld color codes
+  rintro ⟨g,gf⟩
+  obtain ⟨f,ff⟩ := ZF.exists_inclusionInjection z J (oK.transitive H HK)
+  exact hart.not_cardinalLessOrEqual (ZF.modelsKP z)
+    (ZF.exists_compositionInjection z J ff gf)
+
+theorem er_canonical_unique
+    {K L c d y y' H H' : M.Domain}
+    (oK : M.IsOrdinal K) (od : M.IsOrdinal d) (oL : M.IsOrdinal L)
+    (color : ERColoring z K L c)
+    (h : ERCanonicalHomogeneous J K L c d y H)
+    (h' : ERCanonicalHomogeneous J K L c d y' H') : y=y' ∧ H=H' := by
+  let kp := ZF.modelsKP z
+  obtain ⟨a,p,g,⟨aK,ph,amiss⟩,least,tab,yL,uy,ly,hH⟩ := h
+  obtain ⟨b,q,g',⟨bK,qh,bmiss⟩,least',tab',y'L,uy',ly',hH'⟩ := h'
+  have ab : a=b := by
+    rcases oK.compare_eq_l z.1 aK bK with eq | lt | gt
+    · exact eq
+    · exact (least' a lt ⟨p,aK,ph,amiss⟩).elim
+    · exact (least b gt ⟨q,bK,qh,bmiss⟩).elim
+  subst b
+  have same := erPath_agrees z oK od ph qh
+  obtain rfl := er_graph_eq z (fn0_function_l kp ph.1) (fn0_function_l kp qh.1) (fun i x y ix iy => same i x y ix iy)
+  have gf := fn0_function_l kp tab.1
+  have g'f := fn0_function_l kp tab'.1
+  have f := fn0_function_l kp ph.1
+  have eqg := er_graph_eq z gf g'f (fun i v w iv iw => by
+    obtain ⟨x,ix,xv⟩ := tab.2 i (gf.input_mem_of_pairMember iv) v iv
+    obtain ⟨x',ix',x'w⟩ := tab'.2 i (g'f.input_mem_of_pairMember iw) w iw
+    obtain rfl := f.1.2 i x x' ix ix'
+    exact color.2 x a v w xv x'w)
+  subst g'
+  have yy : y=y' := by
+    rcases oL.compare_eq_l z.1 yL y'L with e | lt | gt
+    · exact e
+    · exact (ly' y lt uy).elim
+    · exact (ly y' gt uy').elim
+  subst y'
+  exact ⟨rfl,z.1.eq_of_same_members H H' (fun x => (hH x).trans (hH' x).symm)⟩
+
+/-- The unique canonical output is homogeneous and contains a genuine
+increasing image of the full regular ordinal d. -/
+theorem er_canonical_is_homogeneous
+    {K L c d y H : M.Domain}
+    (oK : M.IsOrdinal K) (reg : M.IsRegularCardinal J d)
+    (color : ERColoring z K L c)
+    (h : ERCanonicalHomogeneous J K L c d y H) :
+    M.mem y L ∧ M.MemberSubset H K ∧
+    (∀ x w, M.mem x H → M.mem w H → M.mem x w → ProductValue J x w y c) ∧
+    ∃ f, M.IsSetInjectionFromTo J f d H ∧
+      ∀ i j x w, M.mem i j → M.PairMember J i x f → M.PairMember J j w f → M.mem x w := by
+  let kp := ZF.modelsKP z
+  obtain ⟨a,p,g,⟨aK,ph,miss⟩,_,tab,yL,cof,_,hH⟩ := h
+  have pf := fn0_function_l kp ph.1
+  have gf := fn0_function_l kp tab.1
+  have sub : M.MemberSubset H K := fun x hx => ((hH x).mp hx).1
+  have pair {i j x w} (ij : M.mem i j) (ix : M.PairMember J i x p) (jw : M.PairMember J j w p)
+      (iy : M.PairMember J i y g) : M.mem x w ∧ ProductValue J x w y c := by
+    obtain ⟨lt,v,xwv,xav⟩ := erPath_pair z ph ij ix jw
+      (fun eq => miss i (pf.input_mem_of_pairMember ix) (eq ▸ ix))
+    obtain ⟨x',ix',xay⟩ := tab.2 i (gf.input_mem_of_pairMember iy) y iy
+    obtain rfl := pf.1.2 i x x' ix ix'
+    exact ⟨lt,(color.2 x a v y xav xay) ▸ xwv⟩
+  refine ⟨yL,sub,?_ ,?_⟩
+  · intro x w xH wH xw
+    obtain ⟨_,i,id',ix,iy⟩ := (hH x).mp xH
+    obtain ⟨_,j,jd,jw,jy⟩ := (hH w).mp wH
+    rcases reg.1.1.compare_eq_l z.1 id' jd with eq | ij | ji
+    · subst j
+      exact (KP.mem_irrefl_d kp x ((pf.1.2 i x w ix jw).symm ▸ xw)).elim
+    · exact (pair ij ix jw iy).2
+    · exact (KP.mem_irrefl_d kp w ((oK.mem (sub w wH)).transitive x xw w (pair ji jw ix jy).1)).elim
+  · obtainₛ R,hR := ⟪i ∈ d | rd_entry0_sat_l(i,y,g)⟫
+    have Rsub : M.MemberSubset R d := fun i ri => ((hR i).mp ri).1
+    have cf : M.IsCofinalSubset R d :=
+      ⟨reg.isLimitOrdinal,Rsub,fun b => ⟨fun bd => by
+        obtain ⟨i,id',bi,iy⟩ := cof b bd
+        exact ⟨i,(hR i).mpr ⟨id',iy⟩,bi⟩,
+          fun ⟨i,iR,bi⟩ => reg.1.1.transitive i (Rsub i iR) b bi⟩⟩
+    obtain ⟨q,cq,rq⟩ := ZF.cofinal_subset_sequence_l J z reg cf
+    obtain ⟨f,ff,read⟩ := ZF.exists_compositionFunction z J cq.isSetFunctionFromTo pf
+    have fH : M.IsSetFunctionFromTo J f d H := ⟨ff.1,ff.2.1,fun i id' => by
+      obtain ⟨x,xK,ix⟩ := ff.2.2 i id'
+      obtain ⟨_,u,iu,ux⟩ := (read i x).mp ix
+      have ur := (hR u).mp (rq i u iu)
+      exact ⟨x,(hH x).mpr ⟨xK,u,ur.1,ux,ur.2⟩,ix⟩⟩
+    have inc {i j x w} (ij : M.mem i j) (ix : M.PairMember J i x f) (jw : M.PairMember J j w f) :
+        M.mem x w := by
+      obtain ⟨id',u,iu,ux⟩ := (read i x).mp ix
+      obtain ⟨jd,v,jv,vw⟩ := (read j w).mp jw
+      have uv := cq.isIncreasing.2 i id' j jd ij u v iu jv
+      exact (pair uv ux vw ((hR u).mp (rq i u iu)).2).1
+    refine ⟨f,⟨fH,?_⟩,fun i j x w ij ix jw => inc ij ix jw⟩
+    intro i j x ix jx
+    rcases reg.1.1.compare_eq_l z.1 (ff.input_mem_of_pairMember ix) (ff.input_mem_of_pairMember jx) with eq | ij | ji
+    · exact eq
+    · exact (KP.mem_irrefl_d kp x (inc ij ix jx)).elim
+    · exact (KP.mem_irrefl_d kp x (inc ji jx ix)).elim
+
+/-- The threshold is canonical (an actual Hartogs number), and the
+long homogeneous output is specified by a unique uniform predicate. -/
+theorem er_canonical_threshold_exists {L d : M.Domain}
+    (reg : M.IsRegularCardinal J d) (Ld : M.mem L d) :
+    ∃ H, M.IsOrdinal H ∧ ∀ K c, M.IsOrdinal K → M.mem H K →
+      ERColoring z K L c → ∃ y B, ERCanonicalHomogeneous J K L c d y B := by
+  obtain ⟨C,codes⟩ := er_short_sequences_exists z (L := L) reg.1.1
+  obtain ⟨H,hart⟩ := ZF.exists_hartogsNumber z J C
+  exact ⟨H,hart.1,fun K c oK HK color => er_canonical_exists_of_hartogs z oK reg Ld color codes hart HK⟩
+
+#print axioms er_canonical_exists_of_hartogs
+#print axioms er_canonical_unique
+#print axioms er_canonical_is_homogeneous
+#print axioms er_canonical_threshold_exists
 end Goldberg.Internal

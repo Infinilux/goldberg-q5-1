@@ -118,16 +118,13 @@ private theorem strictImageCof_delta {n : Nat} (a k f : Term n) :
     (.forallMem _ (.forallMem _ (.forallMem _ (.forallMem _
       (.imp (.mem ..) (.imp (rd_entry0_delta_l ..) (.imp (rd_entry0_delta_l ..) (.mem ..))))))))
 
-/-- A closed jump at a singular limit forces a literal discontinuity
-at its *internal cofinality*: one ordinal below the image of the cofinality
-strictly bounds every image of an ordinal below that cofinality.
-There is no assumption on the critical point. -/
-theorem singular_closure_jump_discontinuous_at_cofinality
-    {ω μ ν α β V W c d R T g k : M.Domain}
+/-- The cut need not equal the source limit: a gap over any ordinal bound on the earlier images forces discontinuity at the actual cofinality. -/
+theorem bounded_image_gap_discontinuous_at_cofinality
+    {ω μ ν α β V W c d R T g k cutpoint : M.Domain}
     (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α) (hW : V_d J β W)
     (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
-    (lim : M.IsLimitOrdinal μ) (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν)
-    (closure : ∀ a u, M.mem a μ → Rd_entry_d a u g → M.mem u μ)
+    (lim : M.IsLimitOrdinal μ) (eμ : Rd_entry_d μ ν g) (ocut : M.IsOrdinal cutpoint) (jump : M.mem cutpoint ν)
+    (closure : ∀ a u, M.mem a μ → Rd_entry_d a u g → M.mem u cutpoint)
     (cf : M.IsCofinality J k μ) (kμ : M.mem k μ) :
     ∃ k' i', Rd_entry_d k k' g ∧ M.mem k k' ∧ M.mem i' k' ∧
       ∀ i u, M.mem i k → Rd_entry_d i u g → M.mem u i' := by
@@ -157,7 +154,7 @@ theorem singular_closure_jump_discontinuous_at_cofinality
   rw [strictImageCof_sat z.1,strictImageCof_sat z.1] at law
   obtain ⟨fco,inc⟩ := law.mp sc
   have fn' := fn0_function_l (ZF.modelsKP z) fco.2.1
-  obtain ⟨i',hik,v,hv,iv,μv⟩ := fco.2.2 μ jump
+  obtain ⟨i',hik,v,hv,iv,μv⟩ := fco.2.2 cutpoint jump
   have ok' := map.ordinal_l z hw tv tw src dst ek cf.1.1
   have cut (i u : M.Domain) (hi : M.mem i k) (ei : Rd_entry_d i u g) : M.mem u i' := by
     have hu := (map.member_l J z hw src dst ei ek).mp hi
@@ -169,11 +166,11 @@ theorem singular_closure_jump_discontinuous_at_cofinality
     rcases ok'.compare_eq_l z.1 hu hik with eq | lt | gt
     · subst u
       have eq' := fn'.1.2 i' y v uy iv
-      exact (KP.mem_irrefl_d (ZF.modelsKP z) μ (lim.1.transitive y yμ μ (eq'.symm ▸ μv))).elim
+      exact (KP.mem_irrefl_d (ZF.modelsKP z) cutpoint (ocut.transitive y yμ cutpoint (eq'.symm ▸ μv))).elim
     · exact lt
     · have vy := inc i' hik u hu v hv y hy gt iv uy
-      exact (KP.mem_irrefl_d (ZF.modelsKP z) μ
-        (lim.1.transitive y yμ μ ((lim.1.mem yμ).transitive v vy μ μv))).elim
+      exact (KP.mem_irrefl_d (ZF.modelsKP z) cutpoint
+        (ocut.transitive y yμ cutpoint ((ocut.mem yμ).transitive v vy cutpoint μv))).elim
   have kk' : M.mem k k' := by
     rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) cf.1.1 ok' with eq | lt | gt
     · have h : M.mem i' k := eq.symm ▸ hik
@@ -184,6 +181,21 @@ theorem singular_closure_jump_discontinuous_at_cofinality
     · exact (KP.mem_irrefl_d (ZF.modelsKP z) k'
         (map.ordinal_le_l z hw tv tw src dst ek cf.1.1 k' gt)).elim
   exact ⟨k',i',ek,kk',hik,cut⟩
+
+/-- A closed jump at a singular limit forces a literal discontinuity
+at its *internal cofinality*: one ordinal below the image of the cofinality
+strictly bounds every image of an ordinal below that cofinality.
+There is no assumption on the critical point. -/
+theorem singular_closure_jump_discontinuous_at_cofinality
+    {ω μ ν α β V W c d R T g k : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α) (hW : V_d J β W)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (lim : M.IsLimitOrdinal μ) (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν)
+    (closure : ∀ a u, M.mem a μ → Rd_entry_d a u g → M.mem u μ)
+    (cf : M.IsCofinality J k μ) (kμ : M.mem k μ) :
+    ∃ k' i', Rd_entry_d k k' g ∧ M.mem k k' ∧ M.mem i' k' ∧
+      ∀ i u, M.mem i k → Rd_entry_d i u g → M.mem u i' :=
+  bounded_image_gap_discontinuous_at_cofinality z hw hV lV hW src dst map lim eμ lim.1 jump closure cf kμ
 
 /-- An unconditional rank-Berkeley dichotomy. If the first newly moved
 limit above λ is not weakly Mahlo, its cofinality is a moved regular
@@ -306,6 +318,27 @@ theorem regular_jump_not_first_above_fixed_marker_of_lower_crit
 #print axioms regular_jump_not_first_above_fixed_marker_of_lower_crit
 
 
+private theorem reg_iff_of_limit_rank_map {ω μ ν α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (eμ : Rd_entry_d μ ν g) : M.IsRegularCardinal J μ ↔ M.IsRegularCardinal J ν := by
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have νW := map.1.1.output_mem_of_pairMember eμ
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  let vn : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨μ,μV⟩⟩
+  let wn : Nonempty {x : M.Domain // M.mem x W} := ⟨⟨ν,νW⟩⟩
+  let ρ : Env (rt_model_l V vn) 1 := ⟨fun _ => ⟨μ,μV⟩,fun _ => ⟨μ,μV⟩⟩
+  let τ : Env (rt_model_l W wn) 1 := ⟨fun _ => ⟨ν,νW⟩,fun _ => ⟨ν,νW⟩⟩
+  obtainₛ e,he := ⟪∅[M]⟫
+  have transfer := spred_source_l J z hw
+    ⟨c,R,d,T,src.empty_pred_l J he,dst.empty_pred_l J he,map⟩ vn wn
+    (altRegular_m (.bound 0)) (by decide) ρ τ (fun _ => eμ)
+  rw [altRegular_sat_l (rt_model_ext_l z.1 tv vn),altRegular_sat_l (rt_model_ext_l z.1 tw wn)] at transfer
+  exact (altRegular_limitRank_iff z hV lV vn ⟨μ,μV⟩).symm.trans
+    (transfer.trans (altRegular_limitRank_iff z hW lW wn ⟨ν,νW⟩))
+
 /-- Ordinary rank Berkeley gives one uniform small source-height bound
 for *all* high regular target ordinals, including a prescribed target
 inside a prescribed limit rank. This is not a closure assertion. -/
@@ -324,20 +357,8 @@ theorem rankBerkeley_uniform_small_sources_of_prescribed_regular
   have ηβ := ordinal_down_l (ZF.modelsKP z) oη lW.1 hsub νβ
   obtain ⟨α,V,c,d,R,T,g,μ,αη,hV,lV,src,dst,map,eb,eμ⟩ :=
     asc b β W ν bη ηβ hW lW νW
-  have tv := v_transitive_l J hV
-  have tw := v_transitive_l J hW
   have μV := map.1.1.input_mem_of_pairMember eμ
-  let vn : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨μ,μV⟩⟩
-  let wn : Nonempty {x : M.Domain // M.mem x W} := ⟨⟨ν,νW⟩⟩
-  let ρ : Env (rt_model_l V vn) 1 := ⟨fun _ => ⟨μ,μV⟩,fun _ => ⟨μ,μV⟩⟩
-  let τ : Env (rt_model_l W wn) 1 := ⟨fun _ => ⟨ν,νW⟩,fun _ => ⟨ν,νW⟩⟩
-  obtainₛ e,he := ⟪∅[M]⟫
-  have transfer := spred_source_l J z hw
-    ⟨c,R,d,T,src.empty_pred_l J he,dst.empty_pred_l J he,map⟩ vn wn
-    (altRegular_m (.bound 0)) (by decide) ρ τ (fun _ => eμ)
-  rw [altRegular_sat_l (rt_model_ext_l z.1 tv vn),altRegular_sat_l (rt_model_ext_l z.1 tw wn)] at transfer
-  have rμ := (altRegular_limitRank_iff z hV lV vn ⟨μ,μV⟩).mp
-    (transfer.mpr ((altRegular_limitRank_iff z hW lW wn ⟨ν,νW⟩).mpr rν))
+  have rμ := (reg_iff_of_limit_rank_map z hw hV lV hW lW src dst map eμ).mpr rν
   exact ⟨α,V,c,d,R,T,g,μ,αη,hV,lV,src,dst,map,eb,
     (map.member_l J z hw src dst eb eμ).mpr (hsub b bη),
     ZF.v_ordinal_height_l z hV rμ.1.1 μV,rμ,eμ⟩
@@ -654,5 +675,127 @@ theorem rankBerkeley_unbounded_regulars_with_weakly_normal_club_ultrafilters
 
 #print axioms regular_image_weakly_normal_ultrafilter
 #print axioms rankBerkeley_unbounded_regulars_with_weakly_normal_club_ultrafilters
+
+
+/-- The first ordinal whose image crosses a cardinal is itself a cardinal,
+provided all earlier images remain below the cardinal. This uses an actual
+inverse bijection/ordinal injection and not a choice of representatives. -/
+theorem first_crossing_of_cardinal_is_cardinal
+    {ω a a' μ α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α) (hW : V_d J β W)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (oa : M.IsOrdinal a) (cm : M.IsCardinal J μ) (ea : Rd_entry_d a a' g)
+    (above : μ = a' ∨ M.mem μ a') (lower : ∀ i u, M.mem i a → Rd_entry_d i u g → M.mem u μ) :
+    M.IsCardinal J a := by
+  refine ⟨oa,fun i ia eq => ?_⟩
+  obtain ⟨f,fb⟩ := eq.symm z J
+  have ff := fb.1.1
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have aV := map.1.1.input_mem_of_pairMember ea
+  have oa' := map.ordinal_l z hw tv tw src dst ea oa
+  obtain ⟨u,_,ei⟩ := map.1.1.2.2 i (tv a aV i ia)
+  have fV : M.mem f V := v_relation_mem_l J hV lV aV (fun p hp => by
+    obtain ⟨k,x,pr⟩ := ff.1.1 p hp
+    have ix : M.PairMember J k x f := ⟨p,pr,hp⟩
+    exact ⟨k,ff.input_mem_of_pairMember ix,x,oa.transitive i ia x (ff.output_mem_of_pairMember ix),pr⟩)
+  obtain ⟨f',_,ef⟩ := map.1.1.2.2 f fV
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+  have t := bd (co_inj0_m (.bound 0 : Term 3) (.bound 1) (.bound 2)) (co_inj0_delta_l ..) (by decide)
+    (triple M a i f) (triple M a' u f') (Fin.cases ea (Fin.cases ei (Fin.cases ef (fun j => Fin.elim0 j))))
+  rw [co_inj0_sat_l z.1,co_inj0_sat_l z.1] at t
+  have finj := (co_inj0_iff_l (ZF.modelsKP z)).mp (t.mp ((co_inj0_iff_l (ZF.modelsKP z)).mpr fb.1))
+  have sub : M.MemberSubset μ a' := above.elim (fun eq => eq ▸ fun _ p => p) (oa'.transitive μ)
+  obtain ⟨h,hi⟩ := ZF.exists_inclusionInjection z J sub
+  exact ZF.cardinal_not_le_member_l J z cm (lower i u ia ei) (ZF.exists_compositionInjection z J hi finj)
+
+/-- Obstruction for a single actual graph. If it moves any regular above
+the fixed marker b, take its first such regular μ. Either μ is weakly
+Mahlo, or there is a singular **initial ordinal** a strictly between b
+and μ, with no regular between a and μ. Its image jumps strictly over μ,
+even though j″a is bounded strictly below μ. Its cofinality is a moved
+regular strictly below b. These conclusions concern the *same* graph. -/
+theorem first_moved_regular_or_singular_cardinal_gap
+    {ω m m' b α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (wb : M.mem ω b) (bm : M.mem b m) (eb : Rd_entry_d b b g)
+    (rm : M.IsRegularCardinal J m) (em : Rd_entry_d m m' g) (up : M.mem m m') :
+    ∃ μ ν, (μ = m ∨ M.mem μ m) ∧ M.mem b μ ∧ M.IsRegularCardinal J μ ∧
+      Rd_entry_d μ ν g ∧ M.mem μ ν ∧
+      (∀ r, M.mem b r → M.mem r μ → M.IsRegularCardinal J r → Rd_entry_d r r g) ∧
+      (WeaklyMahlo z ω μ ∨ ∃ a a' k k' v, M.mem b a ∧ M.mem a μ ∧ M.IsCardinal J a ∧
+        M.IsLimitOrdinal a ∧ M.IsCofinality J k a ∧ M.IsRegularCardinal J k ∧
+        M.mem k b ∧ Rd_entry_d k k' g ∧ M.mem k k' ∧ Rd_entry_d a a' g ∧ M.mem μ a' ∧
+        M.mem v μ ∧ (∀ i u, M.mem i a → Rd_entry_d i u g → M.mem u v) ∧
+        ∀ r, M.mem a r → M.mem r μ → ¬ M.IsRegularCardinal J r) := by
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have mV := map.1.1.input_mem_of_pairMember em
+  obtainₛ S,hS := ⟪succₛ(m)⟫
+  have oS := KP.successor_isOrdinal (ZF.modelsKP z) rm.1.1 hS
+  obtainₛ A,hA := ⟪r ∈ S | b ∈ r ∧ Formula.satisfies_isRegularCardinal_iff(r) ∧ ¬ rd_entry0_sat_l(r,r,g)⟫ using J
+  have mA := (hA m).mpr ⟨hS.predecessor_mem,bm,rm,fun e =>
+    KP.mem_irrefl_d (ZF.modelsKP z) m ((map.1.1.1.2 m m' m em e) ▸ up)⟩
+  obtain ⟨μ,μA,least⟩ := oS.least_eq_l z.1 (fun r hr => ((hA r).mp hr).1) ⟨m,mA⟩
+  obtain ⟨μS,bμ,rμ,nf⟩ := (hA μ).mp μA
+  have μm : μ = m ∨ M.mem μ m := ((hS μ).mp μS).elim Or.inr
+    (fun same => .inl (z.1.eq_of_same_members μ m same))
+  have μV := μm.elim (fun e => e.symm ▸ mV) (tv m mV μ)
+  obtain ⟨ν,_,eμ⟩ := map.1.1.2.2 μ μV
+  have oν := map.ordinal_l z hw tv tw src dst eμ rμ.1.1
+  have μν : M.mem μ ν := by
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) rμ.1.1 oν with eq | lt | gt
+    · exact (nf (eq.symm ▸ eμ)).elim
+    · exact lt
+    · exact (KP.mem_irrefl_d (ZF.modelsKP z) ν (map.ordinal_le_l z hw tv tw src dst eμ rμ.1.1 ν gt)).elim
+  have fix (r : M.Domain) (br : M.mem b r) (rμ' : M.mem r μ) (rr : M.IsRegularCardinal J r) :
+      Rd_entry_d r r g := by
+    apply Classical.byContradiction
+    intro bad
+    have rA := (hA r).mpr ⟨oS.transitive μ μS r rμ',br,rr,bad⟩
+    rcases least r rA with eq | lt
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) μ (eq.symm ▸ rμ')
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) μ (rμ.1.1.transitive r rμ' μ lt)
+  refine ⟨μ,ν,μm,bμ,rμ,eμ,μν,fix,?_⟩
+  rcases moved_regular_or_first_bounded_image_gap z hw hV lV hW lW src dst map
+    (rμ.1.1.transitive b bμ ω wb) rμ eμ μν bμ eb
+    with good | ⟨a,a',v,ba,aμ,la,ea,ge,vμ,bound⟩
+  · exact .inl good
+  · have oa' := map.ordinal_l z hw tv tw src dst ea la.1
+    have lower (i u : M.Domain) (ia : M.mem i a) (eu : Rd_entry_d i u g) : M.mem u μ :=
+      rμ.1.1.transitive v vμ u (bound i u ia eu)
+    have ca := first_crossing_of_cardinal_is_cardinal z hw hV lV hW src dst map la.1 rμ.isCardinal ea ge lower
+    have nra (ra : M.IsRegularCardinal J a) : False := by
+      have eq := map.1.1.1.2 a a' a ea (fix a ba aμ ra)
+      exact ge.elim (fun me => KP.mem_irrefl_d (ZF.modelsKP z) μ ((me.trans eq).symm ▸ aμ))
+        (fun gt => KP.mem_irrefl_d (ZF.modelsKP z) μ (rμ.1.1.transitive a aμ μ (eq ▸ gt)))
+    have μa' : M.mem μ a' := ge.elim
+      (fun eq => (nra ((reg_iff_of_limit_rank_map z hw hV lV hW lW src dst map ea).mpr (eq ▸ rμ))).elim) id
+    obtain ⟨k,cf⟩ := ZF.cofinality_exists_l J z la
+    have ka : M.mem k a := (cf.minimal (la.hasCofinalOrdinalSequence_self z J)).elim
+      (fun eq => (nra (eq ▸ cf)).elim) id
+    have rk := cf.isRegularCardinal z J
+    have va' := oa'.transitive μ μa' v vμ
+    obtain ⟨k',i',ek,kk',_,_⟩ :=
+      bounded_image_gap_discontinuous_at_cofinality z hw hV lV hW src dst map la ea
+        (rμ.1.1.mem vμ) va' bound cf ka
+    have nk (e : Rd_entry_d k k g) : False :=
+      KP.mem_irrefl_d (ZF.modelsKP z) k ((map.1.1.1.2 k k' k ek e) ▸ kk')
+    have kb : M.mem k b := by
+      rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) rk.1.1 (rμ.1.1.mem bμ) with eq | lt | gt
+      · exact (nk (eq.symm ▸ eb)).elim
+      · exact lt
+      · exact (nk (fix k gt (rμ.1.1.transitive a aμ k ka) rk)).elim
+    refine .inr ⟨a,a',k,k',v,ba,aμ,ca,la,cf,rk,kb,ek,kk',ea,μa',vμ,bound,?_⟩
+    intro r ar rμ' rr
+    have br := (rμ.1.1.mem rμ').transitive a ar b ba
+    have up' := (map.member_l J z hw src dst ea (fix r br rμ' rr)).mp ar
+    exact KP.mem_irrefl_d (ZF.modelsKP z) μ
+      (rμ.1.1.transitive r rμ' μ ((rμ.1.1.mem rμ').transitive a' up' μ μa'))
+
+#print axioms first_crossing_of_cardinal_is_cardinal
+#print axioms first_moved_regular_or_singular_cardinal_gap
 
 end Goldberg.Internal

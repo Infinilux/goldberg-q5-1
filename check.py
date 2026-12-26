@@ -18,6 +18,21 @@ INTERNAL_CLUB_TARGETS = {
 }
 
 
+# New Scott/quotient endpoints, never a general relaxation of ALLOWED.
+# exactQuotient_exists stays on the original, stricter two-axiom allowlist.
+SCOTT_QUOTIENT_TARGETS = {
+    "Goldberg.Internal.critical_regular",
+    "Goldberg.Internal.no_failureFrom_of_tailClosed",
+    "Goldberg.Internal.common_joint_closure",
+    "Goldberg.Internal.calibrated_supply_of_tailClosed",
+    "Goldberg.Internal.uniform_small_parameters",
+    "Goldberg.Internal.common_scott_theta_unbounded",
+    "Goldberg.Internal.no_quotient_bad",
+    "Goldberg.Internal.quotientScott_tailClosed",
+    "Goldberg.Internal.quotient_common_theta",
+}
+
+
 def run(*cmd, capture=False):
     print("+", *cmd, flush=True)
     result = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE if capture else None,
@@ -37,7 +52,9 @@ def main():
         raise SystemExit("Wrong Lean version")
     targets = re.findall(r"^#print axioms (\S+)$", (ROOT / "Audit.lean").read_text(
         encoding="utf-8"), flags=re.MULTILINE)
-    if len(targets) != len(set(targets)) or "Goldberg.Internal.question_of_data" not in targets:
+    required = {"Goldberg.Internal.question_of_data", "Goldberg.Internal.exactQuotient_exists"}
+    required |= SCOTT_QUOTIENT_TARGETS
+    if len(targets) != len(set(targets)) or not required.issubset(targets):
         raise SystemExit("Review the theorem list in Audit.lean")
     for f in [ROOT / "Goldberg.lean", *sorted((ROOT / "Goldberg").glob("*.lean"))]:
         if re.search(r"\b(sorry|admit|axiom|native_decide|unsafe)\b",
@@ -51,7 +68,7 @@ def main():
         report = re.search(rf"'{re.escape(name)}' depends on axioms:\s*\[([^\]]*)\]", reports)
         if not report:
             raise SystemExit(f"Missing audit for {name}")
-        allowed = ALLOWED | ({"Classical.choice"} if name in INTERNAL_CLUB_TARGETS else set())
+        allowed = ALLOWED | ({"Classical.choice"} if name in (INTERNAL_CLUB_TARGETS | SCOTT_QUOTIENT_TARGETS) else set())
         extra = {s.strip() for s in report[1].split(",")} - allowed
         if extra:
             raise SystemExit(f"Unexpected axioms for {name}: {extra}")

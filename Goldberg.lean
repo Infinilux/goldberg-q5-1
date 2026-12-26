@@ -1,3 +1,4 @@
+import Goldberg.QuotientCommonTheta
 import Goldberg.RestrictedWitness
 import Goldberg.Reduction
 import Goldberg.Clubs
@@ -10,3 +11,8 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Height.atomic_from_images
 
 #check Goldberg.Internal.question_of_frameData
+
+-- Uniform Scott bound and common threshold for the actual quotient.
+#check Goldberg.Internal.exactQuotient_exists
+#check Goldberg.Internal.uniform_small_parameters
+#check Goldberg.Internal.quotient_common_theta

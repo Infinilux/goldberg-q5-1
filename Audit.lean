@@ -49,3 +49,15 @@ import Goldberg
 #print axioms Goldberg.Internal.presentation_proper
 #print axioms Goldberg.Internal.data_of_frameData
 #print axioms Goldberg.Internal.question_of_frameData
+
+-- Native ZF: uniform small parameters and the actual rank-Berkeley quotient.
+#print axioms Goldberg.Internal.exactQuotient_exists
+#print axioms Goldberg.Internal.critical_regular
+#print axioms Goldberg.Internal.no_failureFrom_of_tailClosed
+#print axioms Goldberg.Internal.common_joint_closure
+#print axioms Goldberg.Internal.calibrated_supply_of_tailClosed
+#print axioms Goldberg.Internal.uniform_small_parameters
+#print axioms Goldberg.Internal.common_scott_theta_unbounded
+#print axioms Goldberg.Internal.no_quotient_bad
+#print axioms Goldberg.Internal.quotientScott_tailClosed
+#print axioms Goldberg.Internal.quotient_common_theta

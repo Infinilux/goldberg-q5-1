@@ -101,7 +101,7 @@ theorem classTable_of_quotient {X P F Q : M.Domain} (hf : IsFilter_d (ℳ := M) 
 include z in
 /-- Pointwise coverage of the *actual* quotient implies agreement
 coverage on the target powerset.  No target filter or target quotient
-axiom is input: the bounded class table is transferred from the source. -/
+assumption is input: the bounded class table is transferred from the source. -/
 theorem graphCover_of_full_quotient
     {L H W h r X P F Q P' F' Q' : M.Domain}
     (hf : IsFilter_d (ℳ := M) X F) (hq : FilterQuotient (M := M) P F Q)

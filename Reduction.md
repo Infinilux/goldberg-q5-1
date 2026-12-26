@@ -64,4 +64,12 @@ To apply the reduction one still needs to supply `DataAt`. The intended witnesse
 | Coverage modulo $F$ | Closure of the small Scott code under $\pi$ and the resulting $\pi[\bar Q]=Q$ |
 | Common large set $K$ | In the notation of section 3 of the manuscript this is $[K_{\rm ord}]^\omega$, where $K_{\rm ord}$ is the intersection of the image clubs |
 
-The separate [height lemma](Goldberg/Clubs.lean) proves the intersection calculation from an explicit smallness bound. It does not transfer that calculation to every model of ZF. The deduction from a rank Berkeley cardinal, including the uniform Scott bound and elementarity at the chosen rank heights, remains a mathematical argument in the manuscript.
+The internal [club construction](Goldberg/InternalClubs.lean), not just the exterior height lemma, now supplies the intersection under the stated model-internal boundedness condition and proves generated-filter properness. The unresolved assembly must derive the appropriate common set and reflection/frame data for the *same* downward graph.
+
+## The uniform-parameter stage is discharged
+
+For an internally closed rank-Berkeley parameter, the critical point of a suitable limit-rank map is regular inside the model. Using the exact Scott type and the least-failure recursion, internal ordinal recursion builds a common closure point at any prescribed regular cofinality. Collection bounds the calibrated cardinals uniformly. [`uniform_small_parameters`](Goldberg/ScottFromBerkeley.lean) thus produces one rank containing an equinumerous representative for every eligible parameter, without assuming a supply of almost-supercompact cardinals.
+
+[`exactQuotient_exists`](Goldberg/ExactQuotient.lean) constructs the quotient from the actual countably infinite subset space and its generated filter; [`quotientScott_tailClosed`](Goldberg/BerkeleyQuotient.lean) derives the required closure from ordinary, unmarked rank Berkeley. Their combined [`quotient_common_theta`](Goldberg/QuotientCommonTheta.lean) gives θ independent of δ: the exact Scott family and a low representative belong to Vθ, its upward graph covers every family member, and each parameter at a higher limit rank is in the range of a downward map with source height below θ. These statements use neither object-level choice nor external well-foundedness of the model.
+
+The upward and downward clauses are different witnesses. This theorem alone does not make the downward graph fully cover the chosen Scott code, produce a common large set for all its source filter members, or derive a final `Frame`.

@@ -839,4 +839,175 @@ theorem ordinary_atom_reflection_antichain_bound_of_rankBerkeley
 #print axioms ordinary_atom_classes_bijection_of_rankBerkeley
 #print axioms ordinary_atom_reflection_antichain_bound_of_rankBerkeley
 
+
+private set_predicate EqualAtomAgreement / equalAtomAgreement_m (δ A B C) in M :=
+  ⟪∀ x, x ∈ C ↔ x ∈ δ ∧ (x ∈ A ↔ x ∈ B)⟫
+
+/-- A small actual family of representations of one ordinary club atom
+has a union still representing that atom. There is no choice of a
+separate agreement club for each representative. -/
+theorem small_union_same_atom_slices
+    {ω δ ε F R PR U : M.Domain} (hw : M.IsOmega ω)
+    (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (oe : M.IsOrdinal ε)
+    (fil : IsFilter_d (ℳ := M) δ F) (comp : OrdComplete z ε F)
+    (read : Oc_club_filter_d δ F)
+    (small : ¬ M.CardinalLessOrEqual J ε PR) (powR : M.IsPowerSetOf PR R)
+    (all : ∀ A, M.mem A R → LimitStationaryAtom δ A ∧ Oc_slice_d δ A U)
+    (ne : ∃ A, M.mem A R) :
+    ∃ B, M.IsUnionOf B R ∧ LimitStationaryAtom δ B ∧ Oc_slice_d δ B U := by
+  obtain ⟨A,AR⟩ := ne
+  obtain ⟨aa,slA⟩ := all A AR
+  have agreement T (TR : M.mem T R) : ∃ E, M.mem E F ∧ EqualAtomAgreement δ A T E := by
+    obtain ⟨ta,slT⟩ := all T TR
+    obtain ⟨C,CF,cr⟩ := same_of_equal_atom_slice z hw wδ reg read aa.1.1 ta.1.1 slA slT
+    obtainₛ E,er := ⟪x ∈ δ | x ∈ A ↔ x ∈ T⟫
+    refine ⟨E,fil.2.2.1 C E CF (fun x xc => (er x).mpr ⟨fil.1 C CF x xc,cr x xc⟩)
+      (fun x xe => ((er x).mp xe).1),er⟩
+  obtainₛ (point) f,ff,fr := ⟪T ∈ R ↦ E ∈ F | EqualAtomAgreement(δ,A,T,E)⟫ using J
+  case unique =>
+    intro T _ E D er dr
+    exact z.1.eq_of_same_members E D (fun x => (er x).trans (dr x).symm)
+  case bound =>
+    intro T E TR er
+    obtain ⟨D,DF,dr⟩ := agreement T TR
+    exact (z.1.eq_of_same_members E D (fun x => (er x).trans (dr x).symm)).symm ▸ DF
+  obtainₛ H,hr := ⟪ranₛ(f)⟫ via ff
+  have fH : M.IsSetFunctionFromTo J f R H := ⟨ff.1,ff.2.1,fun T TR => by
+    obtain ⟨E,_,TE⟩ := ff.2.2 T TR
+    exact ⟨E,(hr E).mpr ⟨T,TE⟩,TE⟩⟩
+  have fonto : M.IsSetSurjectiveOnto J f R H := fun E EH =>
+    ((hr E).mp EH).imp fun T TE => ⟨ff.input_mem_of_pairMember TE,TE⟩
+  obtainₛ PH,ph := ⟪𝒫(H)⟫
+  have noH : ¬ M.CardinalLessOrEqual J ε PH := by
+    intro ⟨i,ii⟩
+    obtain ⟨j,ji⟩ := power_preimage_injection_of_onto z fH fonto ph powR
+    exact small (ZF.exists_compositionInjection z J ii ji)
+  obtain ⟨C,CF,sub⟩ := ordinal_filter_small_family_intersection z reg.1.1 oe fil comp
+    (fun E EH => ((hr E).mp EH).elim fun T TE => ff.output_mem_of_pairMember TE) ph noH
+  obtainₛ B,br := ⟪⋃R⟫
+  have aB : M.MemberSubset A B := fun x xa => (br x).mpr ⟨A,AR,xa⟩
+  have bδ : M.MemberSubset B δ := fun x xb => ((br x).mp xb).elim fun T h => (all T h.1).1.1.1 x h.2
+  have bst : Oc_stationary_d δ B := ⟨bδ,fun D dc =>
+    (aa.1.2 D dc).imp fun x h => ⟨aB x h.1,h.2⟩⟩
+  have bl x (xb : M.mem x B) : M.IsLimitOrdinal x := by
+    obtain ⟨T,TR,xt⟩ := (br x).mp xb
+    exact (all T TR).1.2.1 x xt
+  have same : Same M F A B := by
+    refine ⟨C,CF,fun x xc => ⟨aB x,fun xb => ?_⟩⟩
+    obtain ⟨T,TR,xt⟩ := (br x).mp xb
+    obtain ⟨E,_,TE⟩ := ff.2.2 T TR
+    exact ((((fr T E).mp TE).2 x).mp (sub E ((hr E).mpr ⟨T,TE⟩) x xc)).2.mpr xt
+  have batom : ∀ T, M.MemberSubset T δ → ¬ Oc_splits_d δ B T := by
+    intro T td split
+    obtain ⟨C,CF,cr⟩ := same
+    obtain ⟨_,E,ec,ecC⟩ := (read C).mp CF
+    apply aa.2.2 T td
+    refine ⟨td,fun D dc => ?_⟩
+    obtain ⟨L,lc,lr⟩ := oc_inter_club_l J z hw wδ reg dc ec
+    obtain ⟨⟨x,xb,xl,xt⟩,y,yb,yl,yt⟩ := split.2 L lc
+    exact ⟨⟨x,(cr x (ecC x ((lr x).mp xl).2)).mpr xb,((lr x).mp xl).1,xt⟩,
+      y,(cr y (ecC y ((lr y).mp yl).2)).mpr yb,((lr y).mp yl).1,yt⟩
+  obtain ⟨V,slB⟩ := oc_slice_exists_l z δ B
+  have eq := atom_slice_eq_of_same z hw wδ reg read same slA slB
+  exact ⟨B,br,⟨bst,bl,batom⟩,eq.symm ▸ slB⟩
+
+set_predicate AtomRepresentatives / atomRepresentatives_m (δ i f P R) in M :=
+  ⟪∀ A, A ∈ R ↔ A ∈ P ∧ ∃ U, rd_entry0_sat_l(i,U,f) ∧ LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U)⟫
+#print axioms small_union_same_atom_slices
+
+
+set_predicate AtomUnionRepresentative / atomUnionRepresentative_m (δ i f R B) in M :=
+  ⟪∀ x, x ∈ B ↔ ∃ A ∈ R, ∃ U, rd_entry0_sat_l(i,U,f) ∧
+    LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U) ∧ x ∈ A⟫
+
+/-- Every actual countable family of atom slices has an actual table of
+limit-ordinal representatives at sufficiently high regular δ. The
+representative is the union of the appropriate row of a single
+small hitting pool; no injection into an arbitrary powerset is
+turned into a choice function. -/
+theorem countable_atom_representatives_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∀ L f, M.IsSetFunctionFromTo J f ω L →
+        (∀ i U, M.PairMember J i U f → ∃ A, LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) →
+        ∃ P g, M.IsPowerSetOf P δ ∧ M.IsSetFunctionFromTo J g ω P ∧
+          ∀ i U A, M.PairMember J i U f → M.PairMember J i A g →
+            LimitStationaryAtom δ A ∧ Oc_slice_d δ A U := by
+  let kp := ZF.modelsKP z
+  obtain ⟨η,A,K,_,_,_,_,_,_,_,collect⟩ :=
+    wellordered_collection_of_rankBerkeley z hw rb (hw.isOrdinal kp)
+  obtainₛ PK,pk := ⟪𝒫(K)⟫
+  obtain ⟨h,hh⟩ := ZF.exists_hartogsNumber z J PK
+  obtainₛ H,hH := ⟪{h,h}⟫
+  obtain ⟨b,ob,lb,up⟩ := ordinal_member_bound z rb.1 H
+  have hb := up h ((hH h).mpr (.inl rfl)) hh.1
+  obtain ⟨ε,bε,oε,asc⟩ := asc_unbounded_of_ordinary z hw rb ob
+  have hε := oε.transitive b bε h hb
+  have lε := oε.transitive b bε lam lb
+  have wε := oε.transitive lam lε ω rb.2.1
+  refine ⟨ε,oε,lε,fun δ reg εδ L f ff family => ?_⟩
+  have oδ := reg.1.1
+  have wδ := oδ.transitive ε εδ ω wε
+  obtain ⟨F,fil,_,fread,comp⟩ := ordinaryClubFilter_exists_and_complete z hw oε wε asc reg
+    (oδ.transitive ε εδ)
+  obtainₛ P,pow := ⟪𝒫(δ)⟫
+  obtainₛ PP,pp := ⟪𝒫(P)⟫
+  have row i : ∃ T, AtomRepresentatives δ i f P T := by
+    obtainₛ T,tr := ⟪A ∈ P | ∃ U, rd_entry0_sat_l(i,U,f) ∧ LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U)⟫
+    exact ⟨T,tr⟩
+  obtainₛ (point) u,uf,ur := ⟪i ∈ ω ↦ T ∈ PP | AtomRepresentatives(δ,i,f,P,T)⟫ using J
+  case unique =>
+    intro i _ T W tr wr
+    exact z.1.eq_of_same_members T W (fun x => (tr x).trans (wr x).symm)
+  case bound =>
+    intro i T _ tr
+    exact (pp T).mpr (fun x xt => ((tr x).mp xt).1)
+  have positive i T (iT : M.PairMember J i T u) : ∃ A, M.mem A T := by
+    obtain ⟨U,_,iU⟩ := ff.2.2 i (uf.input_mem_of_pairMember iT)
+    obtain ⟨A,atm,sl⟩ := family i U iU
+    exact ⟨A,(((ur i T).mp iT).2 A).mpr ⟨(pow A).mpr atm.1.1,U,iU,atm,sl⟩⟩
+  obtain ⟨R,⟨k,ki⟩,hit,_⟩ := collect PP u uf positive
+  have rowUnion i U (iU : M.PairMember J i U f) :
+      ∃ B, AtomUnionRepresentative δ i f R B ∧ LimitStationaryAtom δ B ∧ Oc_slice_d δ B U := by
+    obtainₛ W,wr := ⟪A ∈ R | LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U)⟫
+    obtain ⟨T,_,iT⟩ := uf.2.2 i (ff.input_mem_of_pairMember iU)
+    obtain ⟨C,CR,CT⟩ := hit i T iT
+    obtain ⟨_,V,iV,atm,sl⟩ := (((ur i T).mp iT).2 C).mp CT
+    obtain rfl := ff.1.2 i U V iU iV
+    have cW := (wr C).mpr ⟨CR,atm,sl⟩
+    obtain ⟨j,ji⟩ := ZF.exists_inclusionInjection z J (fun A AW => ((wr A).mp AW).1)
+    obtain ⟨q,qi⟩ := ZF.exists_compositionInjection z J ji ki
+    obtainₛ PW,pw := ⟪𝒫(W)⟫
+    obtain ⟨m,mi⟩ := ZF.power_injection_l J z pw pk qi
+    have no : ¬ M.CardinalLessOrEqual J ε PW := by
+      intro ⟨s,si⟩
+      obtain ⟨t,ti⟩ := ZF.exists_inclusionInjection z J (oε.transitive h hε)
+      obtain ⟨v,vi⟩ := ZF.exists_compositionInjection z J ti si
+      exact hh.not_cardinalLessOrEqual kp (ZF.exists_compositionInjection z J vi mi)
+    obtain ⟨B,br,ba,slB⟩ := small_union_same_atom_slices z hw wδ reg oε fil comp fread
+      no pw (fun A AW => ((wr A).mp AW).2) ⟨C,cW⟩
+    refine ⟨B,fun x => (br x).trans ?_,ba,slB⟩
+    constructor
+    · rintro ⟨A,AW,xA⟩
+      obtain ⟨AR,aa,slA⟩ := (wr A).mp AW
+      exact ⟨A,AR,U,iU,aa,slA,xA⟩
+    · rintro ⟨A,AR,V,iV,aa,slA,xA⟩
+      obtain rfl := ff.1.2 i U V iU iV
+      exact ⟨A,(wr A).mpr ⟨AR,aa,slA⟩,xA⟩
+  obtainₛ (point) g,gf,gr := ⟪i ∈ ω ↦ B ∈ P | AtomUnionRepresentative(δ,i,f,R,B)⟫ using J
+  case value =>
+    intro i iw
+    obtain ⟨U,_,iU⟩ := ff.2.2 i iw
+    obtain ⟨B,br,ba,sl⟩ := rowUnion i U iU
+    exact ⟨B,(pow B).mpr ba.1.1,br,fun T tr =>
+      z.1.eq_of_same_members B T (fun x => (br x).trans (tr x).symm)⟩
+  refine ⟨P,g,pow,gf,fun i U A iU iA => ?_⟩
+  obtain ⟨B,br,ba,sl⟩ := rowUnion i U iU
+  obtain eq := z.1.eq_of_same_members A B (fun x => (((gr i A).mp iA).2 x).trans (br x).symm)
+  exact eq.symm ▸ ⟨ba,sl⟩
+
+#print axioms countable_atom_representatives_of_rankBerkeley
+
 end Goldberg.Internal

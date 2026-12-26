@@ -1,4 +1,5 @@
 import Goldberg.MarkedFixedQuotient
+import Goldberg.Q52WellorderedUltrafilters
 import Goldberg.AscCover
 import Goldberg.BerkeleyQuotient
 import Goldberg.Q52AtomicReflection
@@ -684,6 +685,193 @@ theorem small_distinguishing_image_of_common_scott
     · exact ⟨fun bu => (bp (family U us B bu)).elim,fun bt => (bp (family T ts B bt)).elim⟩
   obtain ⟨B,BP,neq,pre⟩ := dpool U us T ts diff
   exact ⟨B,(rr B).mpr ⟨BP,pre⟩,neq⟩
+
+
+/-- Power-set preimages are injective for a surjective actual graph;
+the preimage graph is definable without selecting any inverse. -/
+theorem power_preimage_injection_of_onto
+    {A B P Q f : M.Domain}
+    (ff : M.IsSetFunctionFromTo J f A B) (onto : M.IsSetSurjectiveOnto J f A B)
+    (pp : M.IsPowerSetOf P B) (pq : M.IsPowerSetOf Q A) :
+    M.CardinalLessOrEqual J P Q := by
+  obtainₛ (point) g,gf,gr := ⟪C ∈ P ↦ D ∈ Q |
+    ∀ x, x ∈ D ↔ x ∈ A ∧ ∃ y ∈ C, Formula.satisfies_orderedPairMem_iff(x,y,f)⟫ using J
+  case value =>
+    intro C _
+    obtainₛ D,dr := ⟪x ∈ A | ∃ y ∈ C, Formula.satisfies_orderedPairMem_iff(x,y,f)⟫ using J
+    exact ⟨D,(pq D).mpr (fun x hx => ((dr x).mp hx).1),dr,
+      fun T tr => z.1.eq_of_same_members D T (fun x => (dr x).trans (tr x).symm)⟩
+  refine ⟨g,gf,fun C T D cd td => ?_⟩
+  have cr := ((gr C D).mp cd).2
+  have tr := ((gr T D).mp td).2
+  have move {B₀ B₁ : M.Domain} (B₀P : M.mem B₀ P)
+      (h₀ : ∀ x, M.mem x D ↔ M.mem x A ∧ ∃ y, M.mem y B₀ ∧ M.PairMember J x y f)
+      (h₁ : ∀ x, M.mem x D ↔ M.mem x A ∧ ∃ y, M.mem y B₁ ∧ M.PairMember J x y f)
+      {y : M.Domain} (hy : M.mem y B₀) : M.mem y B₁ := by
+    obtain ⟨x,xA,xy⟩ := onto y ((pp B₀).mp B₀P y hy)
+    obtain ⟨_,v,vB₁,xv⟩ := (h₁ x).mp ((h₀ x).mpr ⟨xA,y,hy,xy⟩)
+    exact (ff.1.2 x y v xy xv).symm ▸ vB₁
+  exact z.1.eq_of_same_members C T (fun y =>
+    ⟨move (gf.input_mem_of_pairMember cd) cr tr,move (gf.input_mem_of_pairMember td) tr cr⟩)
+
+section AtomPoolSyntax
+set_predicate PatternCode / patternCode_m (R x p) in M :=
+  ⟪∀ B, B ∈ p ↔ B ∈ R ∧ x ∈ B⟫
+set_predicate PatternFiber / patternFiber_m (Z R p A) in M :=
+  ⟪∀ x, x ∈ A ↔ x ∈ Z ∧ PatternCode(R,x,p)⟫
+set_predicate BadFiberComplement / badFiberComplement_m (δ Z R p C) in M :=
+  ⟪∃ A, PatternFiber(Z,R,p,A) ∧
+    ∀ x, x ∈ C ↔ x ∈ δ ∧ (Oc_stationary_d(δ,A) ∨ x ∉ A)⟫
+end AtomPoolSyntax
+
+/-- Given actual small-powerset closure for the distinguishing pool,
+split an arbitrary subset Z into its stationary pattern fibres.
+The family of all nonstationary-fibre complements is itself produced
+by a unique-value internal graph. Thus we never choose one club for
+each null fibre. -/
+theorem stationary_atom_cover_from_small_distinguishing_pool
+    {δ ε F S P Z R PR PPR : M.Domain}
+    (od : M.IsOrdinal δ) (oe : M.IsOrdinal ε)
+    (fil : IsFilter_d (ℳ := M) δ F) (complete : OrdComplete z ε F)
+    (fread : ∀ A, M.mem A F ↔ M.MemberSubset A δ ∧ ∃ C, Oc_club_d δ C ∧ M.MemberSubset C A)
+    (pow : M.IsPowerSetOf P δ)
+    (zδ : M.MemberSubset Z δ)
+    (members : ∀ U, M.mem U S → Maximal_d (ℳ := M) δ U)
+    (hits : ∀ B, M.MemberSubset B Z → Oc_stationary_d δ B → ∃ U, M.mem U S ∧ M.mem B U)
+    (separate : ∀ U V, M.mem U S → M.mem V S → U ≠ V →
+      ∃ B, M.mem B R ∧ ¬ (M.mem B U ↔ M.mem B V))
+    (rp : M.MemberSubset R P) (pr : M.IsPowerSetOf PR R) (ppr : M.IsPowerSetOf PPR PR)
+    (small : ¬ M.CardinalLessOrEqual J ε PPR) :
+    ∃ Atoms C, Oc_club_d δ C ∧
+      (∀ x, M.mem x Z → M.mem x C → ∃ B, M.mem B Atoms ∧ M.mem x B) ∧
+      (∀ B, M.mem B Atoms → M.MemberSubset B Z ∧ Oc_stationary_d δ B ∧
+        ∀ T, M.MemberSubset T δ → ¬ Oc_splits_d δ B T) ∧
+      (∀ B D x, M.mem B Atoms → M.mem D Atoms → M.mem x B → M.mem x D → B = D) ∧
+      M.CardinalLessOrEqual J Atoms S := by
+  classical
+  have pat_exists (p : M.Domain) : ∃ A, PatternFiber (M := M) Z R p A := by
+    obtainₛ A,ar := ⟪x ∈ Z | PatternCode(R,x,p)⟫
+    exact ⟨A,ar⟩
+  have patEq {p q x : M.Domain} (hp : PatternCode (M := M) R x p) (hq : PatternCode (M := M) R x q) :
+      p = q := z.1.eq_of_same_members p q (fun B => (hp B).trans (hq B).symm)
+  have comp_exists (p : M.Domain) : ∃ C, M.mem C F ∧ BadFiberComplement (M := M) δ Z R p C := by
+    obtain ⟨A,ar⟩ := pat_exists p
+    by_cases st : Oc_stationary_d δ A
+    · exact ⟨δ,fil.2.1,A,ar,fun x => ⟨fun xd => ⟨xd,.inl st⟩,And.left⟩⟩
+    · obtainₛ C,cr := ⟪x ∈ δ | x ∉ A⟫
+      have ex : ∃ D, Oc_club_d δ D ∧ M.MemberSubset D C := by
+        apply Classical.byContradiction
+        intro no
+        apply st
+        refine ⟨fun x xa => zδ x ((ar x).mp xa).1,fun D dc => ?_⟩
+        apply Classical.byContradiction
+        intro bad
+        exact no ⟨D,dc,fun x xd => (cr x).mpr ⟨dc.1.1 x xd,fun xa => bad ⟨x,xa,xd⟩⟩⟩
+      obtain ⟨D,dc,sub⟩ := ex
+      exact ⟨C,(fread C).mpr ⟨fun x xc => ((cr x).mp xc).1,D,dc,sub⟩,
+        A,ar,fun x => (cr x).trans
+          ⟨fun h => ⟨h.1,.inr h.2⟩,fun h => ⟨h.1,h.2.resolve_left st⟩⟩⟩
+  have comp_unique {p C D : M.Domain}
+      (h : BadFiberComplement (M := M) δ Z R p C)
+      (h' : BadFiberComplement (M := M) δ Z R p D) : C = D := by
+    obtain ⟨A,ar,cr⟩ := h
+    obtain ⟨B,br,dr⟩ := h'
+    obtain rfl := z.1.eq_of_same_members A B (fun x => (ar x).trans (br x).symm)
+    exact z.1.eq_of_same_members C D (fun x => (cr x).trans (dr x).symm)
+  obtainₛ (point) f,ff,fr := ⟪p ∈ PR ↦ C ∈ F | BadFiberComplement(δ,Z,R,p,C)⟫ using J
+  case bound =>
+    intro p C _ h
+    obtain ⟨D,DF,h'⟩ := comp_exists p
+    exact (comp_unique h h').symm ▸ DF
+  obtainₛ H,hr := ⟪ranₛ(f)⟫ via ff
+  have hF : M.MemberSubset H F := fun C ch => ((hr C).mp ch).elim fun p pc => ff.output_mem_of_pairMember pc
+  have fH : M.IsSetFunctionFromTo J f PR H := ⟨ff.1,ff.2.1,fun p hp => by
+    obtain ⟨C,_,pC⟩ := ff.2.2 p hp
+    exact ⟨C,(hr C).mpr ⟨p,pC⟩,pC⟩⟩
+  have ontoH : M.IsSetSurjectiveOnto J f PR H := fun C ch =>
+    ((hr C).mp ch).imp fun p pc => ⟨ff.input_mem_of_pairMember pc,pc⟩
+  obtainₛ PH,hPH := ⟪𝒫(H)⟫
+  have noH : ¬ M.CardinalLessOrEqual J ε PH := by
+    intro ⟨j,ji⟩
+    obtain ⟨k,ki⟩ := power_preimage_injection_of_onto z fH ontoH hPH ppr
+    exact small (ZF.exists_compositionInjection z J ji ki)
+  obtain ⟨A,AF,sub⟩ := ordinal_filter_small_family_intersection z od oe fil complete hF hPH noH
+  obtain ⟨_,C,cl,ca⟩ := (fread A).mp AF
+  obtainₛ Atoms,aread := ⟪B ∈ P | (∃ p ∈ PR, PatternFiber(Z,R,p,B)) ∧ Oc_stationary_d(δ,B)⟫
+  have coverage x (xz : M.mem x Z) (xc : M.mem x C) : ∃ B, M.mem B Atoms ∧ M.mem x B := by
+    obtainₛ p,pc := ⟪B ∈ R | x ∈ B⟫
+    have pPR := (pr p).mpr fun B BP => ((pc B).mp BP).1
+    obtain ⟨T,_,pT⟩ := ff.2.2 p pPR
+    obtain ⟨B,br,tr⟩ := ((fr p T).mp pT).2
+    have xB := (br x).mpr ⟨xz,pc⟩
+    have xT := sub T ((hr T).mpr ⟨p,pT⟩) x (ca x xc)
+    have bstat := ((tr x).mp xT).2.resolve_right (fun no => no xB)
+    exact ⟨B,(aread B).mpr ⟨(pow B).mpr bstat.1,⟨p,pPR,br⟩,bstat⟩,xB⟩
+  have sameMembership {B U V : M.Domain} (ba : M.mem B Atoms) (us : M.mem U S) (vs : M.mem V S)
+      (bU : M.mem B U) (bV : M.mem B V) : U = V := by
+    obtain ⟨_,⟨p,_,br⟩,bs⟩ := (aread B).mp ba
+    apply Classical.byContradiction
+    intro no
+    obtain ⟨T,tr,diff⟩ := separate U V us vs no
+    have value (x : M.Domain) (xb : M.mem x B) : M.mem T p ↔ M.mem x T :=
+      ((((br x).mp xb).2 T)).trans ⟨And.right,fun xt => ⟨tr,xt⟩⟩
+    have both {W : M.Domain} (ws : M.mem W S) (bw : M.mem B W) : M.mem T p ↔ M.mem T W := by
+      refine ⟨fun hp => (members W ws).1.2.2.1 B T bw
+        (fun x xb => (value x xb).mp hp) ((pow T).mp (rp T tr)),?_⟩
+      intro TW
+      obtain ⟨E,EW,eb,et⟩ := (members W ws).1.2.2.2 B T bw TW
+      obtain ⟨x,xE⟩ := (members W ws).2.1 E EW
+      exact (value x (eb x xE)).mpr (et x xE)
+    exact diff ((both us bU).symm.trans (both vs bV))
+  have info (B : M.Domain) (ba : M.mem B Atoms) :
+      M.MemberSubset B Z ∧ Oc_stationary_d δ B ∧ ∀ T, M.MemberSubset T δ → ¬ Oc_splits_d δ B T := by
+    obtain ⟨_,⟨p,_,br⟩,bs⟩ := (aread B).mp ba
+    have subBZ : M.MemberSubset B Z := fun x xb => ((br x).mp xb).1
+    refine ⟨subBZ,bs,fun T tδ split => ?_⟩
+    obtainₛ Y,yr := ⟪x ∈ B | x ∈ T⟫
+    obtainₛ W,wr := ⟪x ∈ B | x ∉ T⟫
+    have sy : M.MemberSubset Y Z := fun x xy => subBZ x ((yr x).mp xy).1
+    have sw : M.MemberSubset W Z := fun x xw => subBZ x ((wr x).mp xw).1
+    have ys : Oc_stationary_d δ Y := ⟨fun x xy => zδ x (sy x xy),fun H hh => by
+      obtain ⟨x,xb,xh,xt⟩ := (split.2 H hh).1
+      exact ⟨x,(yr x).mpr ⟨xb,xt⟩,xh⟩⟩
+    have ws : Oc_stationary_d δ W := ⟨fun x xw => zδ x (sw x xw),fun H hh => by
+      obtain ⟨x,xb,xh,nt⟩ := (split.2 H hh).2
+      exact ⟨x,(wr x).mpr ⟨xb,nt⟩,xh⟩⟩
+    obtain ⟨U,us,YU⟩ := hits Y sy ys
+    obtain ⟨V,vs,WV⟩ := hits W sw ws
+    have bU := (members U us).1.2.2.1 Y B YU (fun x xy => ((yr x).mp xy).1) bs.1
+    have bV := (members V vs).1.2.2.1 W B WV (fun x xw => ((wr x).mp xw).1) bs.1
+    obtain rfl := sameMembership ba us vs bU bV
+    obtain ⟨I,IU,iy,iw⟩ := (members U us).1.2.2.2 Y W YU WV
+    obtain ⟨x,xi⟩ := (members U us).2.1 I IU
+    exact ((wr x).mp (iw x xi)).2 ((yr x).mp (iy x xi)).2
+  have disjoint (B D x : M.Domain) (ba : M.mem B Atoms) (da : M.mem D Atoms)
+      (xb : M.mem x B) (xd : M.mem x D) : B = D := by
+    obtain ⟨_,⟨p,_,br⟩,_⟩ := (aread B).mp ba
+    obtain ⟨_,⟨q,_,dr⟩,_⟩ := (aread D).mp da
+    obtain rfl := patEq ((br x).mp xb).2 ((dr x).mp xd).2
+    exact z.1.eq_of_same_members B D (fun x => (br x).trans (dr x).symm)
+  obtainₛ (point) e,ef,er := ⟪B ∈ Atoms ↦ U ∈ S | B ∈ U ∧ U ∈ S⟫
+  case total =>
+    intro B ba
+    obtain ⟨U,us,bU⟩ := hits B (info B ba).1 (info B ba).2.1
+    exact ⟨U,bU,us⟩
+  case unique =>
+    intro B ba U V ⟨bU,us⟩ ⟨bV,vs⟩
+    exact sameMembership ba us vs bU bV
+  refine ⟨Atoms,C,cl,coverage,info,disjoint,⟨e,ef,?_⟩⟩
+  intro B D U bu du
+  have ba := ef.input_mem_of_pairMember bu
+  have da := ef.input_mem_of_pairMember du
+  have us := ef.output_mem_of_pairMember bu
+  obtain ⟨I,IU,ib,id⟩ := (members U us).1.2.2.2 B D
+    ((er B U).mp bu).2.1 ((er D U).mp du).2.1
+  obtain ⟨x,xi⟩ := (members U us).2.1 I IU
+  exact disjoint B D x ba da (ib x xi) (id x xi)
+
+#print axioms power_preimage_injection_of_onto
+#print axioms stationary_atom_cover_from_small_distinguishing_pool
 
 #print axioms small_distinguishing_image_of_common_scott
 

@@ -2,6 +2,7 @@ import Goldberg.Q52UnifiedRegressive
 import Goldberg.Q52CanonicalStratumPush
 import Goldberg.Q52SparseClubCompleteness
 import Goldberg.Q52MeasureSelection
+import Goldberg.Q52ClubRoundingRank
 
 /-! A Ketonen-minimal fully complete ordinary E_omega atom at a high
 singular ASC successor either is normal, or normalizes strictly below
@@ -346,10 +347,167 @@ theorem eventual_minimal_Eomega_normal_or_low_stratum
     exact minimal V VL eV ⟨C',l,wit⟩
   exact ⟨W,γ,X,WK,wu,wc,norm,wclub,lt,rg,gq,neq,XW,Xcf⟩
 
+
+/-- Any attained maximum of the club-rounding ranks would give a true
+ordinary-club E_omega pushforward strictly below the source atom.
+For each target club C, shrinking the maximizing club to its intersection
+with C does not change the reduced ordinal class. No simultaneous choice
+of such refinements is used. -/
+theorem club_rounding_maximum_contradicts_minimal_Eomega
+    {ω μ L K E U f zero T R r θ v D d : M.Domain}
+    (hw : M.IsOmega ω) (wm : M.mem ω μ) (reg : M.IsRegularCardinal J μ) (zm : M.mem zero μ)
+    (allL : ∀ V, M.mem V L ↔ ∃ A, LimitStationaryAtom μ A ∧ Oc_slice_d μ A V)
+    (allK : ∀ V, M.mem V K ↔ KetWfFilter (M := M) μ V)
+    (minimal : ∀ V, M.mem V L → M.mem E V → ¬ KetLt (M := M) K V U)
+    (ul : Maximal_d (ℳ := M) μ U) (complete : OrdComplete z μ U)
+    (clubs : ∀ C, Oc_club_d μ C → M.mem C U)
+    (Edef : ∀ a, M.mem a E ↔ M.mem a μ ∧ M.IsCofinality J ω a) (EU : M.mem E U)
+    (ff : M.IsSetFunctionFromTo J f μ μ)
+    (rf : ∀ a y, M.mem a E → M.PairMember J a y f → M.mem y a)
+    (chart : RpReducedChart J μ μ U T R r θ)
+    (cover : StratumCoverColor J ω μ v) (vμ : M.mem v μ)
+    (dc : Oc_club_d μ D) (dr : RoundRank (M := M) μ E D f zero r d)
+    (maximal : ∀ C t, Oc_club_d μ C → RoundRank (M := M) μ E C f zero r t →
+      t = d ∨ M.mem t d) : False := by
+  let kp := ZF.modelsKP z
+  obtain ⟨g,rg,gd⟩ := dr
+  have gf := fn0_function_l kp rg.1
+  obtain ⟨W,push,wu⟩ := fi_push_ultra_l J z gf ul
+  have wc := push_ordinal_complete z gf push ul.1 complete
+  have transfer B (bm : M.MemberSubset B μ) A (AU : M.mem A U)
+      (read : ∀ a y, M.mem a A → M.PairMember J a y g → M.mem y B) : M.mem B W := by
+    obtain ⟨P,pr⟩ := YesMetaZFC.SetTheory.Combinatorics.fe_pull_exists_l J z gf B
+    have PU := ul.1.2.2.1 A P AU (fun a aA => by
+      obtain ⟨y,_,ay⟩ := gf.2.2 a (ul.1.1 A AU a aA)
+      exact (pr a).mpr ⟨y,read a y aA ay,ay⟩)
+      (fun a aP => by obtain ⟨y,_,ay⟩ := (pr a).mp aP; exact gf.input_mem_of_pairMember ay)
+    exact (push B).mpr ⟨bm,P,PU,pr⟩
+  have wclub : ∀ C, Oc_club_d μ C → M.mem C W := by
+    intro C cc
+    obtain ⟨Q,qc,qr⟩ := oc_inter_club_l J z hw wm reg dc cc
+    have qD : M.MemberSubset Q D := fun a aq => ((qr a).mp aq).1
+    have qC : M.MemberSubset Q C := fun a aq => ((qr a).mp aq).2
+    obtain ⟨t,tθ,tr⟩ := round_rank_exists z reg.1.1 zm qc.1.1 chart
+    have cmp := round_rank_monotone z hw wm reg ul clubs Edef EU dc qc qD ff rf chart ⟨g,rg,gd⟩ tr
+    have eq : d = t := by
+      rcases cmp with eq | dt
+      · exact eq
+      · rcases maximal Q t qc tr with eq | td
+        · exact (KP.mem_irrefl_d kp d (eq ▸ dt)).elim
+        · exact (KP.mem_irrefl_d kp t ((chart.2.2.1.mem tθ).transitive d dt t td)).elim
+    obtain ⟨h,rh,ht⟩ := tr
+    obtain ⟨A,AU,agree⟩ := (rp_chart_rank_eq_iff z chart reg.1.1 ul gd ht).mp eq
+    obtain ⟨B,BU,candidates⟩ := round_graph_candidates_large z hw wm reg ul clubs Edef EU qc ff rf rh
+    obtain ⟨L,LU,lA,lB⟩ := ul.1.2.2.2 A B AU BU
+    refine transfer C cc.1.1 L LU (fun a y aL ay => ?_)
+    obtain ⟨w,aw,aw'⟩ := agree a (lA a aL)
+    exact gf.1.2 a w y aw ay ▸ qC w (candidates a (lB a aL) w aw').1
+  obtain ⟨A,AU,cand⟩ := round_graph_candidates_large z hw wm reg ul clubs Edef EU dc ff rf rg
+  have eW := transfer E (fun a ae => ((Edef a).mp ae).1) A AU
+    (fun a y aa ay => (cand a aa y ay).2.1)
+  obtain ⟨B,atom,sl⟩ := short_complete_Eomega_ultra_is_atom z cover vμ wu wc wclub Edef eW
+  exact minimal W ((allL W).mpr ⟨B,atom,sl⟩) eW (regressive_push_strict_ketonen z reg.1.1 allK ul gf push AU
+    (fun a y aa ay => (cand a aa y ay).2.2.1))
+
+
+/-- In the actual minimal E_omega atom case the supremum exists internally,
+is not attained, lies at or below the ordinal class of the identity, and
+has no internal cofinal sequence of length < μ. In particular a
+cofinality-ω target under the countable-sample factor cannot be pulled
+back just from ordinal reduced-power well-foundedness. -/
+theorem minimal_Eomega_club_rounding_supremum
+    {ω η μ L K F E U f zero T R r θ v : M.Domain}
+    (hw : M.IsOmega ω) (wη : M.mem ω η) (sing : M.IsSingularCardinal J η)
+    (asc : AlmostSupercompactLimit z ω η) (succ : M.IsCardinalSuccessor J μ η)
+    (reg : M.IsRegularCardinal J μ) (zm : M.mem zero μ)
+    (allL : ∀ V, M.mem V L ↔ ∃ A, LimitStationaryAtom μ A ∧ Oc_slice_d μ A V)
+    (allK : ∀ V, M.mem V K ↔ KetWfFilter (M := M) μ V)
+    (minimal : ∀ V, M.mem V L → M.mem E V → ¬ KetLt (M := M) K V U)
+    (ul : Maximal_d (ℳ := M) μ U) (completeU : OrdComplete z μ U)
+    (clubs : ∀ C, Oc_club_d μ C → M.mem C U)
+    (Edef : ∀ a, M.mem a E ↔ M.mem a μ ∧ M.IsCofinality J ω a) (EU : M.mem E U)
+    (ff : M.IsSetFunctionFromTo J f μ μ)
+    (rf : ∀ a y, M.mem a E → M.PairMember J a y f → M.mem y a)
+    (chart : RpReducedChart J μ μ U T R r θ)
+    (cover : StratumCoverColor J ω μ v) (vμ : M.mem v μ)
+    (read : Oc_club_filter_d μ F) (completeF : OrdComplete z μ F) :
+    ∃ ξ I k, M.IsLimitOrdinal ξ ∧ M.MemberSubset μ ξ ∧
+      M.IsSetFunctionFromTo J I μ μ ∧ (∀ a b, M.PairMember J a b I ↔ M.mem a μ ∧ a = b) ∧
+      M.PairMember J I k r ∧ M.MemberSubset ξ k ∧
+      (∀ C t, Oc_club_d μ C → RoundRank (M := M) μ E C f zero r t → M.mem t ξ) ∧
+      (∀ b, M.mem b ξ → ∃ C t, Oc_club_d μ C ∧ RoundRank (M := M) μ E C f zero r t ∧ M.mem b t) ∧
+      ∀ κ h, M.mem κ μ → ¬ M.IsCofinalOrdinalSequence J h κ ξ := by
+  let kp := ZF.modelsKP z
+  have om := reg.1.1
+  have wm := om.transitive η succ.2.1 ω wη
+  have oθ := chart.2.2.1
+  have rankBound C t (cr : RoundRank (M := M) μ E C f zero r t) : M.mem t θ := by
+    obtain ⟨g,rg,gt⟩ := cr
+    exact (fn0_function_l kp chart.2.2.2.1).output_mem_of_pairMember gt
+  have higher C t (cc : Oc_club_d μ C) (cr : RoundRank (M := M) μ E C f zero r t) :
+      ∃ D d, Oc_club_d μ D ∧ RoundRank (M := M) μ E D f zero r d ∧ M.mem t d := by
+    apply Classical.byContradiction
+    intro no
+    apply club_rounding_maximum_contradicts_minimal_Eomega z hw wm reg zm allL allK minimal ul completeU clubs Edef EU ff rf chart cover vμ cc cr
+    intro D d dc dr
+    rcases oθ.compare_eq_l z.1 (rankBound D d dr) (rankBound C t cr) with eq | dt | td
+    · exact .inl eq
+    · exact .inr dt
+    · exact (no ⟨D,d,dc,dr,td⟩).elim
+  obtainₛ ξ,xr := ⟪b ∈ θ | ∃ C t, Oc_club_d(μ,C) ∧ RoundRank(μ,E,C,f,zero,r,t) ∧ b ∈ t⟫ using J
+  have xθ : M.MemberSubset ξ θ := fun b bx => ((xr b).mp bx).1
+  have trans : M.TransitiveSet ξ := by
+    intro b bx a ab
+    obtain ⟨_,C,t,cc,cr,bt⟩ := (xr b).mp bx
+    exact (xr a).mpr ⟨oθ.transitive b (xθ b bx) a ab,C,t,cc,cr,
+      (oθ.mem (rankBound C t cr)).transitive b bt a ab⟩
+  have lin := oθ.wellOrder.linear
+  have ox : M.IsOrdinal ξ := ⟨trans,⟨⟨fun x xx => lin.irrefl x (xθ x xx),
+    fun a ax b bx c cx => lin.trans a (xθ a ax) b (xθ b bx) c (xθ c cx),
+    fun a ax b bx => lin.compare a (xθ a ax) b (xθ b bx)⟩,
+    fun A sub ne => oθ.wellOrder.least A (fun a aa => xθ a (sub a aa)) ne⟩⟩
+  have upper C t (cc : Oc_club_d μ C) (cr : RoundRank (M := M) μ E C f zero r t) : M.mem t ξ := by
+    obtain ⟨D,d,dc,dr,td⟩ := higher C t cc cr
+    exact (xr t).mpr ⟨rankBound C t cr,D,d,dc,dr,td⟩
+  have cofinalRanks b (bx : M.mem b ξ) := ((xr b).mp bx).2
+  have lim : M.IsLimitOrdinal ξ := by
+    refine ⟨ox,?_,?_⟩
+    · have dc := oc_self_club_l reg.isLimitOrdinal
+      obtain ⟨d,_,dr⟩ := round_rank_exists z om zm dc.1.1 chart
+      exact ⟨d,upper μ d dc dr⟩
+    · intro b bx
+      obtain ⟨C,t,cc,cr,bt⟩ := cofinalRanks b bx
+      exact ⟨t,upper C t cc cr,bt⟩
+  have short : ∀ κ h, M.mem κ μ → ¬ M.IsCofinalOrdinalSequence J h κ ξ := by
+    intro κ h km co
+    exact club_rounding_rank_no_short_limit_sup z hw wη sing asc succ reg zm ul clubs Edef EU ff rf chart read completeF upper km co
+      (fun i v iv => cofinalRanks v (co.isSetFunctionFromTo.output_mem_of_pairMember iv))
+  have mx : M.MemberSubset μ ξ := by
+    rcases KP.ordinal_trichotomy_l kp om ox with eq | lt | gt
+    · exact eq ▸ fun _ h => h
+    · exact ox.transitive μ lt
+    · obtain ⟨h,co⟩ := lim.hasCofinalOrdinalSequence_self z J
+      exact (short ξ h gt co).elim
+  obtainₛ I,ifn,ir := ⟪a ∈ μ ↦ b ∈ μ | a = b⟫
+  obtain ⟨k,kθ,ik⟩ := (fn0_function_l kp chart.2.2.2.1).2.2 I ((chart.1 I).mpr (fn0_of_function_l kp ifn))
+  have below C t (cc : Oc_club_d μ C) (cr : RoundRank (M := M) μ E C f zero r t) : M.mem t k := by
+    obtain ⟨g,rg,gt⟩ := cr
+    obtain ⟨A,AU,cand⟩ := round_graph_candidates_large z hw wm reg ul clubs Edef EU cc ff rf rg
+    refine rp_chart_rank_below z chart gt ik ⟨A,AU,fun a aa => ?_⟩
+    have am := ul.1.1 A AU a aa
+    obtain ⟨y,_,ay⟩ := (fn0_function_l kp rg.1).2.2 a am
+    exact ⟨y,a,ay,(ir a a).mpr ⟨am,rfl⟩,(cand a aa y ay).2.2.1⟩
+  refine ⟨ξ,I,k,lim,mx,ifn,ir,ik,?_ ,upper,cofinalRanks,short⟩
+  intro b bx
+  obtain ⟨C,t,cc,cr,bt⟩ := cofinalRanks b bx
+  exact (oθ.mem kθ).transitive t (below C t cc cr) b bt
+
 #print axioms principal_ordinal_filter_exists
 #print axioms regressive_push_strict_ketonen
 #print axioms nonnormal_fully_complete_strict_normal_predecessor
 #print axioms short_complete_Eomega_ultra_is_atom
 #print axioms canonical_high_stratum_to_Eomega_predecessor
 #print axioms eventual_minimal_Eomega_normal_or_low_stratum
+#print axioms club_rounding_maximum_contradicts_minimal_Eomega
+#print axioms minimal_Eomega_club_rounding_supremum
 end Goldberg.Internal

@@ -1,4 +1,4 @@
-import Goldberg.SegmentBounded
+import Goldberg.ClosedImage
 import Goldberg.Reduction
 import Goldberg.Clubs
 

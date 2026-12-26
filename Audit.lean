@@ -24,3 +24,7 @@ import Goldberg
 #print axioms Goldberg.Internal.frame_of_quotient_image
 #print axioms Goldberg.Internal.bounded_of_segments
 #print axioms Goldberg.Internal.frame_bounded_of_segments
+#print axioms Goldberg.Internal.surjection_mem_limit_rank
+#print axioms Goldberg.Internal.fullImage_image_of_restriction
+#print axioms Goldberg.Internal.quotient_fullImage_from_low_injection
+#print axioms Goldberg.Internal.quotient_cover_of_internal_surjection

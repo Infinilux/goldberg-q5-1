@@ -1,5 +1,6 @@
 import Goldberg.Q52RankFamilyIntersection
 import Goldberg.Q52SingularASCCollection
+import Goldberg.Q52SingularSpectrumBarrier
 
 /-! At a regular successor above an ASC rank, full ordinal completeness
 forces every function into the powerset of that rank to be constant
@@ -416,10 +417,49 @@ theorem rankBerkeley_eventual_singular_asc_rank_reduced_nonextensional
     fun C cc => (sl C).mpr ⟨cc.1.1,C,cc,fun _ _ h => h⟩,
     ss,tt,rP,rW,ff,ef,ne,no⟩
 
+
+/-- Rank Berkeley forces unboundedly many genuine NORMAL ultrafilters
+whose actual rank reduced powers fail extensionality. The singular ASC
+predecessor may have any prescribed regular cofinality. -/
+theorem rankBerkeley_unbounded_normal_rank_reduced_nonextensional
+    {ω lam κ b : M.Domain} (hw : M.IsOmega ω)
+    (rb : OrdinaryRankBerkeley J ω lam) (rk : M.IsRegularCardinal J κ)
+    (ob : M.IsOrdinal b) :
+    ∃ η μ U η₁ η₂ P W f e, M.mem b η ∧ M.IsCofinality J κ η ∧
+      M.IsSingularCardinal J η ∧ AlmostSupercompactLimit z ω η ∧
+      M.IsCardinalSuccessor J μ η ∧ M.IsRegularCardinal J μ ∧
+      StratumNormalMeasure J μ U ∧ OrdComplete z μ U ∧
+      M.SuccessorOf η₁ η ∧ M.SuccessorOf η₂ η₁ ∧ V_d J η₁ P ∧ V_d J η₂ W ∧
+      M.IsSetFunctionFromTo J f μ W ∧ M.IsSetFunctionFromTo J e μ W ∧
+      ¬ RankReducedEqual z U f e ∧
+      (∀ X h, M.IsSetFunctionFromTo J h μ X →
+        ¬ RankReducedMember z U h f ∧ ¬ RankReducedMember z U h e) := by
+  obtain ⟨c,oc,lc,full⟩ := eventual_singular_asc_successor_nonstationary_complete z hw rb
+  obtainₛ S,s := ⟪{c,c}⟫
+  obtain ⟨d,od,bd,up⟩ := ordinal_member_bound z ob S
+  have cd := up c ((s c).mpr (.inl rfl)) oc
+  obtain ⟨η,μ,_,_,_,de,_,cf,sing,asc,_,_,_,_,succ,reg,_,_⟩ :=
+    singular_spectrum_fixed_points_at_every_regular_cofinality z hw rb rk od
+  have oe := sing.1.1
+  have ce := oe.transitive d de c cd
+  have we := oe.transitive c ce ω (oc.transitive lam lc ω rb.2.1)
+  obtain ⟨_,⟨U,nm⟩,_,_⟩ := full η μ ce sing asc succ
+  have ult : Maximal_d (ℳ := M) μ U := ⟨nm.1,nm.2.1,nm.2.2.1⟩
+  have cp := normal_ultra_complete z reg ult nm.2.2.2.1 nm.2.2.2.2
+  have free : Nonprincipal μ U := fun B a BU am one => by
+    obtain ⟨x,xB,ax⟩ := uniform_of_contains_clubs z reg ult.1 ult.2.1 nm.2.2.2.2 B a BU am
+    exact KP.mem_irrefl_d (ZF.modelsKP z) a (one x xB ▸ ax)
+  obtain ⟨A,rankA⟩ := ZF.v_exists_l J z oe
+  obtain ⟨η₁,η₂,P,W,f,e,ss,tt,rP,rW,ff,ef,ne,no⟩ :=
+    singular_asc_successor_rank_reduced_nonextensional z hw oe we asc succ rankA ult cp free
+  exact ⟨η,μ,U,η₁,η₂,P,W,f,e,oe.transitive d de b bd,cf,sing,asc,succ,reg,nm,cp,
+    ss,tt,rP,rW,ff,ef,ne,no⟩
+
 #print axioms powerset_of_asc_rank_functions_constant
 #print axioms ordinal_below_successor_has_low_rank_order_code
 #print axioms low_rank_order_code_ordinal_unique
 #print axioms ordinal_code_family_table
 #print axioms singular_asc_successor_rank_reduced_nonextensional
 #print axioms rankBerkeley_eventual_singular_asc_rank_reduced_nonextensional
+#print axioms rankBerkeley_unbounded_normal_rank_reduced_nonextensional
 end Goldberg.Internal

@@ -1,4 +1,5 @@
 import Goldberg.MarkedFixedQuotient
+import Goldberg.AscCover
 import Goldberg.BerkeleyQuotient
 import Goldberg.Q52AtomicReflection
 
@@ -565,6 +566,126 @@ theorem stratum_filter_family_no_rankBerkeley_injection {ω lam δ θ X P D S : 
   exact no_critical_injection_into_stratum_filter_family z hw wd rd rt'.isCardinal td
     rk lim src map de' te' crit moved ok ⟨ω,wk⟩ fix str pp cl
     (hp V tr pV S' (by simp [ps])) all gi
+
+
+/-- Every ordinal below rank Berkeley is an eligible closed parameter:
+choose the critical point strictly above that ordinal and the requested
+lower bound. -/
+theorem ordinal_tailClosed_below_ordinary {ω lam τ : M.Domain}
+    (rb : OrdinaryRankBerkeley J ω lam) (τl : M.mem τ lam) :
+    TailClosedRankBerkeley J ω lam τ := by
+  have ot := rb.1.mem τl
+  refine ⟨τ,ot,fun γ gl α V _ la al rv _ => ?_⟩
+  obtain ⟨i,il,ti,gi⟩ : ∃ i, M.mem i lam ∧ (τ = i ∨ M.mem τ i) ∧ (γ = i ∨ M.mem γ i) := by
+    rcases rb.1.compare_eq_l z.1 τl gl with eq | tg | gt
+    · exact ⟨γ,gl,.inl eq,.inl rfl⟩
+    · exact ⟨γ,gl,.inr tg,.inl rfl⟩
+    · exact ⟨τ,τl,.inl rfl,.inr gt⟩
+  obtain ⟨c,R,j,k,k',src,map,ik,kl,crit,moved,ok,fix⟩ := rb.2.2 i il α V la rv
+  have tk := ti.elim (fun eq => eq.symm ▸ ik) (fun h => ok.transitive i ik τ h)
+  have gk := gi.elim (fun eq => eq.symm ▸ ik) (fun h => ok.transitive i ik γ h)
+  exact ⟨c,R,j,τ,k,k',src,map,fix τ tk,
+    fun x hx => ⟨x,hx,fix x (ok.transitive τ tk x hx)⟩,gk,kl,crit,moved,ok,fix⟩
+
+set_predicate DistinguishingImage / distinguishingImage_m (g V S P) in M :=
+  ⟪∀ U ∈ S, ∀ T ∈ S,
+      (∃ B ∈ P, ¬ (B ∈ U ↔ B ∈ T)) →
+      ∃ B ∈ P, ¬ (B ∈ U ↔ B ∈ T) ∧ ∃ b ∈ V, rd_entry0_sat_l(b,B,g)⟫
+theorem distinguishingImage_bdd {n : Nat} (g V S P : Term n) :
+    Formula.IsDelta0 (distinguishingImage_m g V S P) :=
+  .forallMem _ (.forallMem _ (.imp (.existsMem _ (.neg (.iff (.mem ..) (.mem ..))))
+    (.existsMem _ (.conj (.neg (.iff (.mem ..) (.mem ..))) (.existsMem _ (rd_entry0_delta_l ..))))))
+
+noncomputable def distinguishingMatrix : Formula 1 10 :=
+  distinguishingImage_m (.bound 0) (.bound 1) (.bound 5) (.bound 7)
+
+/-- Direct separation-pool version of the rank-crossing argument.
+No choice of one separator for each pair is needed. The actual family
+of filters has a genuine small ordinal enumeration, and the common
+Scott threshold supplies a map full on that enumeration. -/
+theorem small_distinguishing_image_of_common_scott
+    {ω lam η S P τ t : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (lamη : M.mem lam η) (common : CommonScottTheta J ω lam η)
+    (τl : M.mem τ lam) (enum : M.IsSetFunctionFromTo J t τ S)
+    (onto : M.IsSetSurjectiveOnto J t τ S)
+    (family : ∀ U, M.mem U S → M.MemberSubset U P) :
+    ∃ β V W g R, M.mem β η ∧ M.IsLimitOrdinal β ∧ V_d J β V ∧
+      Fn0_d V W g ∧
+      (∀ B, M.mem B R ↔ M.mem B P ∧ ∃ b, M.mem b V ∧ Rd_entry_d b B g) ∧
+      ∀ U T, M.mem U S → M.mem T S → U ≠ T →
+        ∃ B, M.mem B R ∧ ¬ (M.mem B U ↔ M.mem B T) := by
+  let K := ZF.modelsKP z
+  obtain ⟨p,hp⟩ := packStratumParameters z ω [S,P,τ,t]
+  obtain ⟨α,W,rW,lW,pW,ηW,_,_⟩ := limit_rank_for_parameters z (A := p) (ρ := η) (lam := lam) (ζ := η)
+  have trW := v_transitive_l J rW
+  have sW := hp W trW pW S (by simp)
+  have ppW := hp W trW pW P (by simp)
+  have τW := hp W trW pW τ (by simp)
+  have tW := hp W trW pW t (by simp)
+  obtain ⟨ν,lν,αν⟩ := kp_ordinal_limit_above_l K (ZF.separates_l z) hw lW.1
+  obtain ⟨L,rL⟩ := ZF.v_exists_l J z lν.1
+  have WL := ZF.v_mem_l J z rW rL αν
+  have ην := lν.1.transitive α αν η (ZF.v_ordinal_height_l z rW common.1 ηW)
+  have τL := v_transitive_l J rL W WL τ τW
+  have τη := common.1.transitive lam lamη τ τl
+  obtain ⟨⟨μ,H,c,d,R₀,T₀,h,η',τ',rH,src,dst,map,_,eη,rise,eτ,full⟩,_⟩ :=
+    common.2 τ (ordinal_tailClosed_below_ordinary z rb τl) τ τη ν L ην lν rL τL
+  have lH := limit_height_of_smap z hw rL lν rH src dst map
+  let trL := v_transitive_l J rL
+  let trH := v_transitive_l J rH
+  have bd : GraphDelta0 h := graphDelta0_of_smap z hw trL trH src dst map
+  obtain ⟨W',_,eW⟩ := map.1.1.2.2 W WL
+  obtain ⟨S',_,eS⟩ := map.1.1.2.2 S (trL W WL S sW)
+  obtain ⟨P',_,eP⟩ := map.1.1.2.2 P (trL W WL P ppW)
+  obtain ⟨t',_,eT⟩ := map.1.1.2.2 t (trL W WL t tW)
+  have fs := graphFull_of_smap_surjection z trL map bd eτ eS eT
+    (fn0_of_function_l K enum) onto full
+  have hi (r : M.Domain) (hr : ∀ a b, Rd_entry_d a b r ↔ M.mem a W ∧ Rd_entry_d a b h) :
+      Formula.satisfies (rankMatrixEnv M r W α η' W' S' P' P' P' P') distinguishingMatrix := by
+    rw [distinguishingMatrix,distinguishingImage_sat_l z.1]
+    change DistinguishingImage (M := M) r W S' P'
+    intro U' us V' vs diff
+    obtain ⟨U,uS,eu⟩ := fs U' us
+    obtain ⟨V,vS,ev⟩ := fs V' vs
+    have ne : U ≠ V := fun eq => by
+      have eq' := map.1.1.1.2 U U' V' eu (eq.symm ▸ ev)
+      obtain ⟨B,_,hb⟩ := diff
+      exact hb (eq' ▸ Iff.rfl)
+    have hb : ∃ B, M.mem B P ∧ ¬ (M.mem B U ↔ M.mem B V) := by
+      apply Classical.byContradiction
+      intro no
+      apply ne
+      apply z.1.eq_of_same_members U V
+      intro B
+      by_cases bp : M.mem B P
+      · exact Classical.byContradiction (fun hn => no ⟨B,bp,hn⟩)
+      · exact ⟨fun bu => (bp (family U uS B bu)).elim,fun bv => (bp (family V vS B bv)).elim⟩
+    obtain ⟨B,BP,duv⟩ := hb
+    have BW := trW P ppW B BP
+    obtain ⟨B',_,eB⟩ := map.1.1.2.2 B (trL W WL B BW)
+    refine ⟨B',(map.member_l J z hw src dst eB eP).mp BP,fun yes => duv ?_,B,BW,(hr B B').mpr ⟨BW,eB⟩⟩
+    exact (map.member_l J z hw src dst eB eu).trans (yes.trans (map.member_l J z hw src dst eB ev).symm)
+  obtain ⟨β,V,g,bη,lb,rV,_,_,fn,_,dpool⟩ := reflect_ranked_from_smap z hw rL lν rH lH src dst map rW lW
+    ((map.ordinal_l z hw trL trH src dst eη common.1).transitive ν rise α αν) eη eW eS eP eP eP eP
+    (extra := distinguishingMatrix) (by decide) (distinguishingImage_bdd ..) hi
+  rw [distinguishingMatrix,distinguishingImage_sat_l z.1] at dpool
+  change DistinguishingImage (M := M) g V S P at dpool
+  obtainₛ R,rr := ⟪B ∈ P | ∃ b ∈ V, rd_entry0_sat_l(b,B,g)⟫
+  refine ⟨β,V,W,g,R,bη,lb,rV,fn,rr,fun U T us ts ne => ?_⟩
+  have diff : ∃ B, M.mem B P ∧ ¬ (M.mem B U ↔ M.mem B T) := by
+    apply Classical.byContradiction
+    intro no
+    apply ne
+    apply z.1.eq_of_same_members U T
+    intro B
+    by_cases bp : M.mem B P
+    · exact Classical.byContradiction (fun hn => no ⟨B,bp,hn⟩)
+    · exact ⟨fun bu => (bp (family U us B bu)).elim,fun bt => (bp (family T ts B bt)).elim⟩
+  obtain ⟨B,BP,neq,pre⟩ := dpool U us T ts diff
+  exact ⟨B,(rr B).mpr ⟨BP,pre⟩,neq⟩
+
+#print axioms small_distinguishing_image_of_common_scott
 
 #print axioms stratum_filter_family_no_rankBerkeley_injection
 

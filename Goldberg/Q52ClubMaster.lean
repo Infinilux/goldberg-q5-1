@@ -339,6 +339,52 @@ theorem master_closed_nonregular_image {f δ Δ C : M.Domain}
     exact hc.2 θ θΔ ⟨accθ.1.elim fun v hv => ⟨v,hv.1,sub v hv.2⟩,
       fun b bθ => (accθ.2 b bθ).elim fun v h => ⟨v,h.1,h.2.1,sub v h.2.2⟩⟩
 
+/-- Ground-use form of the closure calculation. Suppose the club was
+added by forcing, but the original strict ordinal graph f belongs
+to the ground. The source a and target beta are ordinals, and
+`below` and `unbd` talk only about entries in that ground graph
+and those ordinals. These are bounded conditions, unlike saying that
+the extension's closed set belongs to the ground. Thus the original
+ZF model can perform this argument with its own cofinality witness
+for a, producing a short cofinal witness for beta IN THAT MODEL. No
+club or extension object is an argument of this theorem. -/
+theorem master_short_prefix_ground {f δ Δ a β γ : M.Domain}
+    (od : M.IsOrdinal δ) (ob : M.IsOrdinal β) (oΔ : M.IsOrdinal Δ)
+    (fn : MasterStrictMap z f δ Δ) (aδ : M.mem a δ)
+    (cf : M.IsCofinality J γ a) (γa : M.mem γ a)
+    (below : ∀ i u, M.mem i a → M.PairMember J i u f → M.mem u β)
+    (unbd : ∀ b, M.mem b β → ∃ i u, M.mem i a ∧ M.PairMember J i u f ∧ M.mem b u) :
+    M.mem γ β ∧ M.IsCofinality J γ β ∧ ¬ M.IsRegularCardinal J β := by
+  obtain ⟨h,hc⟩ := cf.hasCofinalSequence
+  have la := hc.isLimitOrdinal
+  obtain ⟨i,ia⟩ := la.2.1
+  obtain ⟨u,_,iu⟩ := fn.1.2.2 i (od.transitive a aδ i ia)
+  have lb : M.IsLimitOrdinal β :=
+    ⟨ob,⟨u,below i u ia iu⟩,fun b hb => by
+      obtain ⟨k,v,ka,kv,bv⟩ := unbd b hb
+      exact ⟨v,below k v ka kv,bv⟩⟩
+  obtainₛ g,gf,gr := ⟪i ∈ a ↦ u ∈ β | rd_entry0_sat_l(i,u,f)⟫
+  · intro i ia
+    obtain ⟨u,_,iu⟩ := fn.1.2.2 i (od.transitive a aδ i ia)
+    exact ⟨u,iu⟩
+  · intro i _ u v iu iv
+    exact fn.1.1.2 i u v iu iv
+  · exact fun i u ia iu => below i u ia iu
+  have strict : MasterStrictMap z g a β := ⟨gf,fun i k u v ik iu kv =>
+    fn.2 i k u v ik ((gr i u).mp iu).2 ((gr k v).mp kv).2⟩
+  have cfb := master_graph_same_cofinality z la lb strict (fun b hb => by
+    obtain ⟨i,u,ia,iu,bu⟩ := unbd b hb
+    exact ⟨i,u,ia,(gr i u).mpr ⟨ia,iu⟩,bu⟩) cf
+  have γβ : M.mem γ β := by
+    obtain ⟨u,_,γu⟩ := fn.1.2.2 γ (od.transitive a aδ γ γa)
+    have uβ := below γ u γa γu
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) (la.1.mem γa) (ob.mem uβ) with eq | lt | gt
+    · exact eq.symm ▸ uβ
+    · exact ob.transitive u uβ γ lt
+    · exact (master_map_not_down z od oΔ fn γu gt).elim
+  exact ⟨γβ,cfb,fun r => KP.mem_irrefl_d (ZF.modelsKP z) β ((cfb.eq r) ▸ γβ)⟩
+
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.master_map_not_down
@@ -347,4 +393,6 @@ end Goldberg.Internal
 #print axioms Goldberg.Internal.master_image_accumulation_prefix
 #print axioms Goldberg.Internal.master_image_accumulation_singular
 #print axioms Goldberg.Internal.master_closed_nonregular_image
+
+#print axioms Goldberg.Internal.master_short_prefix_ground
 

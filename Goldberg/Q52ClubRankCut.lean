@@ -203,6 +203,121 @@ theorem club_rounding_strict_cut_stationary_predecessor
   exact ⟨h,W,hrank,push,(allK W).mpr wwf,wu,wc,wclub,
     regressive_push_strict_ketonen z om allK ul hf push AU down⟩
 
+
+/-- A normal ultrafilter has no nonidentity ordinal pushforward
+on the same ordinal that still contains every ordinary club. -/
+theorem normal_club_preserving_push_identity
+    {ω μ V W l : M.Domain} (hw : M.IsOmega ω) (wm : M.mem ω μ)
+    (reg : M.IsRegularCardinal J μ)
+    (vu : Maximal_d (ℳ := M) μ V) (normal : OrdNormal z μ V)
+    (vclub : ∀ C, Oc_club_d μ C → M.mem C V)
+    (lf : M.IsSetFunctionFromTo J l μ μ) (lp : Fi_push_d J μ l V W)
+    (wclub : ∀ C, Oc_club_d μ C → M.mem C W) :
+    ∃ A, M.mem A V ∧ ∀ a y, M.mem a A → M.PairMember J a y l → a = y := by
+  let kp := ZF.modelsKP z
+  have om := reg.1.1
+  obtainₛ P,pow := ⟪𝒫(μ)⟫
+  obtainₛ B,br := ⟪a ∈ μ | ∃ y ∈ a, rd_entry0_sat_l(a,y,l)⟫
+  obtainₛ N,nr := ⟪a ∈ μ | a ∉ B⟫
+  have nv : M.mem N V := by
+    rcases maximal_decides_d kp pow vu (fun a ab => ((br a).mp ab).1) nr with BV | NV
+    · exfalso
+      obtainₛ g,gf,gr := ⟪a ∈ B ↦ y ∈ μ | rd_entry0_sat_l(a,y,l)⟫
+      case total =>
+        intro a ab
+        obtain ⟨y,_,ay⟩ := lf.2.2 a ((br a).mp ab).1
+        exact ⟨y,ay⟩
+      case unique =>
+        intro a _ y v ay av
+        exact lf.1.2 a y v ay av
+      case bound =>
+        intro a y _ ay
+        exact lf.output_mem_of_pairMember ay
+      obtain ⟨b,F,bμ,FV,cn⟩ := normal B g BV gf (by
+        intro a y ab ay
+        obtain ⟨_,k,ka,ak⟩ := (br a).mp ab
+        exact (lf.1.2 a k y ak ((gr a y).mp ay).2) ▸ ka)
+      obtain ⟨C,cc,cr⟩ := oc_tail_club_l kp reg.isLimitOrdinal bμ
+      obtain ⟨_,L,LV,lr⟩ := (lp C).mp (wclub C cc)
+      obtain ⟨A,AV,aF,aL⟩ := vu.1.2.2.2 F L FV LV
+      obtain ⟨a,aa⟩ := vu.2.1 A AV
+      obtain ⟨v,vC,av⟩ := (lr a).mp (aL a aa)
+      have ab := ((gr a b).mp (cn a (aF a aa)).2).2
+      have eq := lf.1.2 a v b av ab
+      exact KP.mem_irrefl_d kp b (eq ▸ ((cr v).mp vC).2)
+    · exact NV
+  obtainₛ E,er := ⟪a ∈ μ | rd_entry0_sat_l(a,a,l)⟫
+  obtainₛ X,xr := ⟪a ∈ μ | a ∉ E⟫
+  rcases maximal_decides_d kp pow vu (fun a ae => ((er a).mp ae).1) xr with EV | XV
+  · exact ⟨E,EV,fun a y ae ay => lf.1.2 a a y ((er a).mp ae).2 ay⟩
+  · exfalso
+    obtain ⟨C,cc,cr⟩ := oc_fn_club_l J z hw wm reg (fn0_of_function_l kp lf)
+    obtain ⟨_,L,LV,lr⟩ := (lp C).mp (wclub C cc)
+    obtain ⟨A,AV,aN,aX⟩ := vu.1.2.2.2 N X nv XV
+    obtain ⟨B,BV,bA,bC⟩ := vu.1.2.2.2 A C AV (vclub C cc)
+    obtain ⟨D,DV,dB,dL⟩ := vu.1.2.2.2 B L BV LV
+    obtain ⟨a,ad⟩ := vu.2.1 D DV
+    obtain ⟨y,yC,ay⟩ := (lr a).mp (dL a ad)
+    have aμ := vu.1.1 D DV a ad
+    have yμ := lf.output_mem_of_pairMember ay
+    rcases om.compare_eq_l z.1 aμ yμ with eq | aylt | yalt
+    · exact ((xr a).mp (aX a (bA a (dB a ad)))).2
+        ((er a).mpr ⟨aμ,eq.symm ▸ ay⟩)
+    · exact KP.mem_irrefl_d kp y (((cr y).mp yC).2.2 a y aylt ay)
+    · exact ((nr a).mp (aN a (bA a (dB a ad)))).2
+        ((br a).mpr ⟨aμ,y,yalt,ay⟩)
+
+/-- A genuinely higher stationary seed cannot be an ordinal-function
+image of a normalizing seed in the same source reduced product.
+In particular this applies to a strict stationary rounding cut. -/
+theorem stationary_higher_seed_outside_normal_factor
+    {ω μ U V W f h l : M.Domain}
+    (hw : M.IsOmega ω) (wm : M.mem ω μ) (reg : M.IsRegularCardinal J μ)
+    (ul : Maximal_d (ℳ := M) μ U) (vu : Maximal_d (ℳ := M) μ V)
+    (normal : OrdNormal z μ V) (vclub : ∀ C, Oc_club_d μ C → M.mem C V)
+    (ff : M.IsSetFunctionFromTo J f μ μ) (hf : M.IsSetFunctionFromTo J h μ μ)
+    (lf : M.IsSetFunctionFromTo J l μ μ)
+    (fp : Fi_push_d J μ f U V) (hp : Fi_push_d J μ h U W)
+    (wclub : ∀ C, Oc_club_d μ C → M.mem C W)
+    (higher : BelowMod (M := M) U f h) :
+    ¬ RpComposeMod (M := M) U f l h := by
+  intro comp
+  obtain ⟨A,AU,ar⟩ := comp
+  obtain ⟨Z,lp,_⟩ := fi_push_ultra_l J z lf vu
+  have zclub : ∀ C, Oc_club_d μ C → M.mem C Z := by
+    intro C cc
+    obtain ⟨_,B,BU,br⟩ := (hp C).mp (wclub C cc)
+    obtain ⟨P,pr⟩ := YesMetaZFC.SetTheory.Combinatorics.fe_pull_exists_l J z lf C
+    obtain ⟨Q,qr⟩ := YesMetaZFC.SetTheory.Combinatorics.fe_pull_exists_l J z ff P
+    obtain ⟨L,LU,lA,lB⟩ := ul.1.2.2.2 A B AU BU
+    have QU : M.mem Q U := ul.1.2.2.1 L Q LU (by
+      intro a al
+      obtain ⟨u,v,au,uv,av⟩ := ar a (lA a al)
+      obtain ⟨w,wC,aw⟩ := (br a).mp (lB a al)
+      have vc := (hf.1.2 a w v aw av) ▸ wC
+      exact (qr a).mpr ⟨u,(pr u).mpr ⟨v,vc,uv⟩,au⟩)
+      (fun a aq => by obtain ⟨u,_,au⟩ := (qr a).mp aq; exact ff.input_mem_of_pairMember au)
+    have pv : M.mem P V := (fp P).mpr
+      ⟨fun u up => by obtain ⟨v,_,uv⟩ := (pr u).mp up; exact lf.input_mem_of_pairMember uv,Q,QU,qr⟩
+    exact (lp C).mpr ⟨cc.1.1,P,pv,pr⟩
+  obtain ⟨B,BV,br⟩ := normal_club_preserving_push_identity z hw wm reg vu normal vclub lf lp zclub
+  obtain ⟨_,C,CU,cr⟩ := (fp B).mp BV
+  obtain ⟨D,DU,dr⟩ := higher
+  obtain ⟨L,LU,lA,lC⟩ := ul.1.2.2.2 A C AU CU
+  obtain ⟨P,PU,pL,pD⟩ := ul.1.2.2.2 L D LU DU
+  obtain ⟨a,ap⟩ := ul.2.1 P PU
+  obtain ⟨u,v,au,uv,av⟩ := ar a (lA a (pL a ap))
+  obtain ⟨w,wB,aw⟩ := (cr a).mp (lC a (pL a ap))
+  have uw := ff.1.2 a u w au aw
+  have eq := br u v (uw.symm ▸ wB) uv
+  obtain ⟨x,y,ax,ay,xy⟩ := dr a (pD a ap)
+  have xu := ff.1.2 a x u ax au
+  have yv := hf.1.2 a y v ay av
+  have uvlt : M.mem u v := xu ▸ yv ▸ xy
+  exact KP.mem_irrefl_d (ZF.modelsKP z) u (eq.symm ▸ uvlt)
+
 #print axioms club_rounding_strict_cut_stationary_predecessor
+#print axioms normal_club_preserving_push_identity
+#print axioms stationary_higher_seed_outside_normal_factor
 end Goldberg.Internal
 

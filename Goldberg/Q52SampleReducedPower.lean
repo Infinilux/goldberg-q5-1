@@ -244,10 +244,126 @@ theorem rp_actual_sample_atom_bound
   have wf := sample_atom_full_wellfounded_of_asc z hw wθ asc rθ pθ hart κδ wd reg pres ult aG generated ig.1.1
   exact rp_sample_reduced_power_bound z hw rb wd reg ig lg pres ult ext wf
 
+/-- Changing a function on one point excluded by a large set preserves
+its ordinary reduced rank. The new graph is actual and is not selected
+from any family of equivalence classes. -/
+theorem rp_rank_class_overwrite
+    {D γ W P R r η x b f a C : M.Domain}
+    (chart : RpReducedChart J D γ W P R r η)
+    (ult : Maximal_d (ℳ := M) D W)
+    (fa : M.PairMember J f a r) (xD : M.mem x D) (bγ : M.mem b γ)
+    (CW : M.mem C W) (notC : ¬ M.mem x C) :
+    ∃ g, M.PairMember J g a r ∧ M.PairMember J x b g := by
+  let kp := ZF.modelsKP z
+  have fr := fn0_function_l kp chart.2.2.2.1
+  have ff := fn0_function_l kp ((chart.1 f).mp (fr.input_mem_of_pairMember fa))
+  obtainₛ g,gf,read := ⟪y ∈ D ↦ v ∈ γ |
+    (y = x ∧ v = b) ∨ (y ≠ x ∧ rd_entry0_sat_l(y,v,f))⟫ using J
+  case total =>
+    intro y yD
+    by_cases e : y = x
+    · exact ⟨b,.inl ⟨e,rfl⟩⟩
+    · obtain ⟨v,_,yv⟩ := ff.2.2 y yD
+      exact ⟨v,.inr ⟨e,yv⟩⟩
+  case unique =>
+    intro y _ v w hv hw
+    rcases hv with ⟨yx,rfl⟩ | ⟨yx,yv⟩
+    · rcases hw with ⟨_,rfl⟩ | ⟨ny,_⟩
+      · rfl
+      · exact (ny yx).elim
+    · rcases hw with ⟨e,rfl⟩ | ⟨_,yw⟩
+      · exact (yx e).elim
+      · exact ff.1.2 y v w yv yw
+  case bound =>
+    intro y v _ h
+    exact h.elim (fun h => h.2.symm ▸ bγ) (fun h => ff.output_mem_of_pairMember h.2)
+  have gP := (chart.1 g).mpr (fn0_of_function_l kp gf)
+  obtain ⟨d,_,gd⟩ := fr.2.2 g gP
+  have same : EqualMod (M := M) W f g := by
+    refine ⟨C,CW,fun y yC => ?_⟩
+    have yD := ult.1.1 C CW y yC
+    obtain ⟨v,_,yv⟩ := ff.2.2 y yD
+    exact ⟨v,yv,(read y v).mpr ⟨yD,.inr ⟨fun e => notC (e ▸ yC),yv⟩⟩⟩
+  have eq := rp_chart_rank_equal_of_equalMod z chart ult fa gd same
+  exact ⟨g,eq.symm ▸ gd,(read x b).mpr ⟨xD,.inl ⟨rfl,rfl⟩⟩⟩
+
+/-- Even a single ordinary reduced ordinal class of a full sample
+ultrafilter has *every* pointwise value at each actual sample.
+Consequently a bound on the number of quotient classes cannot by
+itself supply the thin pointwise fibres needed for uniformization. -/
+theorem rp_sample_raw_class_pointwise_full
+    {ω δ γ X S F G P R r η x a b : M.Domain}
+    (hw : M.IsOmega ω) (reg : M.IsRegularCardinal J δ)
+    (pres : Presentation J ω δ X S F) (ult : Maximal_d (ℳ := M) X G)
+    (ext : M.MemberSubset F G)
+    (chart : RpReducedChart J X γ G P R r η)
+    (xX : M.mem x X) (aη : M.mem a η) (bγ : M.mem b γ) :
+    ∃ g, M.PairMember J g a r ∧ M.PairMember J x b g := by
+  obtain ⟨f,_,fa⟩ := chart.2.2.2.2.1 a aη
+  obtain ⟨m,mf,un,_⟩ := sample_min_unbounded_source z hw reg pres ult ext
+  obtain ⟨v,vδ,xv⟩ := mf.2.2 x xX
+  obtain ⟨C,CG,read⟩ := un v vδ
+  have no : ¬ M.mem x C := by
+    intro xC
+    obtain ⟨w,xw,vw⟩ := read x xC
+    exact KP.mem_irrefl_d (ZF.modelsKP z) v ((mf.1.2 x w v xw xv) ▸ vw)
+  exact rp_rank_class_overwrite z chart ult fa xX bγ CG no
+
+/-- The actual sparse-family obstruction extends to the full sample
+carrier too. The hypothesis is a real κ-sparse family of members of G,
+not the mere existence of cofinal γ-sequences at seed values. -/
+theorem rp_sample_no_long_sparse_family {ω lam δ κ ρ X S F W h : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (pres : Presentation J ω δ X S F) (ext : M.MemberSubset F W)
+    (ik : M.IsInfiniteCardinal J ω κ) (lk : M.mem lam κ)
+    (oρ : M.IsOrdinal ρ) (kρ : M.mem κ ρ)
+    (ult : Maximal_d (ℳ := M) X W)
+    (wf : ReducedWellFoundedOn z X κ W)
+    (hf : M.IsSetFunctionFromTo J h ρ W)
+    (sparse : ∀ x B, M.mem x X → M.MemberSubset B ρ →
+      (∀ i, M.mem i B → ∃ A, M.mem A W ∧ M.PairMember J i A h ∧ M.mem x A) →
+      ¬ M.CardinalLessOrEqual J κ B) :
+    ∃ F g, M.IsFunctionSpace J F κ κ ∧ M.IsSetFunctionFromTo J g F ρ ∧
+      M.IsSetSurjectiveOnto J g F ρ := by
+  obtain ⟨S,R,r,η,F,g,ch,space,gf,onto⟩ := rp_sample_reduced_power_bound z hw rb wd reg ik lk pres ult ext wf
+  obtain ⟨G,Gi,_⟩ := rp_sparse_family_long_sequence z ik.1.1 oρ ult hf ch sparse
+  obtainₛ H,Hf,Hread := ⟪a ∈ η ↦ i ∈ ρ |
+    rd_entry0_sat_l(i,a,G) ∨ (i = κ ∧ ∀ j, ¬ rd_entry0_sat_l(j,a,G))⟫ using J
+  case total =>
+    intro a aη
+    by_cases h : ∃ i, Rd_entry_d i a G
+    · obtain ⟨i,ia⟩ := h; exact ⟨i,.inl ia⟩
+    · exact ⟨κ,.inr ⟨rfl,fun i ia => h ⟨i,ia⟩⟩⟩
+  case unique =>
+    intro a _ i j hi hj
+    rcases hi with hi | ⟨rfl,no⟩
+    · rcases hj with hj | ⟨rfl,no⟩
+      · exact Gi.2 i j a hi hj
+      · exact (no i hi).elim
+    · rcases hj with hj | ⟨rfl,_⟩
+      · exact (no j hj).elim
+      · rfl
+  case bound =>
+    intro a i _ hi
+    exact hi.elim Gi.1.input_mem_of_pairMember (fun h => h.1.symm ▸ kρ)
+  have Honto : M.IsSetSurjectiveOnto J H η ρ := by
+    intro i iρ
+    obtain ⟨a,aη,ia⟩ := Gi.1.2.2 i iρ
+    exact ⟨a,aη,(Hread a i).mpr ⟨aη,.inl ia⟩⟩
+  obtain ⟨k,kf,read⟩ := ZF.exists_compositionFunction z J gf Hf
+  exact ⟨F,k,space,kf,fun i iρ => by
+    obtain ⟨a,aη,ai⟩ := Honto i iρ
+    obtain ⟨x,xF,xa⟩ := onto a aη
+    exact ⟨x,xF,(read x i).mpr ⟨xF,a,xa,ai⟩⟩⟩
+
 #print axioms rp_sample_least_bad_exists
 #print axioms rp_sample_least_bad_unique
 #print axioms rp_sample_no_large_weak_class
 #print axioms rp_sample_weak_class_bound
 #print axioms rp_sample_reduced_power_bound
 #print axioms rp_actual_sample_atom_bound
+#print axioms rp_rank_class_overwrite
+#print axioms rp_sample_raw_class_pointwise_full
+#print axioms rp_sample_no_long_sparse_family
 end Goldberg.Internal

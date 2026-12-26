@@ -1,4 +1,5 @@
 import Goldberg.MahloNormalMeasure
+import Goldberg.ScottFromBerkeley
 
 /-! An obstruction to short *local* witness pools in the normal-measure
 route to Goldberg Question 5.2. Everything, including the pool, is in
@@ -308,6 +309,44 @@ theorem regulars_large_of_thin_local_pools {ω δ U : M.Domain}
   exact (no yes).elim
 
 
+/-- Q5.1's uniform Scott bound rules out eventual rank-Berkeley fullness
+of the local pool on a positive set. The threshold doesn't depend on the
+pool, its witness length, the measured set, or the high ordinal delta.
+This is an obstruction, not a construction of a closed pool. -/
+theorem uniform_pool_fullness_obstruction {ω lam : M.Domain}
+    (hw : M.IsOmega ω) (ol : M.IsOrdinal lam) (ωl : M.mem ω lam) :
+    ∃ κ, M.IsOrdinal κ ∧
+      ∀ δ U S P γ, M.mem κ δ → M.IsRegularCardinal J δ → OrdNormal z δ U →
+        Maximal_d (ℳ := M) δ U →
+        (∀ X b, M.mem X U → M.mem b δ → ∃ a, M.mem a X ∧ M.mem b a) →
+        M.mem S U → M.mem γ δ → (∀ a, M.mem a S → M.mem γ a) →
+        (∀ a, M.mem a S → ∃ f, M.mem f P ∧ M.IsCofinalOrdinalSequence J f γ a) →
+        ∃ X, M.mem X U ∧ M.MemberSubset X S ∧ ∀ a, M.mem a X → ∀ L,
+          (∀ f, M.mem f L ↔ M.mem f P ∧ M.IsCofinalOrdinalSequence J f γ a) →
+            ¬ TailClosedRankBerkeley J ω lam L := by
+  obtain ⟨ρ,W,rank,budget⟩ := uniform_small_parameters z hw ol ωl
+  obtainₛ T,hT := ⟪𝒫(W)⟫
+  obtain ⟨κ,hκ⟩ := ZF.exists_hartogsNumber z J T
+  refine ⟨κ,hκ.1,?_⟩
+  intro δ U S P γ κδ reg normal ultra uniform SU γδ smaller hit
+  obtain ⟨A,AU,as_,onto⟩ := pool_local_onto z reg normal ultra uniform SU γδ smaller hit
+  obtainₛ K,hK := ⟪a ∈ δ | κ ∈ a⟫
+  obtain ⟨X,XU,xa,xk⟩ := ultra.1.2.2.2 A K AU (tail_large_of_uniform z ultra uniform κδ hK)
+  refine ⟨X,XU,fun a h => as_ a (xa a h),?_⟩
+  intro a ax L readL closed
+  obtain ⟨L',read',onto'⟩ := onto a (xa a ax)
+  obtain rfl := z.1.eq_of_same_members L L' (fun f => (readL f).trans (read' f).symm)
+  obtain ⟨Y,yW,g,gb⟩ := budget L closed
+  obtain ⟨f,ff,fo⟩ := onto'
+  have κa := ((hK a).mp (xk a ax)).2
+  obtain ⟨l,lL,kl⟩ := fo κ κa
+  obtain ⟨y,hy,yl⟩ := gb.2 l lL
+  obtain ⟨inj,ij⟩ := ZF.exists_inclusionInjection z J (v_transitive_l J rank Y yW)
+  have ontoY : ModelOnto z W Y := surjection_of_injection J z Classical.em ij ⟨y,hy⟩
+  have ontoL : ModelOnto z W L := modelOnto_comp z ontoY ⟨g,gb.1.1,gb.2⟩
+  exact no_onto_above_hartogs z hT hκ (reg.1.1.mem (ultra.1.1 X XU a ax)) κa
+    (modelOnto_comp z ontoL ⟨f,ff,fo⟩)
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.pool_unbounded_visible_column
@@ -316,4 +355,6 @@ end Goldberg.Internal
 #print axioms Goldberg.Internal.pool_local_onto
 
 #print axioms Goldberg.Internal.regulars_large_of_thin_local_pools
+
+#print axioms Goldberg.Internal.uniform_pool_fullness_obstruction
 

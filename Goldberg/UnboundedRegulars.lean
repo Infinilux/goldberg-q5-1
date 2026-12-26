@@ -33,7 +33,7 @@ theorem asc_successor_cofinality_bound {ω η α μ γ : M.Domain}
 
 /-- Theorem 2.20: from the ordinary rank-Berkeley hypothesis, a
 regular cardinal occurs above every ordinal. No object-choice or
-successor-regularity axiom is used. -/
+successor-regularity assumption is used. -/
 theorem unbounded_regulars_of_rankBerkeley {ω lam : M.Domain}
     (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
     UnboundedRegulars z := by

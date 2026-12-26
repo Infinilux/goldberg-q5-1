@@ -452,4 +452,64 @@ theorem orbit_seed_selects_actual_piece
 
 #print axioms orbit_seed_selects_actual_piece
 
+def stratumUnary (H : M.Domain) : Env M 1 := ⟨fun _ => H,fun _ => H⟩
+
+/-- Any set uniquely defined by a parameter-free formula is fixed by an
+actual self-map on an arbitrarily high finite-reflection rank, with any
+prescribed lower bound on the same critical point. No closure of a given
+rank, sorting of maps, or assumption j(H)=H is required. -/
+theorem rankBerkeley_fixes_canonical_mark
+    {ω lam t τ H : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (tl : M.mem t lam) (oτ : M.IsOrdinal τ)
+    (φ : Formula 1 1) (closed : φ.FreeClosed)
+    (read : Formula.satisfies (stratumUnary H) φ)
+    (unique : ∀ H', Formula.satisfies (stratumUnary H') φ → H' = H) :
+    ∃ α V c R g k k', M.mem τ α ∧ V_d J α V ∧ M.IsLimitOrdinal α ∧
+      Smem_d J c V R ∧ Smap_d J ω c c V V g ∧ M.mem t k ∧ M.mem k lam ∧
+      Rd_entry_d k k' g ∧ M.mem k k' ∧ (∀ i, M.mem i k → Rd_entry_d i i g) ∧ Rd_entry_d H H g := by
+  obtainₛ T,hT := ⟪{H,lam}⟫
+  obtainₛ p,hp := ⟪{T,τ}⟫
+  let code : Lr_formula := ⟨1,φ,closed⟩
+  obtain ⟨α,V,rk,lim,pV,reflect⟩ := ZF.lr_finite_l J z [code] p
+  have tr := v_transitive_l J rk
+  have TV := tr p pV T ((hp T).mpr (.inl rfl))
+  have HV := tr T TV H ((hT H).mpr (.inl rfl))
+  have Lα := ZF.v_ordinal_height_l z rk rb.1 (tr T TV lam ((hT lam).mpr (.inr rfl)))
+  obtain ⟨c,R,g,k,k',src,map,tk,kl,ek,kk',_,fixed⟩ := rb.2.2 t tl α V Lα rk
+  obtain ⟨H',_,eH⟩ := map.1.1.2.2 H HV
+  have transfer := graph_reflected_transfer z hw tr src map φ closed (reflect code (by simp))
+    (stratumUnary H) (stratumUnary H') (fun _ => eH)
+  exact ⟨α,V,c,R,g,k,k',ZF.v_ordinal_height_l z rk oτ (tr p pV τ ((hp τ).mpr (.inr rfl))),
+    rk,lim,src,map,tk,kl,ek,kk',fixed,(unique H' (transfer.mp read)) ▸ eH⟩
+
+/-- Reduced homogenization endpoint. A unique first-order definition and a
+true long homogeneous carrier with short row-covers suffice. The rank map,
+its critical point above the common color, and the selected piece are all
+outputs. This is not the assertion that such covers exist. -/
+theorem selected_seed_from_canonical_homogeneous_cover
+    {ω lam b v H F : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (vl : M.mem v lam)
+    (φ : Formula 1 1) (closed : φ.FreeClosed)
+    (read : Formula.satisfies (stratumUnary H) φ)
+    (unique : ∀ H', Formula.satisfies (stratumUnary H') φ → H' = H)
+    (big : M.IsSetInjectionFromTo J F lam H)
+    (members : ∀ x, M.mem x H → M.mem b x ∧ M.IsRegularCardinal J x)
+    (Piece : M.Domain → M.Domain → M.Domain → Prop)
+    (covers : ∀ γ μ, M.mem γ H → M.mem μ H → M.mem γ μ → ∃ C f P,
+      Oc_club_d μ C ∧ M.IsPowerSetOf P μ ∧ M.IsSetFunctionFromTo J f v P ∧
+      (∀ x, M.mem x C → M.IsCofinality J γ x →
+        ∃ i X, M.mem i v ∧ M.PairMember J i X f ∧ M.mem x X) ∧
+      ∀ i X, M.mem i v → M.PairMember J i X f → Piece γ μ X) :
+    ∃ γ μ ν k U X, M.mem γ H ∧ M.mem μ H ∧ M.mem ν H ∧ M.mem b γ ∧ M.mem γ μ ∧ M.mem μ ν ∧
+      M.mem v k ∧ M.mem k lam ∧ Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧
+      SeedWeakNormal z μ U ∧ OrdComplete z k U ∧ M.mem X U ∧ Piece γ μ X := by
+  obtain ⟨α,V,c,R,g,k,k',_,rk,lim,src,map,vk,kl,ek,jump,fixed,eH⟩ :=
+    rankBerkeley_fixes_canonical_mark z hw rb vl rb.1 φ closed read unique
+  obtain ⟨γ,μ,ν,U,X,γH,μH,νH,bγ,_,γμ,_,μν,ul,clubs,wn,complete,XU,good⟩ :=
+    orbit_seed_selects_actual_piece z Piece hw rk lim src map rb.1 kl ek jump fixed eH big members vk covers
+  exact ⟨γ,μ,ν,k,U,X,γH,μH,νH,bγ,γμ,μν,vk,kl,ul,clubs,wn,complete,XU,good⟩
+
+#print axioms rankBerkeley_fixes_canonical_mark
+#print axioms selected_seed_from_canonical_homogeneous_cover
+
 end Goldberg.Internal

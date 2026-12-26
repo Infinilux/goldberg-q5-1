@@ -94,7 +94,7 @@ theorem omegaClub_avoids_color_of_small_quotient {ω δ X S F P Q f : M.Domain}
   have xb := (agree x (into x xX xc)).mpr xa
   exact nij (fn.1.2 x i j xi ((hb x).mp xb).2)
 
-/-- The precise strengthen-ing of ω-Jónsson used here: each coloring of
+/-- The precise strengthening of ω-Jónsson used here: each coloring of
 the actual countably infinite subsets of δ has a missing color on the
 samples from one actual ω-club. -/
 def OmegaClubJonsson (ω δ : M.Domain) : Prop :=
@@ -136,6 +136,55 @@ theorem eventual_omegaClubJonsson_of_rankBerkeley {ω lam : M.Domain}
     obtain ⟨t,ti⟩ := ZF.exists_compositionInjection z J mi vi
     exact hart.not_cardinalLessOrEqual (ZF.modelsKP z) ⟨t,ti⟩
   exact omegaClub_avoids_color_of_small_quotient z hw wd reg p pow hq fn no
+
+/-- The usual ω-Jónsson property, with the cardinality of the actual
+homogeneous carrier expressed by an internal bijection. -/
+def OmegaJonsson (ω δ : M.Domain) : Prop :=
+  ∀ X, (∀ x, M.mem x X ↔ M.MemberSubset x δ ∧ M.Equinumerous J x ω) →
+    ∀ f, M.IsSetFunctionFromTo J f X δ →
+      ∃ H i, M.MemberSubset H δ ∧ M.Equinumerous J H δ ∧ M.mem i δ ∧
+        ∀ x, M.mem x X → M.MemberSubset x H → ¬ M.PairMember J x i f
+
+/-- In a regular cardinal, an actual ω-club is equinumerous with the
+cardinal. The cofinal sequence, injection, and bijection are internal. -/
+theorem omegaClub_equinumerous {ω δ C : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (hc : OmegaClub J ω δ C) :
+    M.Equinumerous J C δ := by
+  have co : M.IsCofinalSubset C δ :=
+    ⟨reg.isLimitOrdinal,hc.1,fun x => ⟨hc.2.1 x,fun ⟨c,cC,xc⟩ =>
+      reg.1.1.transitive c (hc.1 c cC) x xc⟩⟩
+  obtain ⟨g,gc,inC⟩ := ZF.cofinal_subset_sequence_l J z reg co
+  have gi := gc.isSetInjectionFromTo z J
+  have into : M.IsSetInjectionFromTo J g δ C :=
+    ⟨⟨gi.1.1,gi.1.2.1,fun i hi =>
+      (gi.1.2.2 i hi).imp fun x hx => ⟨inC i x hx.2,hx.2⟩⟩,gi.2⟩
+  exact ZF.equinumerous_of_cardinalLessOrEqual z J
+    (ZF.exists_inclusionInjection z J hc.1) ⟨g,into⟩
+
+theorem omegaJonsson_of_omegaClubJonsson {ω δ : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (h : OmegaClubJonsson z ω δ) :
+    OmegaJonsson z ω δ := by
+  intro X spec f ff
+  obtain ⟨Y,S,F,p⟩ := present J z ω δ
+  have eq := z.1.eq_of_same_members Y X (fun x => (p.space x).trans (spec x).symm)
+  subst Y
+  obtain ⟨i,C,iδ,hc,avoid⟩ := h X S F p f ff
+  exact ⟨C,i,hc.1,omegaClub_equinumerous z reg hc,iδ,avoid⟩
+
+/-- The standard formulation in terms of a full-cardinality subset,
+not just the stronger ω-club version. -/
+theorem eventual_omegaJonsson_of_rankBerkeley {ω lam : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ a, M.IsOrdinal a ∧ ∀ δ, M.mem a δ → M.IsRegularCardinal J δ →
+      M.mem ω δ ∧ OmegaJonsson z ω δ := by
+  obtain ⟨a,oa,h⟩ := eventual_omegaClubJonsson_of_rankBerkeley z hw rb
+  refine ⟨a,oa,fun δ ad reg => ?_⟩
+  obtain ⟨wd,j⟩ := h δ ad reg
+  exact ⟨wd,omegaJonsson_of_omegaClubJonsson z reg j⟩
+
+#print axioms omegaClub_equinumerous
+#print axioms omegaJonsson_of_omegaClubJonsson
+#print axioms eventual_omegaJonsson_of_rankBerkeley
 
 #print axioms presentation_basis_cofinal
 #print axioms omegaClub_avoids_color_of_small_quotient

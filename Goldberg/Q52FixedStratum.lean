@@ -989,6 +989,99 @@ theorem fixed_stratum_atomic_cover_of_rankBerkeley
       (fun a az => (str a az).1) ultra hits sep (fun B BR => ((read B).mp BR).1) pr ppr small
   exact ⟨Atoms,C,τ,τl,ZF.exists_compositionInjection z J mi ii.1,cl,coverage,info,disjoint⟩
 
+
+/-- A δ-complete ultrafilter chooses an actual row of any club-large
+cover by a family injecting into τ<δ. Fill unused indices with the
+whole carrier, rather than choosing representatives of missing rows. -/
+theorem ultra_selects_small_actual_cover
+    {δ U Z C A τ : M.Domain}
+    (ultra : Maximal_d (ℳ := M) δ U) (complete : OrdComplete z δ U)
+    (small : M.mem τ δ) (zs : M.mem Z U) (cs : M.mem C U)
+    (sub : ∀ B, M.mem B A → M.MemberSubset B δ)
+    (index : M.CardinalLessOrEqual J A τ)
+    (cover : ∀ x, M.mem x Z → M.mem x C → ∃ B, M.mem B A ∧ M.mem x B) :
+    ∃ B, M.mem B A ∧ M.mem B U := by
+  classical
+  apply Classical.byContradiction
+  intro none
+  obtain ⟨i,ij⟩ := index
+  obtainₛ P,pow := ⟪𝒫(δ)⟫
+  obtainₛ (point) f,ff,fr := ⟪t ∈ τ ↦ D ∈ U |
+    (∃ B ∈ A, Formula.satisfies_orderedPairMem_iff(B,t,i) ∧
+      ∀ x, x ∈ D ↔ x ∈ δ ∧ x ∉ B) ∨
+    ((¬ ∃ B ∈ A, Formula.satisfies_orderedPairMem_iff(B,t,i)) ∧ D = δ)⟫ using J
+  case value =>
+    intro t tt
+    by_cases yes : ∃ B, M.mem B A ∧ M.PairMember J B t i
+    · obtain ⟨B,ba,bt⟩ := yes
+      obtainₛ D,dr := ⟪x ∈ δ | x ∉ B⟫
+      have du := (maximal_decides_d (ZF.modelsKP z) pow ultra (sub B ba) dr).elim
+        (fun bU => (none ⟨B,ba,bU⟩).elim) id
+      refine ⟨D,du,.inl ⟨B,ba,bt,dr⟩,?_⟩
+      intro E e
+      rcases e with ⟨T,ta,ti,tr⟩ | ⟨no,_⟩
+      · obtain rfl := ij.2 B T t bt ti
+        exact z.1.eq_of_same_members D E (fun x => (dr x).trans (tr x).symm)
+      · exact (no ⟨B,ba,bt⟩).elim
+    · exact ⟨δ,ultra.1.2.1,.inr ⟨yes,rfl⟩,fun E e => e.elim
+        (fun ⟨B,ba,bt,_⟩ => (yes ⟨B,ba,bt⟩).elim) (fun h => h.2.symm)⟩
+  obtain ⟨V,VU,vr⟩ := complete τ f small ff
+  obtain ⟨I,IU,iz,ic⟩ := ultra.1.2.2.2 Z C zs cs
+  obtain ⟨T,TU,ti,tv⟩ := ultra.1.2.2.2 I V IU VU
+  obtain ⟨x,xt⟩ := ultra.2.1 T TU
+  obtain ⟨B,ba,xb⟩ := cover x (iz x (ti x xt)) (ic x (ti x xt))
+  obtain ⟨t,tτ,bt⟩ := ij.1.2.2 B ba
+  obtain ⟨D,_,td⟩ := ff.2.2 t tτ
+  rcases ((fr t D).mp td).2 with ⟨E,ea,et,dr⟩ | ⟨no,_⟩
+  · obtain rfl := ij.2 B E t bt et
+    exact ((dr x).mp (vr t D tτ td x (tv x xt))).2 xb
+  · exact no ⟨B,ba,bt⟩
+
+/-- Consequently, beyond one rank-Berkeley bound, any proper normal
+ordinary-club ultrafilter either witnesses a weakly Mahlo carrier or is
+itself induced by one actual ordinary-club atom of a fixed cf stratum. -/
+theorem normal_measures_atomic_or_weaklyMahlo_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ U, M.IsRegularCardinal J δ → M.mem bound δ →
+      Maximal_d (ℳ := M) δ U → OrdNormal z δ U →
+      (∀ C, Oc_club_d δ C → M.mem C U) →
+      WeaklyMahlo z ω δ ∨ ∃ A θ, M.mem θ δ ∧ M.IsRegularCardinal J θ ∧ M.mem A U ∧
+        Oc_slice_d δ A U ∧ (∀ a, M.mem a A → M.IsCofinality J θ a) ∧
+        (∀ X, M.MemberSubset X δ → ¬ Oc_splits_d δ A X) := by
+  obtain ⟨bound,ob,lb,decomp⟩ := fixed_stratum_atomic_cover_of_rankBerkeley z hw rb
+  refine ⟨bound,ob,lb,fun δ U reg bd ultra normal contains => ?_⟩
+  have oδ := reg.1.1
+  have wδ := oδ.transitive bound bd ω (ob.transitive lam lb ω rb.2.1)
+  classical
+  by_cases good : WeaklyMahlo z ω δ
+  · exact .inl good
+  right
+  have bad : ∃ C, Oc_club_d δ C ∧ ∀ a, M.mem a C → ¬ M.IsRegularCardinal J a := by
+    apply Classical.byContradiction
+    intro no
+    apply good
+    refine ⟨wδ,reg,fun C c => ?_⟩
+    apply Classical.byContradiction
+    intro none
+    exact no ⟨C,c,fun a aC ra => none ⟨a,aC,ra⟩⟩
+  obtain ⟨C,c,no⟩ := bad
+  obtain ⟨θ,S,θδ,SU,_,cf⟩ := constant_cofinality_on_bad_club z hw wδ reg normal contains c no
+  obtain ⟨a,aS⟩ := ultra.2.1 S SU
+  have rθ := ((cf a aS).2).isRegularCardinal z J
+  have str : ∀ a, M.mem a S → M.mem a δ ∧ M.IsCofinality J θ a := fun a as' =>
+    ⟨ultra.1.1 S SU a as',(cf a as').2⟩
+  obtain ⟨Atoms,D,τ,τl,index,dc,cover,info,_⟩ := decomp δ reg bd θ rθ θδ S str
+  have τδ := oδ.transitive bound bd τ (ob.transitive lam lb τ τl)
+  obtain ⟨A,aa,au⟩ := ultra_selects_small_actual_cover z ultra
+    (normal_ultra_complete z reg ultra normal contains) τδ SU (contains D dc)
+    (fun A aa => (info A aa).2.1.1) index cover
+  refine ⟨A,θ,θδ,rθ,au,ordinary_club_extension_equals_atom ultra.1 ultra.2.1 contains au
+    (info A aa).2.2,fun a aA => (str a ((info A aa).1 a aA)).2,(info A aa).2.2⟩
+
+#print axioms ultra_selects_small_actual_cover
+#print axioms normal_measures_atomic_or_weaklyMahlo_of_rankBerkeley
+
 #print axioms fixed_stratum_atomic_cover_of_rankBerkeley
 
 #print axioms power_preimage_injection_of_onto

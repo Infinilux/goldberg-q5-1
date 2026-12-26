@@ -870,6 +870,127 @@ theorem stationary_atom_cover_from_small_distinguishing_pool
   obtain ⟨x,xi⟩ := (members U us).2.1 I IU
   exact disjoint B D x ba da (ib x xi) (id x xi)
 
+
+/-- Fixed-cofinality form of Goldberg's ordinary-club atom theorem.
+The proof uses a common Scott threshold to uniformly bound the separating
+powerset, without assuming any Ketonen bound or a Mahlo cardinal. -/
+theorem fixed_stratum_atomic_cover_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∀ θ, M.IsRegularCardinal J θ → M.mem θ δ →
+      ∀ Z, (∀ a, M.mem a Z → M.mem a δ ∧ M.IsCofinality J θ a) →
+        ∃ Atoms C τ, M.mem τ lam ∧ M.CardinalLessOrEqual J Atoms τ ∧
+          Oc_club_d δ C ∧
+          (∀ x, M.mem x Z → M.mem x C → ∃ A, M.mem A Atoms ∧ M.mem x A) ∧
+          (∀ A, M.mem A Atoms → M.MemberSubset A Z ∧ Oc_stationary_d δ A ∧
+            ∀ T, M.MemberSubset T δ → ¬ Oc_splits_d δ A T) ∧
+          (∀ A B x, M.mem A Atoms → M.mem B Atoms →
+            M.mem x A → M.mem x B → A = B) := by
+  let K := ZF.modelsKP z
+  obtain ⟨b,ob,lb,full⟩ := wellordered_stationary_measures_of_rankBerkeley z hw rb
+  obtain ⟨η,bη,common⟩ := common_scott_theta_unbounded z hw rb.1 rb.2.1 ob
+  have lη := common.1.transitive b bη lam lb
+  obtain ⟨Vη,rη⟩ := ZF.v_exists_l J z common.1
+  obtainₛ Pη,pη := ⟪𝒫(Vη)⟫
+  obtainₛ PPη,ppη := ⟪𝒫(Pη)⟫
+  obtain ⟨h,hh⟩ := ZF.exists_hartogsNumber z J PPη
+  obtainₛ p,hp := ⟪{h,h}⟫
+  obtain ⟨d,od,bd,upper⟩ := ordinal_member_bound z ob p
+  have hd := upper h ((hp h).mpr (.inl rfl)) hh.1
+  obtain ⟨ε,dε,oe,asc⟩ := asc_unbounded_of_ordinary z hw rb od
+  have bε := oe.transitive d dε b bd
+  have hε := oe.transitive d dε h hd
+  have lε := oe.transitive b bε lam lb
+  have wε := oe.transitive lam lε ω rb.2.1
+  refine ⟨ε,oe,lε,fun δ reg εδ θ rt θδ Z str => ?_⟩
+  have oδ := reg.1.1
+  have wδ := oδ.transitive ε εδ ω wε
+  obtain ⟨L,r,_,ν,ordL,_,_,_,members,hitL⟩ := full δ reg (oδ.transitive ε εδ b bε)
+  obtain ⟨F,fil,_,fread,complete⟩ := ordinaryClubFilter_exists_and_complete z hw oe wε asc reg
+    (oδ.transitive ε εδ)
+  obtainₛ P,pow := ⟪𝒫(δ)⟫
+  obtainₛ X,xr := ⟪a ∈ δ | Formula.satisfies_isCofinality_iff(θ,a)⟫ using J
+  obtainₛ D,dr := ⟪C ∈ P | oc_club_sat_l(δ,C)⟫
+  have clubs C : M.mem C D ↔ Oc_club_d δ C := by
+    rw [dr C,pow C]
+    exact ⟨And.right,fun h => ⟨h.1.1,h⟩⟩
+  obtainₛ S,sr := ⟪U ∈ L | X ∈ U⟫
+  have sL : M.MemberSubset S L := fun U US => ((sr U).mp US).1
+  have ultra U (US : M.mem U S) := (members U (sL U US)).1
+  have fam U (US : M.mem U S) : ExtendsStratum δ P D X U :=
+    extendsStratum_of_proper_filter pow (ultra U US).1 (ultra U US).2.1
+      (fun C CD => (members U (sL U US)).2.2.2 C ((clubs C).mp CD)) ((sr U).mp US).2
+  have no := stratum_filter_family_no_rankBerkeley_injection z hw rb wδ reg θδ rt xr pow clubs fam
+  obtainₛ rS,rr,hr := ⟪U,V ∈ S | rd_entry0_sat_l(U,V,r)⟫ using J
+  have ordS : M.IsSetCodedWellOrder J rS S := by
+    refine ⟨⟨rr.1,⟨fun U US e => ordL.irrefl (sL U US) ((hr U U).mp e).2.2,?_⟩,?_⟩,?_⟩
+    · intro A AS B BS C CS ab bc
+      exact (hr A C).mpr ⟨AS,CS,ordL.trans (sL A AS) (sL B BS) (sL C CS)
+        ((hr A B).mp ab).2.2 ((hr B C).mp bc).2.2⟩
+    · intro A AS B BS
+      rcases ordL.compare (sL A AS) (sL B BS) with eq | lt | gt
+      · exact .inl eq
+      · exact .inr (.inl ((hr A B).mpr ⟨AS,BS,lt⟩))
+      · exact .inr (.inr ((hr B A).mpr ⟨BS,AS,gt⟩))
+    · intro T tS ne
+      obtain ⟨U,UT,min⟩ := ordL.least T (fun x hx => sL x (tS x hx)) ne
+      exact ⟨U,UT,fun V VT => (min V VT).elim Or.inl
+        (fun r => .inr ((hr U V).mpr ⟨tS U UT,tS V VT,r⟩))⟩
+  obtain ⟨τ,typ,_⟩ := ZF.wellOrderType_existsUnique z J ordS
+  have oτ := typ.isOrdinal z J ordS
+  obtain ⟨t,tbij⟩ := Structure.Equinumerous.symm z J (typ.equinumerous z J ordS)
+  obtain ⟨i,ii⟩ := typ.equinumerous z J ordS
+  have τl : M.mem τ lam := by
+    rcases KP.ordinal_trichotomy_l K oτ rb.1 with e | lt | gt
+    · exact (no ⟨t,e ▸ tbij.1⟩).elim
+    · exact lt
+    · obtain ⟨k,ki⟩ := ZF.exists_inclusionInjection z J (oτ.transitive lam gt)
+      exact (no (ZF.exists_compositionInjection z J ki tbij.1)).elim
+  obtain ⟨β,V,W,g,R,bη,_,rV,fn,read,sep⟩ := small_distinguishing_image_of_common_scott z hw rb lη common τl
+    tbij.1.1 tbij.2 (fun U US => (fam U US).1)
+  obtainₛ A,ar := ⟪a ∈ V | ∃ B ∈ R, rd_entry0_sat_l(a,B,g)⟫ using J
+  obtainₛ (point) k,kf,kr := ⟪a ∈ A ↦ B ∈ R | rd_entry0_sat_l(a,B,g) ∧ B ∈ R⟫ using J
+  case total =>
+    intro a aA
+    exact ((ar a).mp aA).2.imp fun B h => ⟨h.2,h.1⟩
+  case unique =>
+    intro a aA B T h h'
+    exact (fn0_function_l K fn).1.2 a B T h.1 h'.1
+  have ontoR : M.IsSetSurjectiveOnto J k A R := by
+    intro B BR
+    obtain ⟨_,a,av,ab⟩ := (read B).mp BR
+    have aa := (ar a).mpr ⟨av,B,BR,ab⟩
+    exact ⟨a,aa,(kr a B).mpr ⟨aa,ab,BR⟩⟩
+  obtainₛ PA,pa := ⟪𝒫(A)⟫
+  obtainₛ PPA,ppa := ⟪𝒫(PA)⟫
+  obtainₛ PR,pr := ⟪𝒫(R)⟫
+  obtainₛ PPR,ppr := ⟪𝒫(PR)⟫
+  obtain ⟨j₀,j₀i⟩ := power_preimage_injection_of_onto z kf ontoR pr pa
+  obtain ⟨j₁,j₁i⟩ := ZF.power_injection_l J z ppr ppa j₀i
+  obtain ⟨j₂,j₂i⟩ := ZF.exists_inclusionInjection z J
+    (fun a aa => ZF.v_mono_l J z rV rη (common.1.transitive β bη) a ((ar a).mp aa).1)
+  obtain ⟨j₃,j₃i⟩ := ZF.power_injection_l J z pa pη j₂i
+  obtain ⟨j₄,j₄i⟩ := ZF.power_injection_l J z ppa ppη j₃i
+  have small : ¬ M.CardinalLessOrEqual J ε PPR := by
+    intro ⟨j,ji⟩
+    obtain ⟨u,ui⟩ := ZF.exists_inclusionInjection z J (oe.transitive h hε)
+    obtain ⟨v,vi⟩ := ZF.exists_compositionInjection z J ui ji
+    obtain ⟨q,qi⟩ := ZF.exists_compositionInjection z J vi j₁i
+    exact hh.not_cardinalLessOrEqual K (ZF.exists_compositionInjection z J qi j₄i)
+  have hits B (bz : M.MemberSubset B Z) (st : Oc_stationary_d δ B) :
+      ∃ U, M.mem U S ∧ M.mem B U := by
+    obtain ⟨U,UL,BU⟩ := hitL B st
+    have XU := (members U UL).1.1.2.2.1 B X BU (fun a ab => (xr a).mpr (str a (bz a ab)))
+      (fun a ax => ((xr a).mp ax).1)
+    exact ⟨U,(sr U).mpr ⟨UL,XU⟩,BU⟩
+  obtain ⟨Atoms,C,cl,coverage,info,disjoint,⟨m,mi⟩⟩ :=
+    stationary_atom_cover_from_small_distinguishing_pool z oδ oe fil complete fread pow
+      (fun a az => (str a az).1) ultra hits sep (fun B BR => ((read B).mp BR).1) pr ppr small
+  exact ⟨Atoms,C,τ,τl,ZF.exists_compositionInjection z J mi ii.1,cl,coverage,info,disjoint⟩
+
+#print axioms fixed_stratum_atomic_cover_of_rankBerkeley
+
 #print axioms power_preimage_injection_of_onto
 #print axioms stationary_atom_cover_from_small_distinguishing_pool
 

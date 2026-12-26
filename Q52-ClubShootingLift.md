@@ -1,0 +1,63 @@
+# Q5.2: direct club-shooting and the fixed-target lifting obstruction
+
+**Status:** this is a partially verified paper analysis of a different possible negative route. It is not a forcing countermodel of Q5.2. The actual ordinal-elementarity lemma supporting the obstruction is Lean-checked; the forcing argument is written here in ordinary ZF mathematics.
+
+## 1. The nonregular target is fat, in the ground ZF universe
+
+For a regular uncountable cardinal δ, put Sδ={a<δ : a is not a regular cardinal}. Let C be any ordinary club in δ and θ<δ any ordinal. There is a closed bounded subset of C∩Sδ of order type θ+1: start above θ and ω; at every nonlimit step take the next member of C of cofinality ω, canonically the supremum of a countable increasing sequence of least available larger C-points. At each nonzero limit index i≤θ take the supremum of the earlier points. Every recursive supremum is below δ by regularity; it lies in C by closure, has cofinality ≤i≤θ, and exceeds θ, so cannot be a regular cardinal. Every successor-stage point was also chosen above ω with cofinality ω. The entire recursion is on a given ordinal with unique least choices, so it needs no Choice or DC.
+
+Thus one may naturally try Pδ, whose conditions are closed bounded subsets of Sδ (including the empty condition), ordered by end-extension. The union Cδ of any Pδ-generic filter is unbounded by the dense requirement to add a larger stem point. It is closed, since any bounded initial segment of that union is captured by a condition extending beyond the bound. It avoids the ground regulars and hence also all regular cardinals of the extension. This destroys weak Mahloness at δ whether or not δ remains regular.
+
+The elementary fatness proof does not itself show that Pδ is <δ-distributive in ZF. Standard proofs of that property use choices of extensions along an arbitrary sequence of dense sets. Nor does destroying stationarity by Pδ alone establish preservation of rank Berkeley.
+
+## 2. The moved-coordinate master stem, if available in its intended model
+
+Suppose j is a ground elementary rank embedding and δ'=j(δ)>δ, both regular in the ground. Let m=sup j[δ]<δ'. The increasing set j[δ] has order type δ, so cf^V(m)=δ, and m≥δ. This is the arbitrary-cofinality computation already formalized separately in Q52ClubMaster.lean (commit [348ab97](https://github.com/Infinilux/goldberg-q5-1/commit/348ab97fed88243f8a0b17f2524b99535879c6ec)).
+
+For the actual source generic Gδ⊆Pδ consider
+
+    mstem = ⋃ { j(p) : p∈Gδ } ∪ {m}.
+
+If j maps Pδ to the target closed-stem forcing Pδ', these image stems are linearly ordered by end-extension, closed, and avoid ground regulars. Their maxima are cofinal in m. At every limit point b<m the union already extends beyond b through one of the image stems, which is closed; thus no further internal points have to be added. The only remaining terminal point is m.
+
+* If m>δ, then m is singular in the ground (its cofinality is δ<m); the terminal point is legal.
+* If m=δ, it is ground-regular and cannot be added. This is the regular closure-jump obstruction from the positive route.
+
+If considering the ordinal closure of j[Cδ] instead of the union of the actual j(p), each new internal limit point b below m has the form sup j[a] where a is an accumulation point of Cδ below δ. That a belongs to Cδ, so is ground-nonregular. The restriction j|a is a ground increasing enumeration with supremum b≥a, giving cf^V(b)=cf^V(a)<a≤b (or b=j(a), already nonregular). This again does not place the set of all such points into any chosen intermediate model.
+
+Crucially the master stem is definable from the source generic Gδ and the ground set function j. Hence it is present in an intermediate model *containing that source generic*, and not necessarily in a ground target forcing or an independent product factor. Even when it is a legal condition there, a complete compatible target generic must still be constructed; the master condition is only a necessary ingredient.
+
+## 3. A simpler impossibility at fixed coordinates for bare end-extension
+
+There is a stronger obstruction to the direct natural lift through this bare closed-stem forcing. It applies even at a fixed target δ, with no moved-cofinality issue.
+
+Assume j:V_α→V_α is a nontrivial ground elementary rank embedding, α sufficiently high to compute Pδ and regularity correctly, j(δ)=δ, δ is ground-regular uncountable, and κ=crit(j)<δ. Both the fixed ordinals below δ and the nonimage nonregular ordinals below δ are unbounded:
+
+1. Given any bound, iterate j along ω starting higher (or take successive j-images plus one). The supremum below regular δ is a fixed point, since j fixes ω and is continuous on the actual ω-sequence.
+2. Choose such a fixed point c with room below δ for c+j(κ) (infinite initial ordinals are closed under addition of smaller ordinals). The ordinal c+κ is outside j[δ]: all smaller arguments have image below c+κ, since j fixes c and ordinals <κ, whereas j(c+κ)=c+j(κ)>c+κ. Its successor is also outside j[δ]; if the successor were in the image, its predecessor would be in the image by elementarity. This successor is not a regular cardinal. Thus Sδ\j[δ] is unbounded.
+
+Define the following **actual ground** set of conditions using the ground function j:
+
+    D_j={p∈Pδ : ∃ a<δ fixed by j,
+                    min(p\(a+1)) exists and is not in j[δ]}.
+
+D_j is dense: after any stem, choose a fixed a above its maximum and then an ordinal b>a in Sδ\j[δ], and append b as a new last point. The extended closed bounded stem has exactly this first point above a. It is open because end-extension preserves that first point.
+
+But **no image condition j(p) belongs to D_j**. If a is fixed and j(p) has a point above a, the least such point is precisely j(min(p\(a+1))), by rank elementarity and uniqueness. The internal statement of this argument is Lean-checked as least_above_fixed_marker_in_image in [Q52RegularStructure.lean](Goldberg/Q52RegularStructure.lean), commit [2f74243](https://github.com/Infinilux/goldberg-q5-1/commit/2f74243db5a6cff5ee6e1086f826ca586a51edda). It uses an actual elementary rank-map graph and only the three standard kernel axioms.
+
+Suppose a target ground-generic H⊆Pδ contained j″Gδ. The maxima of the conditions j(p), p∈Gδ, are unbounded in δ because jδ=δ and j[δ] is cofinal there. Since compatible closed stems are comparable by end-extension, every condition in H is end-extended by some j(p) in that family. If H contained an element of the dense open D_j, this larger image condition would also lie in D_j, contradiction.
+
+Therefore **there is no ground-generic H with j″Gδ⊆H** in this situation. In particular the ordinary set-forcing lifting criterion cannot yield a rank-Berkeley witness from this ground j through the bare fixed-target end-extension forcing, even allowing H different from Gδ or allowing a later model in which δ was singularized. This obstruction is stronger than the earlier cofinality calculation for the given poset. Every large set of intended lifts can be chosen to fix one target ordinal as an ordinal parameter, so this fixed-coordinate obstruction matters for any attempt that claims all such lifts exist.
+
+This does not rule out new embeddings in the extension that are not obtained by lifting a ground j, nor other forcing posets or iterations where a target is evaluated over a different intermediate model.
+
+## 4. Why the earlier successful short-stem forcing is not contradicted
+
+The box-filter tree forcing of [Q52-PrikryPreservation.md](Q52-PrikryPreservation.md) and the single-target cofinality forcing in Bagaria–Koellner–Woodin, [*Large cardinals beyond choice*, §6](https://www.researchgate.net/publication/335275399_LARGE_CARDINALS_BEYOND_CHOICE), allow an additional ω-club or filter-large tail restriction. In those forcings nonimage points can be prohibited on all later isolated steps by shrinking the tail to an appropriate ω-club. Therefore the set D_j above is not dense in those posets. Their short stems and fixed coordinate system were essential to the successful lift.
+
+One could attempt to add a tail filter to the new club-shooting poset, restricting only newly added isolated points to a given ω-club and allowing other nonregular limit points. That removes the immediate dense-set argument when the allowed tail is j[δ]:
+* the first point above a marker is isolated in the stem, so it cannot be required to fall outside this tail;
+* however long closed stems can acquire additional isolated points under j at moved order-type limit indices, not necessarily in j[δ]. The mere fact that old isolated points lie in a given ω-club does not show the same full stem is admissible in a target generic;
+* unlike the countable or short-stem case, a closed tail of fixed points cannot cover arbitrary lengths below δ when critical points are moved (at a moved regular index of the stem, a limit point has moved cofinality and cannot itself be fixed in the ground).
+
+No replacement forcing with a complete simultaneous rank-Berkeley lifting proof has been obtained. In particular it would be incorrect to infer a countermodel merely from fatness, the moved-coordinate master endpoint, or the existence of the verified image-membership lemma.

@@ -1038,6 +1038,206 @@ theorem rp_ordinal_reduced_power_bound {ω lam δ γ : M.Domain}
     space prod hf onto v vη
   exact ⟨S,R,r,η,F,H,ch,space,Hf,Hon⟩
 
+section CountLanguage
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate RpCountSection / rpCountSection_m (h x ν C) in M :=
+  ⟪∀ i, i ∈ C ↔ i ∈ ν ∧ ∃ A, rd_entry0_sat_l(i,A,h) ∧ x ∈ A⟫
+set_predicate RpCountValue / rpCountValue_m[𝒞] (h x ν a) in M using I :=
+  ⟪∃ C r, RpCountSection(h,x,ν,C) ∧ Or_subset_rank_d(C,a,r)⟫
+set_predicate RpCountFunction / rpCountFunction_m[𝒞] (h δ κ ν f) in M using I :=
+  ⟪fn0_sat_l(δ,κ,f) ∧ ∀ x ∈ δ, ∀ a, rd_entry0_sat_l(x,a,f) → RpCountValue(h,x,ν,a)⟫
+set_predicate RpCountRank / rpCountRank_m[𝒞] (h δ κ r ν a) in M using I :=
+  ⟪∃ f, RpCountFunction(h,δ,κ,ν,f) ∧ rd_entry0_sat_l(f,a,r)⟫
+end CountLanguage
+
+theorem rp_count_value_exists {h x ν : M.Domain} (oν : M.IsOrdinal ν) :
+    ∃ a, RpCountValue J h x ν a := by
+  obtainₛ C,hC := ⟪i ∈ ν | ∃ A, rd_entry0_sat_l(i,A,h) ∧ x ∈ A⟫
+  obtain ⟨τ,r,rank⟩ := or_subset_rank_l J z oν (fun i iC => ((hC i).mp iC).1)
+  exact ⟨τ,C,r,hC,rank⟩
+
+theorem rp_count_value_unique {h x ν a b : M.Domain}
+    (oν : M.IsOrdinal ν) (ca : RpCountValue J h x ν a) (cb : RpCountValue J h x ν b) :
+    a = b := by
+  obtain ⟨C,r,hC,ra⟩ := ca
+  obtain ⟨D,s,hD,rb⟩ := cb
+  have cut : ∀ i, M.mem i D ↔ M.mem i C ∧ M.mem i ν := by
+    intro i
+    exact (hD i).trans ⟨fun h => ⟨(hC i).mpr h,h.1⟩,fun h => (hC i).mp h.1⟩
+  apply z.1.eq_of_same_members
+  intro i
+  constructor
+  · intro ia
+    obtain ⟨v,vC,vi⟩ := ra.2.1.2 i ia
+    obtain ⟨j,jb,vj⟩ := rb.2.1.1.1.2.2 v ((cut v).mpr ⟨vC,((hC v).mp vC).1⟩)
+    exact (or_subset_rank_restrict_l J z oν cut ra rb vi vj).symm ▸ jb
+  · intro ib
+    obtain ⟨v,vD,vi⟩ := rb.2.1.2 i ib
+    obtain ⟨j,ja,vj⟩ := ra.2.1.1.1.2.2 v ((cut v).mp vD).1
+    exact or_subset_rank_restrict_l J z oν cut ra rb vj vi ▸ ja
+
+theorem rp_count_value_lt {h x ν μ a b A : M.Domain}
+    (oμ : M.IsOrdinal μ) (νμ : M.mem ν μ)
+    (νA : M.PairMember J ν A h) (xA : M.mem x A)
+    (ca : RpCountValue J h x ν a) (cb : RpCountValue J h x μ b) :
+    M.mem a b := by
+  obtain ⟨C,r,hC,ra⟩ := ca
+  obtain ⟨D,s,hD,rb⟩ := cb
+  have cut : ∀ i, M.mem i C ↔ M.mem i D ∧ M.mem i ν := by
+    intro i
+    exact (hC i).trans ⟨fun h => ⟨(hD i).mpr ⟨oμ.transitive ν νμ i h.1,h.2⟩,h.1⟩,
+      fun h => ⟨h.2,((hD i).mp h.1).2⟩⟩
+  have νD := (hD ν).mpr ⟨νμ,A,νA,xA⟩
+  obtain ⟨c,cb',νc⟩ := rb.2.1.1.1.2.2 ν νD
+  have eq : a = c := z.1.eq_of_same_members a c (fun i => ⟨fun ia => by
+    obtain ⟨v,vC,vi⟩ := ra.2.1.2 i ia
+    obtain ⟨j,_,vj⟩ := rb.2.1.1.1.2.2 v ((cut v).mp vC).1
+    have e := or_subset_rank_restrict_l J z (oμ.mem νμ) cut rb ra vj vi
+    exact (rb.2.2 ν c νc i).mpr ⟨v,((cut v).mp vC).1,((cut v).mp vC).2,e ▸ vj⟩,
+    fun ic => by
+      obtain ⟨v,vD,vν,vi⟩ := (rb.2.2 ν c νc i).mp ic
+      obtain ⟨j,ja,vj⟩ := ra.2.1.1.1.2.2 v ((cut v).mpr ⟨vD,vν⟩)
+      exact or_subset_rank_restrict_l J z (oμ.mem νμ) cut rb ra vi vj ▸ ja⟩)
+  exact eq.symm ▸ cb'
+
+/-- Actual local κ-sparsity suffices to rank each principal initial row
+below κ. This is the content of the regular-family condition, not a
+consequence of merely knowing a homogeneous cofinality. -/
+theorem rp_sparse_count_bound {δ κ ρ W h x ν a : M.Domain}
+    (oκ : M.IsOrdinal κ) (oρ : M.IsOrdinal ρ) (νρ : M.mem ν ρ)
+    (xδ : M.mem x δ)
+    (sparse : ∀ x B, M.mem x δ → M.MemberSubset B ρ →
+      (∀ i, M.mem i B → ∃ A, M.mem A W ∧ M.PairMember J i A h ∧ M.mem x A) →
+      ¬ M.CardinalLessOrEqual J κ B)
+    (hf : M.IsSetFunctionFromTo J h ρ W) (cv : RpCountValue J h x ν a) :
+    M.mem a κ := by
+  obtain ⟨C,r,hC,rank⟩ := cv
+  have Cρ : M.MemberSubset C ρ := fun i iC => oρ.transitive ν νρ i ((hC i).mp iC).1
+  have no := sparse x C xδ Cρ (fun i iC => by
+    obtain ⟨_,A,iA,xA⟩ := (hC i).mp iC
+    exact ⟨A,hf.output_mem_of_pairMember iA,iA,xA⟩)
+  obtain ⟨j,jb,read⟩ := ZF.exists_inverseBijectionWithPairs z J rank.2.1
+  rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) rank.1 oκ with eq | lt | gt
+  · exact (no ⟨j,eq ▸ jb.1⟩).elim
+  · exact lt
+  · obtain ⟨k,ki⟩ := ZF.exists_inclusionInjection z J (rank.1.transitive κ gt)
+    exact (no (ZF.exists_compositionInjection z J ki jb.1)).elim
+
+/-- Adkisson--Ben Neria's regular-family construction gives an actual
+ordinal injection ρ→otp(κ^δ/U). Each row is produced by Replacement
+from its uniquely determined initial-segment order type. -/
+theorem rp_sparse_family_long_sequence {δ κ ρ W h S R r η : M.Domain}
+    (oκ : M.IsOrdinal κ) (oρ : M.IsOrdinal ρ)
+    (ult : Maximal_d (ℳ := M) δ W)
+    (hf : M.IsSetFunctionFromTo J h ρ W)
+    (ch : RpReducedChart J δ κ W S R r η)
+    (sparse : ∀ x B, M.mem x δ → M.MemberSubset B ρ →
+      (∀ i, M.mem i B → ∃ A, M.mem A W ∧ M.PairMember J i A h ∧ M.mem x A) →
+      ¬ M.CardinalLessOrEqual J κ B) :
+    ∃ F, M.IsSetInjectionFromTo J F ρ η ∧
+      ∀ ν μ a b, M.PairMember J ν a F → M.PairMember J μ b F → M.mem ν μ → M.mem a b := by
+  let kp := ZF.modelsKP z
+  have fr := fn0_function_l kp ch.2.2.2.1
+  have count (ν : M.Domain) (νρ : M.mem ν ρ) : ∃ f, RpCountFunction J h δ κ ν f := by
+    obtainₛ f,ff,read := ⟪x ∈ δ ↦ a ∈ κ | RpCountValue(h,x,ν,a)⟫ using J
+    case total => intro x _; exact rp_count_value_exists z (oρ.mem νρ)
+    case unique => intro x _ a b ha hb; exact rp_count_value_unique z (oρ.mem νρ) ha hb
+    case bound => intro x a xd ha; exact rp_sparse_count_bound z oκ oρ νρ xd sparse hf ha
+    exact ⟨f,fn0_of_function_l kp ff,fun x _ a xa => ((read x a).mp xa).2⟩
+  have uniq (ν f g : M.Domain) (νρ : M.mem ν ρ)
+      (ff : RpCountFunction J h δ κ ν f) (gf : RpCountFunction J h δ κ ν g) : f = g := by
+    have ffun := fn0_function_l kp ff.1
+    have gfun := fn0_function_l kp gf.1
+    apply ffun.1.1.eq_of_pairMember_iff z.1 gfun.1.1
+    intro x a
+    constructor
+    · intro xa
+      have xd := ffun.input_mem_of_pairMember xa
+      obtain ⟨b,_,xb⟩ := gfun.2.2 x xd
+      exact (rp_count_value_unique z (oρ.mem νρ) (ff.2 x xd a xa) (gf.2 x xd b xb)).symm ▸ xb
+    · intro xa
+      have xd := gfun.input_mem_of_pairMember xa
+      obtain ⟨b,_,xb⟩ := ffun.2.2 x xd
+      exact rp_count_value_unique z (oρ.mem νρ) (ff.2 x xd b xb) (gf.2 x xd a xa) ▸ xb
+  obtainₛ F,Ff,read := ⟪ν ∈ ρ ↦ a ∈ η | RpCountRank(h,δ,κ,r,ν,a)⟫ using J
+  case total =>
+    intro ν νρ
+    obtain ⟨f,ff⟩ := count ν νρ
+    obtain ⟨a,_,fa⟩ := fr.2.2 f ((ch.1 f).mpr ff.1)
+    exact ⟨a,f,ff,fa⟩
+  case unique =>
+    intro ν νρ a b ha hb
+    obtain ⟨f,ff,fa⟩ := ha
+    obtain ⟨g,gf,gb⟩ := hb
+    obtain rfl := uniq ν f g νρ ff gf
+    exact fr.1.2 f a b fa gb
+  case bound =>
+    intro ν a _ ha
+    exact ha.choose_spec.2 |> fr.output_mem_of_pairMember
+  have increasing (ν μ a b : M.Domain) (na : M.PairMember J ν a F) (mb : M.PairMember J μ b F)
+      (nm : M.mem ν μ) : M.mem a b := by
+    obtain ⟨νρ,f,ff,fa⟩ := (read ν a).mp na
+    obtain ⟨μρ,g,gf,gb⟩ := (read μ b).mp mb
+    obtain ⟨A,AW,νA⟩ := hf.2.2 ν νρ
+    have lt : BelowMod (M := M) W f g := by
+      refine ⟨A,AW,fun x xA => ?_⟩
+      have xd := ult.1.1 A AW x xA
+      obtain ⟨u,_,xu⟩ := (fn0_function_l kp ff.1).2.2 x xd
+      obtain ⟨v,_,xv⟩ := (fn0_function_l kp gf.1).2.2 x xd
+      exact ⟨u,v,xu,xv,rp_count_value_lt z (oρ.mem μρ) nm νA xA (ff.2 x xd u xu) (gf.2 x xd v xv)⟩
+    exact rp_chart_rank_below z ch fa gb lt
+  refine ⟨F,⟨Ff,fun ν μ a na ma => ?_⟩,increasing⟩
+  rcases oρ.compare_eq_l z.1 (Ff.input_mem_of_pairMember na) (Ff.input_mem_of_pairMember ma) with eq | nm | mn
+  · exact eq
+  · exact (KP.mem_irrefl_d kp a (increasing ν μ a a na ma nm)).elim
+  · exact (KP.mem_irrefl_d kp a (increasing μ ν a a ma na mn)).elim
+
+/-- Actual long κ-regular families cannot occur above the ordinal
+reduced-power bound. We require the pointwise sparsity in its literal
+set-injection form; no assertion about cofinality supplies it. -/
+theorem rp_no_long_sparse_family_of_rankBerkeley {ω lam δ κ ρ W h : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (od : M.IsOrdinal δ) (ik : M.IsInfiniteCardinal J ω κ) (lk : M.mem lam κ)
+    (oρ : M.IsOrdinal ρ) (kρ : M.mem κ ρ)
+    (ult : Maximal_d (ℳ := M) δ W)
+    (wf : ∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z δ ξ W)
+    (hf : M.IsSetFunctionFromTo J h ρ W)
+    (sparse : ∀ x B, M.mem x δ → M.MemberSubset B ρ →
+      (∀ i, M.mem i B → ∃ A, M.mem A W ∧ M.PairMember J i A h ∧ M.mem x A) →
+      ¬ M.CardinalLessOrEqual J κ B) :
+    ∃ F g, M.IsFunctionSpace J F κ κ ∧ M.IsSetFunctionFromTo J g F ρ ∧
+      M.IsSetSurjectiveOnto J g F ρ := by
+  obtain ⟨S,R,r,η,F,g,ch,space,gf,onto⟩ := rp_ordinal_reduced_power_bound z hw rb od ik lk ult wf
+  obtain ⟨G,Gi,_⟩ := rp_sparse_family_long_sequence z ik.1.1 oρ ult hf ch sparse
+  obtainₛ H,Hf,Hread := ⟪a ∈ η ↦ i ∈ ρ |
+    rd_entry0_sat_l(i,a,G) ∨ (i = κ ∧ ∀ j, ¬ rd_entry0_sat_l(j,a,G))⟫ using J
+  case total =>
+    intro a aη
+    by_cases h : ∃ i, Rd_entry_d i a G
+    · obtain ⟨i,ia⟩ := h; exact ⟨i,.inl ia⟩
+    · exact ⟨κ,.inr ⟨rfl,fun i ia => h ⟨i,ia⟩⟩⟩
+  case unique =>
+    intro a _ i j hi hj
+    rcases hi with hi | ⟨rfl,no⟩
+    · rcases hj with hj | ⟨rfl,no⟩
+      · exact Gi.2 i j a hi hj
+      · exact (no i hi).elim
+    · rcases hj with hj | ⟨rfl,_⟩
+      · exact (no j hj).elim
+      · rfl
+  case bound =>
+    intro a i _ hi
+    exact hi.elim Gi.1.input_mem_of_pairMember (fun h => h.1.symm ▸ kρ)
+  have Honto : M.IsSetSurjectiveOnto J H η ρ := by
+    intro i iρ
+    obtain ⟨a,aη,ia⟩ := Gi.1.2.2 i iρ
+    exact ⟨a,aη,(Hread a i).mpr ⟨aη,.inl ia⟩⟩
+  obtain ⟨k,kf,read⟩ := ZF.exists_compositionFunction z J gf Hf
+  exact ⟨F,k,space,kf,fun i iρ => by
+    obtain ⟨a,aη,ai⟩ := Honto i iρ
+    obtain ⟨x,xF,xa⟩ := onto a aη
+    exact ⟨x,xF,(read x i).mpr ⟨xF,a,xa,ai⟩⟩⟩
+
 #print axioms rp_reduced_chart_exists
 #print axioms rp_reduced_chart_unique
 #print axioms rp_chart_rank_eq_iff
@@ -1053,4 +1253,8 @@ theorem rp_ordinal_reduced_power_bound {ω lam δ γ : M.Domain}
 #print axioms rp_weak_class_bound_of_rankBerkeley
 #print axioms rp_absorb_weak_index
 #print axioms rp_ordinal_reduced_power_bound
+#print axioms rp_count_value_lt
+#print axioms rp_sparse_count_bound
+#print axioms rp_sparse_family_long_sequence
+#print axioms rp_no_long_sparse_family_of_rankBerkeley
 end Goldberg.Internal

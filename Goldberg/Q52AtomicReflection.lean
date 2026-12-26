@@ -1,5 +1,6 @@
 import Goldberg.MahloReduction
 import YesMetaZFC.SetTheory.Ideal.ClubNormal
+import YesMetaZFC.SetTheory.Ideal.StationaryFilter
 
 /-! Ordinary stationary reflection under ZF.  All clubs, maps, and cofinal
 sequences here are sets of the given model.  These lemmas concern the ordinary
@@ -125,6 +126,119 @@ theorem weaklyMahlo_iff_regular_reflection {ω α : M.Domain}
   · obtain ⟨C,hC,no⟩ := singular_club_avoids_regulars z cf lt
     obtain ⟨y,yc,yr⟩ := hit C hC
     exact (no y yc yr).elim
+
+
+/-- Fixed-index closure of the *generated* ordinary club filter; the index
+set need not be an ordinal. Goldberg 3.3 supplies such closure at the
+appropriate large cofinalities for small ordinal index sets. -/
+def AtomicIndexedClubMeet (α I : M.Domain) : Prop :=
+  ∀ F g, Oc_club_filter_d α F → M.IsSetFunctionFromTo J g I F →
+    ∃ C, Oc_club_d α C ∧ ∀ i B, M.PairMember J i B g → M.MemberSubset C B
+
+section TraceLanguage
+variable {𝒞 : OrderedPairConvention} (K : 𝒞.Interpretation M)
+set_predicate AtomicRow / atomicRow_m[𝒞] (P i x) in M using K :=
+  ⟪∃ A, Formula.satisfies_orderedPairMem_iff(i,A,P) ∧ x ∈ A⟫
+set_predicate AtomicRowTrace / atomicRowTrace_m[𝒞] (P i α) in M using K :=
+  ⟪∀ C, Oc_club_d(α,C) → ∃ y ∈ C, AtomicRow(P,i,y)⟫
+end TraceLanguage
+
+/-- If an internally indexed union meets every club and the generated club
+filter admits intersections indexed by I, a SINGLE row meets every club.
+We form the unique sequence of complements by Separation; we never choose
+one avoiding club for each i. -/
+theorem stationary_row_of_cover {α I P : M.Domain}
+    (complete : AtomicIndexedClubMeet z α I)
+    (hits : ∀ C, Oc_club_d α C → ∃ y, M.mem y C ∧
+      ∃ i, M.mem i I ∧ AtomicRow J P i y) :
+    ∃ i, M.mem i I ∧ AtomicRowTrace J P i α := by
+  classical
+  apply Classical.byContradiction
+  intro none
+  obtain ⟨F,fil⟩ := oc_club_filter_exists_l z α
+  obtainₛ (point) g,fn,graph := ⟪i ∈ I ↦ B ∈ F |
+    ∀ y, y ∈ B ↔ y ∈ α ∧ ¬ AtomicRow(P,i,y)⟫ using J
+  case value =>
+    intro i hi
+    obtainₛ B,read := ⟪y ∈ α | ¬ AtomicRow(P,i,y)⟫ using J
+    have ex : ∃ C, Oc_club_d α C ∧ ∀ y, M.mem y C → ¬ AtomicRow J P i y := by
+      apply Classical.byContradiction
+      intro hn
+      apply none
+      refine ⟨i,hi,fun C hc => ?_⟩
+      apply Classical.byContradiction
+      intro hs
+      exact hn ⟨C,hc,fun y hy h => hs ⟨y,hy,h⟩⟩
+    obtain ⟨C,hc,no⟩ := ex
+    exact ⟨B,(fil B).mpr ⟨fun y hy => ((read y).mp hy).1,C,hc,
+      fun y hy => (read y).mpr ⟨hc.1.1 y hy,no y hy⟩⟩,read,
+      fun B' hr => z.1.eq_of_same_members B B' (fun y => (read y).trans (hr y).symm)⟩
+  obtain ⟨C,hc,sub⟩ := complete F g fil fn
+  obtain ⟨y,yc,i,hi,riy⟩ := hits C hc
+  obtain ⟨B,_,ib⟩ := fn.2.2 i hi
+  exact ((((graph i B).mp ib).2 y).mp (sub i B ib y yc)).2 riy
+
+/-- Cross-level atomic linkage. Let rows of P cover the θ-cofinality stratum
+at δ (in particular they may be its ≤ λ atoms from Goldberg 4.11). Let T be
+a single club-atom of cofinality τ>θ. Whenever the ordinary club filters
+at δ and below its members have the requisite I-index closure, one *fixed*
+lower row reflects fully in T. Disjointness or atomicity of the lower rows
+is not needed. The conclusion is uniform on a club at δ, not just a
+separately chosen predecessor at each member of T.
+
+This uses the indicated completeness as an explicit input; it does not
+postulate a global well-ordering or reflection-incomparability of the atoms.
+It says nothing about the existence of a weakly Mahlo above rank Berkeley. -/
+theorem lower_row_reflects_fully_in_atom {δ θ τ I P T : M.Domain}
+    (rt : M.IsRegularCardinal J θ) (θτ : M.mem θ τ)
+    (dOrd : M.IsOrdinal δ)
+    (cover : ∀ y, M.mem y δ → M.IsCofinality J θ y →
+      ∃ i, M.mem i I ∧ AtomicRow J P i y)
+    (stat : Oc_stationary_d δ T)
+    (atm : ∀ A, M.MemberSubset A δ → ¬ Oc_splits_d δ T A)
+    (upper : ∀ α, M.mem α T → M.IsCofinality J τ α)
+    (cδ : AtomicIndexedClubMeet z δ I)
+    (ca : ∀ α, M.mem α T → AtomicIndexedClubMeet z α I) :
+    ∃ i, M.mem i I ∧ ∃ C, Oc_club_d δ C ∧
+      ∀ α, M.mem α T → M.mem α C → AtomicRowTrace J P i α := by
+  classical
+  obtainₛ pow,hp := ⟪𝒫(δ)⟫
+  obtainₛ (point) Q,qf,qr := ⟪i ∈ I ↦ A ∈ pow |
+    ∀ α, α ∈ A ↔ α ∈ T ∧ AtomicRowTrace(P,i,α)⟫ using J
+  case value =>
+    intro i _
+    obtainₛ A,read := ⟪α ∈ T | AtomicRowTrace(P,i,α)⟫ using J
+    exact ⟨A,(hp A).mpr (fun α h => stat.1 α ((read α).mp h).1),read,
+      fun B hb => z.1.eq_of_same_members A B (fun α => (read α).trans (hb α).symm)⟩
+  have fields {i α} (h : AtomicRow J Q i α) : M.mem α T ∧ AtomicRowTrace J P i α := by
+    obtain ⟨A,iA,hiA⟩ := h
+    exact ((((qr i A).mp iA).2 α).mp hiA)
+  obtain ⟨i,iI,lift⟩ := stationary_row_of_cover z cδ (P := Q) (by
+    intro D d
+    obtain ⟨α,hα,hD⟩ := stat.2 D d
+    obtain ⟨i,iI,ri⟩ := stationary_row_of_cover z (ca α hα) (P := P) (by
+      intro C c
+      obtain ⟨y,yC,cy⟩ := club_hits_smaller_cofinality z rt (upper α hα) θτ c
+      exact ⟨y,yC,cover y (dOrd.transitive α (stat.1 α hα) y (c.1.1 y yC)) cy⟩)
+    obtain ⟨A,_,iA⟩ := qf.2.2 i iI
+    exact ⟨α,hD,i,iI,A,iA,(((qr i A).mp iA).2 α).mpr ⟨hα,ri⟩⟩)
+  refine ⟨i,iI,?_⟩
+  obtain ⟨A,hA,iA⟩ := qf.2.2 i iI
+  have edge := ((qr i A).mp iA).2
+  apply Classical.byContradiction
+  intro none
+  apply atm A ((hp A).mp hA)
+  refine ⟨(hp A).mp hA,fun D d => ⟨?_,?_⟩⟩
+  · obtain ⟨α,hd,hrow⟩ := lift D d
+    exact ⟨α,(fields hrow).1,hd,(edge α).mpr (fields hrow)⟩
+  · apply Classical.byContradiction
+    intro nh
+    apply none
+    exact ⟨D,d,fun α ht hd => (edge α).mp (Classical.byContradiction
+      (fun h => nh ⟨α,ht,hd,h⟩)) |>.2⟩
+
+#print axioms stationary_row_of_cover
+#print axioms lower_row_reflects_fully_in_atom
 
 #print axioms cf_of_regular_increasing_sequence
 #print axioms club_hits_smaller_cofinality

@@ -137,4 +137,68 @@ theorem orbit_seed_selects_stratum_atom_of_homogeneous_color
 
 #print axioms orbit_seed_selects_stratum_atom_of_homogeneous_color
 
+section SparseCutSyntax
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate StratumSparseRegular / stratumSparseRegular_m[𝒞] (ω μ) in M using I :=
+  ⟪Formula.satisfies_isRegularCardinal_iff(μ) ∧ ∃ η, Formula.satisfies_isOrdinal_iff(η) ∧
+    ω ∈ η ∧ η ⊆ μ ∧ AscLimit(ω,η) ∧
+    ∀ r ∈ μ, Formula.satisfies_isRegularCardinal_iff(r) → ¬ η ⊆ r⟫
+end SparseCutSyntax
+
+/-- No global choice of separating almost-supercompact markers. Use the
+class of first true regulars at or above an ASC marker. Above every ordinal
+there is such a regular; distinct members have a strict ASC gap on the left. -/
+theorem sparse_stratum_regular_unbounded {ω lam : M.Domain} (hw : M.IsOmega ω)
+    (rb : OrdinaryRankBerkeley J ω lam) (b : M.Domain) (ob : M.IsOrdinal b) :
+    ∃ μ, M.mem b μ ∧ StratumSparseRegular J ω μ := by
+  obtainₛ B,br := ⟪{ω,ω}⟫
+  obtain ⟨p,op,bp,up⟩ := ordinal_member_bound z ob B
+  have wp := up ω ((br ω).mpr (.inl rfl)) (hw.isOrdinal (ZF.modelsKP z))
+  obtain ⟨η,pe,oe,asc⟩ := asc_unbounded_of_ordinary z hw rb op
+  obtain ⟨q,eq',rq⟩ := unbounded_regulars_of_rankBerkeley z hw rb η oe
+  obtainₛ Q,sq := ⟪succₛ(q)⟫
+  have oq := KP.successor_isOrdinal (ZF.modelsKP z) rq.1.1 sq
+  obtainₛ A,ar := ⟪r ∈ Q | Formula.satisfies_isRegularCardinal_iff(r) ∧ η ⊆ r⟫ using J
+  obtain ⟨μ,ma,min⟩ := oq.least_eq_l z.1 (fun x hx => ((ar x).mp hx).1)
+    ⟨q,(ar q).mpr ⟨sq.predecessor_mem,rq,rq.1.1.transitive η eq'⟩⟩
+  obtain ⟨mq,rm,em⟩ := (ar μ).mp ma
+  refine ⟨μ,em b (oe.transitive p pe b bp),rm,η,oe,oe.transitive p pe ω wp,em,
+    (fun i ih α V A he hV lim aV => asc i α V A ih he hV lim aV),?_⟩
+  intro r rμ rr er
+  rcases min r ((ar r).mpr ⟨oq.transitive μ mq r rμ,rr,er⟩) with e | mr
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) μ (e.symm ▸ rμ)
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) μ (rm.1.1.transitive r rμ μ mr)
+
+theorem sparse_regular_club_gap {ω γ μ : M.Domain} (hw : M.IsOmega ω)
+    (sp : StratumSparseRegular J ω μ) (rγ : M.IsRegularCardinal J γ) (gm : M.mem γ μ) :
+    ∃ η F, M.mem γ η ∧ IsFilter_d (ℳ := M) μ F ∧ OrdComplete z η F ∧
+      ∀ A, M.mem A F ↔ M.MemberSubset A μ ∧ ∃ C, Oc_club_d μ C ∧ M.MemberSubset C A := by
+  obtain ⟨rm,η,oe,we,em,asc,least⟩ := sp
+  have ge : M.mem γ η := by
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) rγ.1.1 oe with eq | lt | gt
+    · exact (least γ gm rγ (eq ▸ fun _ x => x)).elim
+    · exact lt
+    · exact (least γ gm rγ (rγ.1.1.transitive η gt)).elim
+  obtain ⟨F,fil,_,read,comp⟩ := ordinaryClubFilter_exists_and_complete z hw oe we
+    (fun i α V A ih he hV lim aV => asc i ih α V A he hV lim aV) rm em
+  exact ⟨η,F,ge,fil,comp,read⟩
+
+theorem sparse_atomic_seed_complete_past_its_cofinality
+    {ω γ μ X U : M.Domain} (hw : M.IsOmega ω)
+    (sp : StratumSparseRegular J ω μ) (rγ : M.IsRegularCardinal J γ) (gm : M.mem γ μ)
+    (sl : Oc_slice_d μ X U) :
+    ∃ η, M.mem γ η ∧ OrdComplete z η U := by
+  obtain ⟨η,F,ge,fil,comp,read⟩ := sparse_regular_club_gap z hw sp rγ gm
+  refine ⟨η,ge,atom_extension_complete z (B := X) fil comp fun A => (sl A).trans ?_⟩
+  constructor
+  · rintro ⟨aμ,C,cc,into⟩
+    exact ⟨aμ,C,(read C).mpr ⟨cc.1.1,C,cc,fun _ h => h⟩,fun x xc xx => into x xx xc⟩
+  · rintro ⟨aμ,D,DF,into⟩
+    obtain ⟨_,C,cc,cd⟩ := (read D).mp DF
+    exact ⟨aμ,C,cc,fun x xx xc => into x (cd x xc) xx⟩
+
+#print axioms sparse_stratum_regular_unbounded
+#print axioms sparse_regular_club_gap
+#print axioms sparse_atomic_seed_complete_past_its_cofinality
+
 end Goldberg.Internal

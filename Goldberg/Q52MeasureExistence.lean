@@ -649,33 +649,36 @@ Fix an almost-supercompact threshold θ. If δ does not inject into
 P(Vθ), a small source embedding with δ in the range yields a fine
 ultrafilter on P(P(δ)), concentrating on sets with powerset Hartogs
 bound at most δ. The same exact ultrafilter has internally well-founded
-ordinal reduced product for functions valued in δ. The proof uses
+ordinal reduced product for functions valued in any one prescribed ξ. The proof uses
 bounded-rank absoluteness instead of the unrestricted assertion of 3.7. -/
-theorem fine_wellfounded_source_of_almostSupercompact
-    {ω θ Z PZ δ : M.Domain} (hw : M.IsOmega ω) (wθ : M.mem ω θ)
+theorem fine_wellfounded_source_of_almostSupercompact_at
+    {ω θ Z PZ δ ξ : M.Domain} (hw : M.IsOmega ω) (wθ : M.mem ω θ)
     (asc : AlmostSupercompactLimit z ω θ) (rankZ : V_d J θ Z)
     (pZ : M.IsPowerSetOf PZ Z) (no : ¬ M.CardinalLessOrEqual J δ PZ)
-    (od : M.IsOrdinal δ) :
+    (oξ : M.IsOrdinal ξ) :
     ∃ Y Space W C, M.IsPowerSetOf Y δ ∧ M.IsPowerSetOf Space Y ∧
-      Maximal_d (ℳ := M) Space W ∧ ReducedWellFoundedOn z Space δ W ∧
+      Maximal_d (ℳ := M) Space W ∧ ReducedWellFoundedOn z Space ξ W ∧
       M.mem C W ∧ (∀ σ, M.mem σ C →
         ∃ P, M.IsPowerSetOf P σ ∧ ¬ M.CardinalLessOrEqual J δ P) ∧
       (∀ B, M.mem B Y → ∃ D, M.mem D W ∧ ∀ σ, M.mem σ D → M.mem B σ) := by
   let K := ZF.modelsKP z
-  obtain ⟨β,V',rv',lv',δV',θV',_,_⟩ := limit_rank_for_parameters z
-    (A := δ) (ρ := θ) (lam := θ) (ζ := θ)
+  obtain ⟨p,hp⟩ := (kp_pair_l K).total δ ξ
+  obtain ⟨β,V',rv',lv',pV',θV',_,_⟩ := limit_rank_for_parameters z
+    (A := p) (ρ := θ) (lam := θ) (ζ := θ)
   have θβ := ZF.v_ordinal_height_l z rv' (v_ordinal_l J rankZ) θV'
-  obtain ⟨α,V,c,d,R,T,j,e,αθ,rv,lv,src,dst,map,_,de⟩ :=
-    asc ω β V' δ wθ θβ rv' lv' δV'
+  obtain ⟨α,V,c,d,R,T,j,q,αθ,rv,lv,src,dst,map,_,qe⟩ :=
+    asc ω β V' p wθ θβ rv' lv' pV'
   have tv := v_transitive_l J rv
   have tw := v_transitive_l J rv'
+  obtain ⟨e,ξ₀,_,_,_,de,ξe⟩ := map.kpair_preimage_l z hw tv tw src dst qe hp
+  have δV' := map.1.1.output_mem_of_pairMember de
   have bd : GraphDelta0 j := graphDelta0_of_smap z hw tv tw src dst map
   let ρ₁ (x : M.Domain) : Env M 1 := ⟨fun _ => x,fun _ => x⟩
-  have oe : M.IsOrdinal e := by
+  have oξ₀ : M.IsOrdinal ξ₀ := by
     have tr := bd (KP.ord0_m (.bound 0)) (KP.ord0_delta_l ..) (by decide)
-      (ρ₁ e) (ρ₁ δ) (fun _ => de)
+      (ρ₁ ξ₀) (ρ₁ ξ) (fun _ => ξe)
     rw [KP.ord0_sat_l K,KP.ord0_sat_l K] at tr
-    exact tr.mpr od
+    exact tr.mpr oξ
   have ev := map.1.1.input_mem_of_pairMember de
   obtainₛ Y₀,hY₀ := ⟪𝒫(e)⟫
   have yv := v_power_mem_l J rv lv ev hY₀
@@ -725,7 +728,7 @@ theorem fine_wellfounded_source_of_almostSupercompact
     (by decide) (ρ₂ Y₀ U) (ρ₂ Y W) (Fin.cases ye (Fin.cases ue (fun i => Fin.elim0 i)))
   rw [kFineBounded_sat,kFineBounded_sat] at ftransfer
   have wfW := derived_filter_image_reduced_wellfounded z hw rv lv rv' lv' src dst map
-    se aSpace de oe ue trace
+    se aSpace ξe oξ₀ ue trace
   have aSmall : KSmallPower (M := M) δ a := by
     obtainₛ Pa,hPa := ⟪𝒫(a)⟫
     obtainₛ f,ff,hf := ⟪y ∈ a ↦ x ∈ Z | x ∈ Y₀ ∧ rd_entry0_sat_l(x,y,j)⟫ using J
@@ -759,6 +762,53 @@ theorem fine_wellfounded_source_of_almostSupercompact
   obtain ⟨Q,hQ,nQ⟩ := (good σ σs).mp σC
   exact ⟨Q,hQ,fun ⟨g,gi⟩ => nQ ⟨g,(co_inj0_iff_l K).mpr gi⟩⟩
 
+/-- Specialize the fine-source construction to ordinal functions
+valued in the underlying ordinal δ. -/
+theorem fine_wellfounded_source_of_almostSupercompact
+    {ω θ Z PZ δ : M.Domain} (hw : M.IsOmega ω) (wθ : M.mem ω θ)
+    (asc : AlmostSupercompactLimit z ω θ) (rankZ : V_d J θ Z)
+    (pZ : M.IsPowerSetOf PZ Z) (no : ¬ M.CardinalLessOrEqual J δ PZ)
+    (od : M.IsOrdinal δ) :
+    ∃ Y Space W C, M.IsPowerSetOf Y δ ∧ M.IsPowerSetOf Space Y ∧
+      Maximal_d (ℳ := M) Space W ∧ ReducedWellFoundedOn z Space δ W ∧
+      M.mem C W ∧ (∀ σ, M.mem σ C →
+        ∃ P, M.IsPowerSetOf P σ ∧ ¬ M.CardinalLessOrEqual J δ P) ∧
+      (∀ B, M.mem B Y → ∃ D, M.mem D W ∧ ∀ σ, M.mem σ D → M.mem B σ) :=
+  fine_wellfounded_source_of_almostSupercompact_at z hw wθ asc rankZ pZ no od
+
+/-- Well-foundedness in all ordinal ranges for all sufficiently high
+δ-complete ordinal filters. Unlike a claim that their enlargements are
+simultaneously chosen, the restriction conclusion is about the given
+filter itself. A different fine source may be used for each range. -/
+theorem eventual_full_filter_wellfounded_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ b, M.IsOrdinal b ∧ M.mem lam b ∧
+      ∀ δ F, M.mem b δ → M.IsOrdinal δ → IsFilter_d (ℳ := M) δ F → Proper_d F →
+        OrdComplete z δ F → ∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z δ ξ F := by
+  let K := ZF.modelsKP z
+  obtain ⟨θ,lθ,oθ,asc⟩ := asc_unbounded_of_ordinary z hw rb rb.1
+  have wθ := oθ.transitive lam lθ ω rb.2.1
+  obtain ⟨Z,rz⟩ := ZF.v_exists_l J z oθ
+  obtainₛ PZ,pZ := ⟪𝒫(Z)⟫
+  obtain ⟨κ,hκ⟩ := ZF.exists_hartogsNumber z J PZ
+  obtainₛ H,hH := ⟪{κ,κ}⟫
+  obtain ⟨b,ob,lb,upper⟩ := ordinal_member_bound z rb.1 H
+  have kb := upper κ ((hH κ).mpr (.inl rfl)) hκ.1
+  refine ⟨b,ob,lb,fun δ F bδ od fil proper compl ξ oξ => ?_⟩
+  have no : ¬ M.CardinalLessOrEqual J δ PZ := by
+    rintro ⟨f,fi⟩
+    obtain ⟨g,gi⟩ := ZF.exists_inclusionInjection z J (od.transitive κ (od.transitive b bδ κ kb))
+    exact hκ.not_cardinalLessOrEqual K (ZF.exists_compositionInjection z J gi fi)
+  obtain ⟨Y,Space,W,C,hY,hSpace,wult,wf,cW,small,fine⟩ :=
+    fine_wellfounded_source_of_almostSupercompact_at z hw wθ asc rz pZ no oξ
+  obtainₛ ν,hν := ⟪∅[M]⟫
+  have vacuous : OrdComplete z ν W := fun γ _ γν _ => (hν γ γν).elim
+  obtain ⟨U,sub,_,_,uwf⟩ := ordinal_filter_wellfounded_extension z od od fil proper compl
+    wult vacuous wf cW small (fun B BF => fine B ((hY B).mpr (fil.1 B BF)))
+  intro S sf nonemptyS
+  obtain ⟨f,fs,min⟩ := uwf S sf nonemptyS
+  exact ⟨f,fs,fun g gs ⟨A,AF,read⟩ => min g gs ⟨A,sub A AF,read⟩⟩
+
 /-- Under rank Berkeley, every sufficiently high internally measurable
 cardinal has an actual normal measure containing the ordinary club filter.
 This does not assert that such a measurable cardinal exists above the
@@ -771,27 +821,10 @@ theorem eventual_normal_measure_of_rankBerkeley
         M.IsRegularCardinal J δ ∧ ∃ U, Maximal_d (ℳ := M) δ U ∧
           OrdNormal z δ U ∧
           (∀ C, YesMetaZFC.SetTheory.Ideal.Oc_club_d δ C → M.mem C U) := by
-  let K := ZF.modelsKP z
-  obtain ⟨θ,lθ,oθ,asc⟩ := asc_unbounded_of_ordinary z hw rb rb.1
-  have wθ := oθ.transitive lam lθ ω rb.2.1
-  obtain ⟨Z,rz⟩ := ZF.v_exists_l J z oθ
-  obtainₛ PZ,pZ := ⟪𝒫(Z)⟫
-  obtain ⟨κ,hκ⟩ := ZF.exists_hartogsNumber z J PZ
-  obtainₛ H,hH := ⟪{κ,κ}⟫
-  obtain ⟨b,ob,lb,upper⟩ := ordinal_member_bound z rb.1 H
-  have kb := upper κ ((hH κ).mpr (.inl rfl)) hκ.1
+  obtain ⟨b,ob,lb,full⟩ := eventual_full_filter_wellfounded_of_rankBerkeley z hw rb
   refine ⟨b,ob,lb,fun δ F bδ inf ult compl free => ?_⟩
-  have od := inf.1.1
-  have no : ¬ M.CardinalLessOrEqual J δ PZ := by
-    rintro ⟨f,fi⟩
-    obtain ⟨g,gi⟩ := ZF.exists_inclusionInjection z J (od.transitive κ (od.transitive b bδ κ kb))
-    exact hκ.not_cardinalLessOrEqual K (ZF.exists_compositionInjection z J gi fi)
-  obtain ⟨Y,Space,W,C,hY,hSpace,wult,wf,cW,small,fine⟩ :=
-    fine_wellfounded_source_of_almostSupercompact z hw wθ asc rz pZ no od
-  obtainₛ ν,hν := ⟪∅[M]⟫
-  have vacuous : OrdComplete z ν W := fun γ _ γν _ => (hν γ γν).elim
-  exact normal_measure_of_measurable_and_fine_source z hw inf ult compl free wult vacuous wf cW small
-    (fun B BF => fine B ((hY B).mpr (ult.1.1 B BF)))
+  exact wellfounded_measurable_normal_measure z hw inf ult compl free
+    (full δ F bδ inf.1.1 ult.1 ult.2.1 compl δ inf.1.1)
 
 end Goldberg.Internal
 #print axioms Goldberg.Internal.ordinal_filter_small_family_intersection
@@ -804,3 +837,4 @@ end Goldberg.Internal
 #print axioms Goldberg.Internal.derived_filter_image_reduced_wellfounded
 #print axioms Goldberg.Internal.fine_wellfounded_source_of_almostSupercompact
 #print axioms Goldberg.Internal.eventual_normal_measure_of_rankBerkeley
+#print axioms Goldberg.Internal.eventual_full_filter_wellfounded_of_rankBerkeley

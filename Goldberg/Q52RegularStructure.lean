@@ -214,6 +214,48 @@ theorem weaklyMahlo_downward_transitive {W : M.Domain}
   have av := tr C.val C.property a ha
   exact ⟨⟨a,av⟩,ha,regDown ⟨a,av⟩ ar⟩
 
+/-- In a commuting ordinal square, if the index map and right-hand enumerator
+are cofinal then the bottom map has unbounded range. This is the internal
+combinatorial core of the arbitrary-cofinality embedding-lift obstruction. -/
+theorem cofinal_bottom_of_commuting_square
+    {β β' δ δ' f g h k : M.Domain}
+    (ff : M.IsSetFunctionFromTo J f β δ) (kk : M.IsSetFunctionFromTo J k δ δ')
+    (hh : M.IsCofinalOrdinalSequence J h β β')
+    (gg : M.IsCofinalOrdinalSequence J g β' δ')
+    (comm : ∀ i i' a b c, M.PairMember J i i' h → M.PairMember J i a f →
+      M.PairMember J a b k → M.PairMember J i' c g → b = c) :
+    ∀ t, M.mem t δ' → ∃ a b, M.mem a δ ∧ M.mem b δ' ∧ M.PairMember J a b k ∧ M.mem t b := by
+  intro t td
+  obtainₛ R,rR := ⟪ranₛ(g)⟫ via gg.isSetFunctionFromTo
+  obtain ⟨x,xR,tx⟩ := ((gg.range_isCofinalSubset z.1 rR).2.2 t).mp td
+  obtain ⟨i,ig⟩ := (rR x).mp xR
+  have iβ := gg.isSetFunctionFromTo.input_mem_of_pairMember ig
+  obtainₛ H,rH := ⟪ranₛ(h)⟫ via hh.isSetFunctionFromTo
+  obtain ⟨l,lH,il⟩ := ((hh.range_isCofinalSubset z.1 rH).2.2 i).mp iβ
+  obtain ⟨j,jh⟩ := (rH l).mp lH
+  obtain ⟨a,ad,jf⟩ := ff.2.2 j (hh.isSetFunctionFromTo.input_mem_of_pairMember jh)
+  obtain ⟨b,bd,ak⟩ := kk.2.2 a ad
+  have lβ := hh.isSetFunctionFromTo.output_mem_of_pairMember jh
+  obtain ⟨c,cd,lg⟩ := gg.isSetFunctionFromTo.2.2 l lβ
+  have xc := gg.isIncreasing.2 i iβ l lβ il x c ig lg
+  have BC := comm j l a b c jh jf ak lg
+  exact ⟨a,b,ad,bd,ak,BC.symm ▸ (gg.isLimitOrdinal.1.mem cd).transitive x xc t tx⟩
+
+/-- If the lower map is bounded, an increasing cofinal right-hand enumerator
+cannot commute with a cofinal index map. No uniform choice is needed. -/
+theorem not_cofinal_index_of_bounded_commuting_square
+    {β β' δ δ' f g h k t : M.Domain}
+    (ff : M.IsSetFunctionFromTo J f β δ) (kk : M.IsSetFunctionFromTo J k δ δ')
+    (gg : M.IsCofinalOrdinalSequence J g β' δ')
+    (comm : ∀ i i' a b c, M.PairMember J i i' h → M.PairMember J i a f →
+      M.PairMember J a b k → M.PairMember J i' c g → b = c)
+    (td : M.mem t δ') (bound : ∀ a b, M.PairMember J a b k → M.mem b t) :
+    ¬ M.IsCofinalOrdinalSequence J h β β' := by
+  intro hh
+  obtain ⟨a,b,_,bd,ab,tb⟩ := cofinal_bottom_of_commuting_square z ff kk hh gg comm t td
+  exact KP.mem_irrefl_d (ZF.modelsKP z) b
+    (((gg.isLimitOrdinal.1.mem bd).transitive t tb b (bound a b ab)))
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.singular_limit_club_avoiding_regulars
@@ -224,3 +266,6 @@ end Goldberg.Internal
 #print axioms Goldberg.Internal.club_meets_prescribed_cofinality_zf
 
 #print axioms Goldberg.Internal.weaklyMahlo_downward_transitive
+
+#print axioms Goldberg.Internal.cofinal_bottom_of_commuting_square
+#print axioms Goldberg.Internal.not_cofinal_index_of_bounded_commuting_square

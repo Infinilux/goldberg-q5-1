@@ -1,4 +1,5 @@
 import Goldberg.MahloReduction
+import Goldberg.Q52Alternative
 import YesMetaZFC.SetTheory.Ideal.ClubNormal
 
 /-! Ordinary club reflection of the regular cardinals without Choice.
@@ -187,6 +188,32 @@ theorem club_meets_prescribed_cofinality_zf {δ κ θ C : M.Domain}
   Source: <https://math.berkeley.edu/~goldberg/Papers/ChoicelessCardinalsContinuum.pdf>,
   pp. 21–22, 31. -/
 
+/-- Transitive restrictions can only see more regulars than the ambient model,
+and every ordinary club of a member ordinal that they see is a real club.
+This is the no-new-weak-Mahlo direction needed for a forcing countermodel;
+it does not show preservation of rank Berkeley. -/
+theorem weaklyMahlo_downward_transitive {W : M.Domain}
+    (tr : M.TransitiveSet W) (nv : Nonempty {x : M.Domain // M.mem x W})
+    (ω k : (rt_model_l W nv).Domain) (hm : WeaklyMahlo z ω.val k.val) :
+    AltMahlo (M := rt_model_l W nv) ω k := by
+  have regDown : ∀ a : (rt_model_l W nv).Domain, M.IsRegularCardinal J a.val →
+      AltRegular (M := rt_model_l W nv) a := by
+    intro a r
+    refine ⟨(rt_limit_l tr nv (ZF.modelsKP z) a).mpr r.isLimitOrdinal, ?_⟩
+    rintro ⟨i,f,h⟩
+    have abs := rt_model_delta_l tr nv (shortCofinalMap_delta (.bound 0) (.bound 1) (.bound 2))
+      (triple (rt_model_l W nv) a i f)
+    rw [shortCofinalMap_sat (rt_model_ext_l z.1 tr nv),shortCofinalMap_sat z.1] at abs
+    exact shortMap_not_regular z r (abs.mp h)
+  refine ⟨hm.1,regDown k hm.2.1, ?_⟩
+  intro C club
+  let ρ : Env (rt_model_l W nv) 2 := ⟨Fin.cases k (fun _ => C),fun _ => k⟩
+  have abs := rt_model_delta_l tr nv (oc_club_delta_l (.bound 0) (.bound 1)) ρ
+  rw [oc_club_sat_l,oc_club_sat_l] at abs
+  obtain ⟨a,ha,ar⟩ := hm.2.2 C.val (abs.mp club)
+  have av := tr C.val C.property a ha
+  exact ⟨⟨a,av⟩,ha,regDown ⟨a,av⟩ ar⟩
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.singular_limit_club_avoiding_regulars
@@ -195,3 +222,5 @@ end Goldberg.Internal
 
 #print axioms Goldberg.Internal.cofinality_of_regular_length_zf
 #print axioms Goldberg.Internal.club_meets_prescribed_cofinality_zf
+
+#print axioms Goldberg.Internal.weaklyMahlo_downward_transitive

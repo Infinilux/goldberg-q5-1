@@ -40,9 +40,15 @@ set_predicate SparseMeasuredEndpoint / sparseMeasuredEndpoint_m[𝒞] (b) in M u
     StratumAtomPiece(γ,μ,X) ∧ X ∈ U ∧ Oc_slice_d(μ,X,U) ∧ StratumSeedUltra(μ,U) ∧
     StratumSeedWeak(μ,U) ∧ StratumSeedComplete(η,U) ∧
     (∃ D, StratumNormalMeasure(γ,D)) ∧ ∃ D, StratumNormalMeasure(μ,D)⟫
+set_predicate SparseGapMeasuredEndpoint / sparseGapMeasuredEndpoint_m[𝒞] (ω b) in M using I :=
+  ⟪∃ γ μ X U η, b ∈ γ ∧ γ ∈ μ ∧ Formula.satisfies_isRegularCardinal_iff(γ) ∧
+    Formula.satisfies_isRegularCardinal_iff(μ) ∧ γ ∈ η ∧
+    StratumAtomPiece(γ,μ,X) ∧ X ∈ U ∧ Oc_slice_d(μ,X,U) ∧ StratumSeedUltra(μ,U) ∧
+    StratumSeedWeak(μ,U) ∧ StratumSeedComplete(η,U) ∧
+    (∃ D, StratumNormalMeasure(γ,D)) ∧ StratumSparseMeasured(ω,μ)⟫
 set_predicate SparseBadPair / sparseBadPair_m[𝒞] (ω lam b) in M using I :=
   ⟪OrdinaryRankBerkeley(ω,lam) ∧ Formula.satisfies_isOrdinal_iff(b) ∧
-     StratumColorSupply(lam,b) ∧ ¬ SparseMeasuredEndpoint(b)⟫
+     StratumColorSupply(lam,b) ∧ ¬ SparseGapMeasuredEndpoint(ω,b)⟫
 set_predicate SparseLeastBad / sparseLeastBad_m[𝒞] (ω lam b) in M using I :=
   ⟪SparseBadPair(ω,lam,b) ∧ (∀ l ∈ lam, ¬ ∃ t, SparseBadPair(ω,l,t)) ∧
     ∀ t ∈ b, ¬ SparseBadPair(ω,lam,t)⟫
@@ -116,9 +122,9 @@ high regulars carrying a weakly normal club ultrafilter equal to restriction
 to a stationary fixed-cofinality atom. Its internal ordinal completeness
 extends *strictly past* the cofinality on which it concentrates. This does
 not assert stationarity of regulars in μ. -/
-theorem rankBerkeley_unbounded_measured_weak_normal_atomic_stratum {ω lam b : M.Domain}
+theorem rankBerkeley_unbounded_measured_gap_atom {ω lam b : M.Domain}
     (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) (ob : M.IsOrdinal b) :
-    SparseMeasuredEndpoint J b := by
+    SparseGapMeasuredEndpoint J ω b := by
   apply Classical.byContradiction
   intro fail
   obtain ⟨t,ot,_,cc⟩ := stratum_cover_color_below_rankBerkeley z hw rb
@@ -128,7 +134,7 @@ theorem rankBerkeley_unbounded_measured_weak_normal_atomic_stratum {ω lam b : M
   have supply : StratumColorSupply J lam B := fun μ rm bm γ rg gm => by
     obtain ⟨v,hv,_⟩ := cc μ rm (rm.1.1.transitive B bm t tB) γ rg gm
     exact ⟨v,hv⟩
-  have fail' (h : SparseMeasuredEndpoint J B) : False := by
+  have fail' (h : SparseGapMeasuredEndpoint J ω B) : False := by
     obtain ⟨γ,μ,X,U,η,Bg,gm,rg,rest⟩ := h
     exact fail ⟨γ,μ,X,U,η,rg.1.1.transitive B Bg b bB,gm,rg,rest⟩
   obtain ⟨l,p,hmin⟩ := sparse_min_bad_exists z (show SparseBadPair J ω lam B from ⟨rb,oB,supply,fail'⟩)
@@ -155,7 +161,14 @@ theorem rankBerkeley_unbounded_measured_weak_normal_atomic_stratum {ω lam b : M
   obtain ⟨η,ge,comp⟩ := sparse_measured_atom_complete_past_its_cofinality z hw (members μ μH).2
     (members γ γH).2.1 (members γ γH).2.2.1 gm sl
   exact hmin.1.2.2.2 ⟨γ,μ,X,U,η,pg,gm,(members γ γH).2.1,(members μ μH).2.1,
-    ge,piece,XU,sl,ul,wn,comp,(members γ γH).2.2.1,(members μ μH).2.2.1⟩
+    ge,piece,XU,sl,ul,wn,comp,(members γ γH).2.2.1,(members μ μH).2⟩
+
+theorem rankBerkeley_unbounded_measured_weak_normal_atomic_stratum {ω lam b : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) (ob : M.IsOrdinal b) :
+    SparseMeasuredEndpoint J b := by
+  obtain ⟨γ,μ,X,U,η,bγ,gm,rg,rm,ge,p,XU,sl,ul,wn,cp,nd,sp⟩ :=
+    rankBerkeley_unbounded_measured_gap_atom z hw rb ob
+  exact ⟨γ,μ,X,U,η,bγ,gm,rg,rm,ge,p,XU,sl,ul,wn,cp,nd,sp.2.1⟩
 
 theorem rankBerkeley_unbounded_weak_normal_atomic_stratum {ω lam b : M.Domain}
     (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) (ob : M.IsOrdinal b) :
@@ -164,6 +177,7 @@ theorem rankBerkeley_unbounded_weak_normal_atomic_stratum {ω lam b : M.Domain}
     rankBerkeley_unbounded_measured_weak_normal_atomic_stratum z hw rb ob
   exact ⟨γ,μ,X,U,η,bγ,gm,rg,rm,ge,atX,XU,sl,ul,wn,cp⟩
 
+#print axioms rankBerkeley_unbounded_measured_gap_atom
 #print axioms rankBerkeley_unbounded_measured_weak_normal_atomic_stratum
 #print axioms rankBerkeley_unbounded_weak_normal_atomic_stratum
 

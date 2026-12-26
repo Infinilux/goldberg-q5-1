@@ -408,4 +408,88 @@ theorem stratum_limit_transfers_fixed_cofinality {γ μ X D U h W K τ T : M.Dom
 #print axioms stratum_limit_complete
 #print axioms stratum_limit_transfers_fixed_cofinality
 
+private set_predicate StratumLadderRegress / stratumLadderRegress_m (g f i j) in M :=
+  ⟪j ∈ i ∧ ∃ x y v, rd_entry0_sat_l(i,x,g) ∧ rd_entry0_sat_l(x,y,f) ∧
+    rd_entry0_sat_l(j,v,g) ∧ y ∈ v⟫
+
+set_predicate StratumBelowRow / stratumBelowRow_m (S f b T) in M :=
+  ⟪∀ x, x ∈ T ↔ x ∈ S ∧ ∃ y ∈ b, rd_entry0_sat_l(x,y,f)⟫
+
+/-- A fixed regressive function is bounded below a on a D_a-positive
+set. Normality of D is used on the *index* j<i, not illicitly as
+normality of D_a on the possibly singular a. -/
+theorem canonical_row_weak_bound {ω γ μ a D V S f : M.Domain}
+    (hw : M.IsOmega ω) (wg : M.mem ω γ) (rg : M.IsRegularCardinal J γ)
+    (om : M.IsOrdinal μ) (am : M.mem a μ) (pd : StratumNormalMeasure J γ D)
+    (row : StratumLadderPush J γ μ D a V) (sv : M.mem S V)
+    (ff : M.IsSetFunctionFromTo J f S μ)
+    (down : ∀ x y, M.mem x S → M.PairMember J x y f → M.mem y x) :
+    ∃ b, M.mem b a ∧ ∃ T, StratumBelowRow (M := M) S f b T ∧ M.mem T V := by
+  obtain ⟨g,gc,gn,gv⟩ := row
+  have gf := gc.isSetFunctionFromTo.mono_target_l J (om.transitive a am)
+  obtain ⟨sm,A,ad,ar⟩ := (gv S).mp sv
+  obtain ⟨L,lc,_,ll⟩ := club_accumulation z hw wg rg (oc_self_club_l rg.isLimitOrdinal)
+  obtain ⟨F,fd,fA,fL⟩ := pd.1.2.2.2 A L ad (pd.2.2.2.2 L lc)
+  let φ : BinarySchema 2 := ⟨closedₛ stratumLadderRegress_m (.bound 3) (.bound 2) (.bound 1) .newest⟩
+  let env : Env M 2 := ((⟨Fin.elim0,fun _ => f⟩ : Env M 0).push g).push f
+  have sat i j : φ.denote env i j ↔ StratumLadderRegress (M := M) g f i j :=
+    readₛ stratumLadderRegress_sat_l z.1 ..
+  obtain ⟨k,kf,kr⟩ := zf_least_in_ordinal_l z φ env (X := F) rg.1.1 (fun i iF => by
+    obtain ⟨x,xS,ix⟩ := (ar i).mp (fA i iF)
+    obtain ⟨y,_,xy⟩ := ff.2.2 x xS
+    obtain ⟨p,R,rest,rr,pc⟩ := ZF.cf_normal_prefix_l J gc gn (ll i (fL i iF)) ix
+    obtain ⟨t,tR,yt⟩ := ((pc.range_isCofinalSubset z.1 rr).2.2 y).mp (down x y xS xy)
+    obtain ⟨j,jt⟩ := (rr t).mp tR
+    obtain ⟨ji,jtg⟩ := (rest.2 j t).mp jt
+    exact ⟨j,gf.input_mem_of_pairMember jtg,(sat i j).mpr ⟨ji,x,y,t,ix,xy,jtg,yt⟩⟩)
+  obtain ⟨j,H,jg,hd,hj⟩ := pd.2.2.2.1 F k fd (fn0_function_l (ZF.modelsKP z) kf)
+    (fun i j _ ij => ((sat i j).mp (kr i j ij).2.2).1)
+  obtain ⟨v,va,jv⟩ := gc.isSetFunctionFromTo.2.2 j jg
+  obtainₛ T,tr := ⟪x ∈ S | ∃ y ∈ v, rd_entry0_sat_l(x,y,f)⟫
+  obtain ⟨B,br⟩ := YesMetaZFC.SetTheory.Combinatorics.fe_pull_exists_l J z gf T
+  have hb i (ih : M.mem i H) : M.mem i B := by
+    obtain ⟨iF,ij⟩ := hj i ih
+    obtain ⟨_,x,y,v',ix,xy,jv',yv⟩ := (sat i j).mp (kr i j ij).2.2
+    obtain rfl := gc.isSetFunctionFromTo.1.2 j v' v jv' jv
+    obtain ⟨x',xS,ix'⟩ := (ar i).mp (fA i iF)
+    obtain rfl := gf.1.2 i x' x ix' ix
+    exact (br i).mpr ⟨x',(tr x').mpr ⟨xS,y,yv,xy⟩,ix⟩
+  refine ⟨v,va,T,tr,(gv T).mpr ⟨fun x xT => sm x ((tr x).mp xT).1,B,
+    pd.1.2.2.1 H B hd hb (fun i ib => ?_),br⟩⟩
+  obtain ⟨_,_,iy⟩ := (br i).mp ib
+  exact gf.input_mem_of_pairMember iy
+
+private set_predicate StratumOuterBound / stratumOuterBound_m (h S f a b) in M :=
+  ⟪b ∈ a ∧ ∃ V T, rd_entry0_sat_l(a,V,h) ∧ StratumBelowRow(S,f,b,T) ∧ T ∈ V⟫
+
+theorem canonical_limit_weak_normal {ω γ μ D U h W : M.Domain}
+    (hw : M.IsOmega ω) (wg : M.mem ω γ) (rg : M.IsRegularCardinal J γ)
+    (om : M.IsOrdinal μ) (nd : StratumNormalMeasure J γ D)
+    (nu : StratumNormalMeasure J μ U)
+    (rows : ∀ a V, M.PairMember J a V h → StratumLadderPush J γ μ D a V)
+    (wl : KetLimit (M := M) μ μ U h W) : StratumSeedWeak J μ W := by
+  intro S f sw ff down
+  obtain ⟨sm,B,bu,br⟩ := (wl S).mp sw
+  let φ : BinarySchema 3 := ⟨closedₛ stratumOuterBound_m (.bound 4) (.bound 3) (.bound 2) (.bound 1) .newest⟩
+  let env : Env M 3 := (((⟨Fin.elim0,fun _ => S⟩ : Env M 0).push h).push S).push f
+  have sat i j : φ.denote env i j ↔ StratumOuterBound (M := M) h S f i j :=
+    readₛ stratumOuterBound_sat_l z.1 ..
+  obtain ⟨q,qf,qr⟩ := zf_least_in_ordinal_l z φ env (X := B) om (fun a ab => by
+    obtain ⟨V,av,sv⟩ := br a ab
+    have am := nu.1.1 B bu a ab
+    obtain ⟨b,ba,T,tr,tv⟩ := canonical_row_weak_bound z hw wg rg om am nd (rows a V av) sv ff down
+    exact ⟨b,om.transitive a am b ba,(sat a b).mpr ⟨ba,V,T,av,tr,tv⟩⟩)
+  obtain ⟨b,A,bm,au,ar⟩ := nu.2.2.2.1 B q bu (fn0_function_l (ZF.modelsKP z) qf)
+    (fun a b _ ab => ((sat a b).mp (qr a b ab).2.2).1)
+  obtainₛ T,tr := ⟪x ∈ S | ∃ y ∈ b, rd_entry0_sat_l(x,y,f)⟫
+  refine ⟨b,T,bm,(wl T).mpr ⟨fun x xT => sm x ((tr x).mp xT).1,A,au,fun a aa => ?_⟩,
+    fun x xT => ((tr x).mp xT).1,fun x y xT xy => ?_⟩
+  · obtain ⟨_,ab⟩ := ar a aa
+    obtain ⟨_,V,Z,av,zr,zv⟩ := (sat a b).mp (qr a b ab).2.2
+    exact ⟨V,av,z.1.eq_of_same_members Z T (fun x => (zr x).trans (tr x).symm) ▸ zv⟩
+  · obtain ⟨y',yb,xy'⟩ := ((tr x).mp xT).2
+    exact ff.1.2 x y' y xy' xy ▸ yb
+
+#print axioms canonical_limit_weak_normal
+
 end Goldberg.Internal

@@ -350,6 +350,61 @@ theorem uniform_regular_gap_assignment
   obtain ⟨cr,_,_,_,_,prev⟩ := (first k c ec).2.1
   exact ((actual_regular_iff_alt z).mpr cr).1.1.transitive δ (prev i ik δ di) b bδ
 
+set_predicate ClubAbovePoint / clubAbovePoint_m (s a) in M :=
+  ⟪∃ b ∈ s, a ∈ b⟫
+set_predicate ClubLeastAbove / clubLeastAbove_m (s a b) in M :=
+  ⟪b ∈ s ∧ a ∈ b ∧ ∀ v ∈ s, ¬ (a ∈ v ∧ v ∈ b)⟫
+private theorem clubAbovePoint_delta {n : Nat} (s a : Term n) :
+    Formula.IsDelta0 (clubAbovePoint_m s a) := .existsMem _ (.mem ..)
+private theorem clubLeastAbove_delta {n : Nat} (s a b : Term n) :
+    Formula.IsDelta0 (clubLeastAbove_m s a b) :=
+  .conj (.mem ..) (.conj (.mem ..) (.forallMem _ (.neg (.conj (.mem ..) (.mem ..)))))
+/-- Above a fixed marker, the first point of an image stem must itself be
+in the image. The entire statement is about an actual elementary rank map.
+This is the key necessary condition used against direct club-shooting lifts. -/
+theorem least_above_fixed_marker_in_image
+    {ω α β V W c d R T g δ δ' s s' a b' : M.Domain}
+    (hw : M.IsOmega ω) (rank : V_d J α V) (rank' : V_d J β W)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T)
+    (map : Smap_d J ω c d V W g)
+    (od : M.IsOrdinal δ) (od' : M.IsOrdinal δ')
+    (sub : M.MemberSubset s δ) (sub' : M.MemberSubset s' δ')
+    (fix : Rd_entry_d a a g) (sg : Rd_entry_d s s' g)
+    (least : ClubLeastAbove (M := M) s' a b') :
+    ∃ b, ClubLeastAbove (M := M) s a b ∧ Rd_entry_d b b' g := by
+  let kp := ZF.modelsKP z
+  have tv := v_transitive_l J rank
+  have tw := v_transitive_l J rank'
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+  let ρ : Env M 2 := ⟨Fin.cases s (fun _ => a),fun _ => s⟩
+  let η : Env M 2 := ⟨Fin.cases s' (fun _ => a),fun _ => s'⟩
+  have tr := bd (clubAbovePoint_m (.bound 0) (.bound 1)) (clubAbovePoint_delta ..) (by decide) ρ η
+    (Fin.cases sg (fun _ => fix))
+  rw [clubAbovePoint_sat_l,clubAbovePoint_sat_l] at tr
+  have ⟨x,xs,ax⟩ := tr.mpr ⟨b',least.1,least.2.1⟩
+  obtainₛ A,rA := ⟪v ∈ s | a ∈ v⟫
+  obtain ⟨b,bA,leastA⟩ := od.least_eq_l z.1 (fun v vA => sub v ((rA v).mp vA).1)
+    ⟨x,(rA x).mpr ⟨xs,ax⟩⟩
+  obtain ⟨bs,ab⟩ := (rA b).mp bA
+  have leastB : ClubLeastAbove (M := M) s a b := by
+    refine ⟨bs,ab,?_⟩
+    rintro v vs ⟨av,vb⟩
+    rcases leastA v ((rA v).mpr ⟨vs,av⟩) with eq | gt
+    · exact KP.mem_irrefl_d kp b (eq ▸ vb)
+    · exact KP.mem_irrefl_d kp b ((od.mem (sub b bs)).transitive v vb b gt)
+  have sV := map.1.1.input_mem_of_pairMember sg
+  obtain ⟨u,_,bu⟩ := map.1.1.2.2 b (tv s sV b bs)
+  have transfer := bd (clubLeastAbove_m (.bound 0) (.bound 1) (.bound 2)) (clubLeastAbove_delta ..) (by decide)
+    (triple M s a b) (triple M s' a u) (Fin.cases sg (Fin.cases fix (Fin.cases bu (fun i => Fin.elim0 i))))
+  rw [clubLeastAbove_sat_l,clubLeastAbove_sat_l] at transfer
+  have lu := transfer.mp leastB
+  have eq : u = b' := by
+    rcases od'.compare_eq_l z.1 (sub' u lu.1) (sub' b' least.1) with e | lt | gt
+    · exact e
+    · exact (least.2.2 u lu.1 ⟨lu.2.1,lt⟩).elim
+    · exact (lu.2.2 b' least.1 ⟨least.2.1,gt⟩).elim
+  exact ⟨b,leastB,eq ▸ bu⟩
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.singular_limit_club_avoiding_regulars
@@ -367,3 +422,5 @@ end Goldberg.Internal
 #print axioms Goldberg.Internal.regular_gap_above_initial_targets
 
 #print axioms Goldberg.Internal.uniform_regular_gap_assignment
+
+#print axioms Goldberg.Internal.least_above_fixed_marker_in_image

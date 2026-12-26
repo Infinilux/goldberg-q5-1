@@ -25,7 +25,7 @@ theorem shortCofinalMap_delta {n : Nat} (a i f : Term n) :
   .conj (.mem ..) (.conj (fn0_delta_l ..)
     (.forallMem _ (.existsMem _ (.existsMem _ (.conj (rd_entry0_delta_l ..) (.mem ..))))))
 
-private theorem shortMap_of_nonregular {a : M.Domain} (lim : M.IsLimitOrdinal a)
+theorem shortMap_of_nonregular {a : M.Domain} (lim : M.IsLimitOrdinal a)
     (nr : ¬ M.IsRegularCardinal J a) :
     ∃ i f, ShortCofinalMap (M := M) a i f := by
   obtain ⟨i,ci⟩ := ZF.cofinality_exists_l J z lim
@@ -43,7 +43,7 @@ private theorem shortMap_of_nonregular {a : M.Domain} (lim : M.IsLimitOrdinal a)
   obtain ⟨j,jv⟩ := (rr v).mp vr
   exact ⟨j,ff.input_mem_of_pairMember jv,v,ff.output_mem_of_pairMember jv,jv,bv⟩
 
-private theorem shortMap_not_regular {a i f : M.Domain} (reg : M.IsRegularCardinal J a)
+theorem shortMap_not_regular {a i f : M.Domain} (reg : M.IsRegularCardinal J a)
     (sc : ShortCofinalMap (M := M) a i f) : False := by
   have ff := fn0_function_l (ZF.modelsKP z) sc.2.1
   obtain ⟨b,ba,bound⟩ := ZF.ord_range_bound_l J z reg sc.1

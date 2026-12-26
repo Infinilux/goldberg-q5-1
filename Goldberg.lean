@@ -73,6 +73,12 @@ import Goldberg.Q52SaturatedAtomicity
 import Goldberg.Q52SaturatedExtension
 import Goldberg.Q52SuccessorChoiceObstruction
 import Goldberg.Q52TraceImages
+import Goldberg.Q52ASCRankRange
+import Goldberg.Q52CompatibleExtension
+import Goldberg.Q52InvariantBase
+import Goldberg.Q52SharpSpectrum
+import Goldberg.Q52SingularSpectrumBarrier
+import Goldberg.Q52UnifiedRegressive
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/

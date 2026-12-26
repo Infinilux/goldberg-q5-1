@@ -61,3 +61,24 @@ One could attempt to add a tail filter to the new club-shooting poset, restricti
 * unlike the countable or short-stem case, a closed tail of fixed points cannot cover arbitrary lengths below δ when critical points are moved (at a moved regular index of the stem, a limit point has moved cofinality and cannot itself be fixed in the ground).
 
 No replacement forcing with a complete simultaneous rank-Berkeley lifting proof has been obtained. In particular it would be incorrect to infer a countermodel merely from fatness, the moved-coordinate master endpoint, or the existence of the verified image-membership lemma.
+
+## 5. The isolated-point tail repair also has a fixed-target obstruction
+
+The proposed tail variant in §4 can be ruled out more sharply, when it genuinely allows stems of arbitrary lengths <δ. Let a condition consist of a closed bounded stem s⊂Sδ and an ω-club tail C⊂δ; an extension end-extends s, shrinks C, and requires its new *isolated* stem points to belong to the old C. The new limit points still have to belong to Sδ.
+
+For every ordinal θ<δ there are dense extensions having stem order type >θ. From the given condition start a new isolated point above θ and the old maximum, inside C∩Eω; this set is unbounded because C is ω-closed and unbounded. Continue for θ+1 stages by taking isolated points canonically in C∩Eω, and at limit stages use the supremum. Each such limit point exceeds θ and has ground cofinality ≤θ, so belongs to Sδ. Each point and each stem is bounded in δ by regularity. This gives an actual ground extension with the stated length. In particular no choice of points from a family of arbitrary sets is used.
+
+Fix a ground j with nontrivial critical point κ<δ and j(δ)=δ as in §3, and suppose again that H generic could contain j″G. In this case the dense set of §3 is no longer dense, because the tail might forbid new isolated nonimage points. However the **length** density gives a replacement contradiction.
+
+For any t<δ, choose a fixed ordinal c>t with c+j(κ)<δ and put q=c+κ+1. This is a successor index outside j[δ] (as in §3). Take a source stem s from G of increasing order type ξ>q. The increasing enumeration of j(s) is the image j(e_s) of the increasing enumeration of s, and j(ξ)≥ξ>q. Put x=j(e_s)(q). Then:
+
+* x is isolated in j(s), since q is a successor index.
+* x≥q>t by monotonicity of the ordinal enumeration.
+* x cannot belong to j[δ]. If x=j(y) for y<δ, membership elementarity gives y∈s, and if i is its index in e_s then x=j(e_s)(j(i)). Injectivity of the enumeration would give q=j(i), contrary to q outside j[δ].
+
+It follows that the image stems contain arbitrarily high nonimage isolated points.
+
+On the other hand j[δ] is an ω-club in δ: it is unbounded, and for any increasing ω-sequence of its elements the unique preimages are an increasing ground ω-sequence whose supremum maps to the original supremum. Hence H must meet the dense requirement to shrink its ω-club tail to a subset of j[δ]. Choose such a condition p in H. Every new isolated point above its stem maximum must belong to j[δ] in every condition extending p. Since isolated points above a marker are preserved under end-extension, any image stem with a higher nonimage isolated point is incompatible with p. The preceding paragraph supplies exactly such an image condition in j″G. This contradicts filter compatibility.
+
+Thus **even this particular isolated-tail club-shooting poset cannot admit a natural lift of the fixed-target ground j**, provided it permits stems of arbitrary lengths <δ and the target generic can shrink its tail to j[δ]. The issue is no longer the dense set from §3, but the nonimage indices of the longer image stems themselves. The successful short cofinality forcing avoids this: its stems have length below the chosen critical point, so there are no such nonimage indices in their images. This is a paper argument, not a formalization of the forcing.
+

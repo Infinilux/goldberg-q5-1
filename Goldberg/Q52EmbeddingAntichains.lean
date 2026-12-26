@@ -104,4 +104,172 @@ theorem antichain_fixed_layer_small
     Classical.em ⟨ω,wk⟩ full pinj
 
 #print axioms antichain_fixed_layer_small
+
+private set_predicate AppLeastStage / appLeastStage_m (ω seq U n f) in M :=
+  ⟪n ∈ ω ∧ rd_entry0_sat_l(n,f,seq) ∧ rd_entry0_sat_l(U,U,f) ∧
+    ∀ m ∈ n, ∀ g, rd_entry0_sat_l(m,g,seq) → ¬ rd_entry0_sat_l(U,U,g)⟫
+
+section
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+private set_predicate AppAntichainLabel / appAntichainLabel_m[𝒞] (ω lam A R seq U q) in M using I :=
+  ⟪∃ n f b, AppLeastStage(ω,seq,U,n,f) ∧ b ∈ lam ∧ kpair0_sat_l(q,n,b) ∧
+    ∃ S, AppFixedLayer(A,f,S) ∧ Formula.satisfies_isWellOrderCollapseValue_iff(R,S,U,b)⟫
+end
+
+include z in
+private theorem restricted_wellorder {A S R : M.Domain} (awo : M.IsSetCodedWellOrder J R A)
+    (sub : M.MemberSubset S A) : M.IsSetCodedWellOrder J R S :=
+  ⟨⟨awo.linear.1,⟨fun U US => awo.linear.2.1.1 U (sub U US),
+    fun U US T TS X XS => awo.linear.2.1.2 U (sub U US) T (sub T TS) X (sub X XS)⟩,
+    fun U US T TS => awo.linear.2.2 U (sub U US) T (sub T TS)⟩,
+    fun D DS ne => awo.least D (fun x xD => sub x (DS x xD)) ne⟩
+
+/-- A wellordered set covered by actual omega fixed stages of size
+strictly below λ injects into λ, without any countable choice.
+Each element is assigned its least fixing stage and its canonical
+collapse value under the inherited wellorder of that stage. -/
+theorem wellordered_fixed_cover_small
+    {ω V lam A R seq : M.Domain} (hw : M.IsOmega ω)
+    (inf : M.IsInfiniteCardinal J ω lam)
+    (seqfn : M.IsSetFunctionFromTo J seq ω V)
+    (awo : M.IsSetCodedWellOrder J R A)
+    (coverage : ∀ U, M.mem U A → ∃ n, M.mem n ω ∧ ∃ f,
+      M.PairMember J n f seq ∧ Rd_entry_d U U f)
+    (small : ∀ n f, M.mem n ω → M.PairMember J n f seq → ∀ S,
+      AppFixedLayer (M := M) A f S → ¬ M.CardinalLessOrEqual J lam S) :
+    M.CardinalLessOrEqual J A lam := by
+  let kp := ZF.modelsKP z
+  have wo := hw.isOrdinal kp
+  have ol := inf.1.1
+  have ωlam : M.MemberSubset ω lam := by
+    rcases KP.ordinal_trichotomy_l kp wo ol with eq | wlam | lw
+    · exact eq ▸ fun _ h => h
+    · exact ol.transitive ω wlam
+    · obtain ⟨inc,incf⟩ := ZF.exists_inclusionInjection z J (wo.transitive lam lw)
+      have eq := ZF.equinumerous_of_cardinalLessOrEqual z J ⟨inc,incf⟩ inf.2
+      exact ((ZF.omega_cardinal_l J z hw).2 lam lw eq).elim
+  have leastStage (U : M.Domain) (UA : M.mem U A) : ∃ n f, AppLeastStage (M := M) ω seq U n f := by
+    obtain ⟨n,nω,f,nf,fix⟩ := coverage U UA
+    obtainₛ N,hN := ⟪m ∈ ω | ∃ g, rd_entry0_sat_l(m,g,seq) ∧ rd_entry0_sat_l(U,U,g)⟫ using J
+    obtain ⟨m,mN,min⟩ := wo.least_eq_l z.1 (fun t ht => ((hN t).mp ht).1)
+      ⟨n,(hN n).mpr ⟨nω,f,nf,fix⟩⟩
+    obtain ⟨mω,g,mg,Ug⟩ := (hN m).mp mN
+    refine ⟨m,g,mω,mg,Ug,fun t tm h th Uh => ?_⟩
+    have tN := (hN t).mpr ⟨wo.transitive m mω t tm,h,th,Uh⟩
+    rcases min t tN with eq | mt
+    · exact KP.mem_irrefl_d kp m (eq.symm ▸ tm)
+    · exact KP.mem_irrefl_d kp m ((wo.mem mω).transitive t tm m mt)
+  have stageEq {U n n' f f' : M.Domain} (h : AppLeastStage (M := M) ω seq U n f)
+      (h' : AppLeastStage (M := M) ω seq U n' f') : n=n' ∧ f=f' := by
+    rcases wo.compare_eq_l z.1 h.1 h'.1 with eq | lt | gt
+    · exact ⟨eq,seqfn.1.2 n' f f' (eq ▸ h.2.1) h'.2.1⟩
+    · exact (h'.2.2.2 n lt f h.2.1 h.2.2.1).elim
+    · exact (h.2.2.2 n' gt f' h'.2.1 h'.2.2.1).elim
+  have labelExists (U : M.Domain) (UA : M.mem U A) :
+      ∃ q, AppAntichainLabel J ω lam A R seq U q := by
+    obtain ⟨n,f,stage⟩ := leastStage U UA
+    obtainₛ S,hS := ⟪T ∈ A | rd_entry0_sat_l(T,T,f)⟫ using J
+    have US := (hS U).mpr ⟨UA,stage.2.2.1⟩
+    have swo := restricted_wellorder z awo (fun T TS => ((hS T).mp TS).1)
+    obtain ⟨η,typ,_⟩ := ZF.wellOrderType_existsUnique z J swo
+    have oη := typ.isOrdinal z J swo
+    have ηlam : M.mem η lam := by
+      rcases KP.ordinal_trichotomy_l kp oη ol with eq | lt | gt
+      · obtain ⟨inv,invf⟩ := (typ.equinumerous z J swo).symm z J
+        exact (small n f stage.1 stage.2.1 S hS ⟨inv,eq ▸ invf.1⟩).elim
+      · exact lt
+      · obtain ⟨inc,incf⟩ := ZF.exists_inclusionInjection z J (oη.transitive lam gt)
+        obtain ⟨inv,invf⟩ := (typ.equinumerous z J swo).symm z J
+        exact (small n f stage.1 stage.2.1 S hS (ZF.exists_compositionInjection z J incf invf.1)).elim
+    obtain ⟨g,gf,ran⟩ := typ
+    obtain ⟨b,Ub⟩ := (gf.2.1 U).mp US
+    have bη := (ran b).mpr ⟨U,Ub⟩
+    obtain ⟨q,pair⟩ := (J).total n b
+    exact ⟨q,n,f,b,stage,ol.transitive η ηlam b bη,pair,S,hS,
+      gf.collapseValue_of_pairMember z J swo US Ub⟩
+  have labelUnique {U q q' : M.Domain} (UA : M.mem U A) (h : AppAntichainLabel J ω lam A R seq U q)
+      (h' : AppAntichainLabel J ω lam A R seq U q') : q=q' := by
+    obtain ⟨n,f,b,st,_,pair,S,hS,cv⟩ := h
+    obtain ⟨n',f',b',st',_,pair',S',hS',cv'⟩ := h'
+    obtain ⟨en,ef⟩ := stageEq st st'
+    subst n'
+    subst f'
+    have eS := z.1.eq_of_same_members S S' (fun T => (hS T).trans (hS' T).symm)
+    subst S'
+    have US : M.mem U S := (hS U).mpr ⟨UA,st.2.2.1⟩
+    have sw := restricted_wellorder z awo (fun T TS => ((hS T).mp TS).1)
+    obtain ⟨a,_,unique⟩ := ZF.wellOrderCollapseValue_existsUnique z J sw U US
+    have eb := (unique b cv).trans (unique b' cv').symm
+    exact kpair_unique_l M z.1 pair (eb.symm ▸ pair')
+  obtainₛ P,hP := ⟪lam × lam⟫ using J
+  have labelBound {U q : M.Domain} (h : AppAntichainLabel J ω lam A R seq U q) : M.mem q P := by
+    obtain ⟨n,f,b,stage,blam,pair,S,_,_⟩ := h
+    exact (hP q).mpr ⟨n,ωlam n stage.1,b,blam,pair⟩
+  obtainₛ g,gf,gr := ⟪U ∈ A ↦ q ∈ P | AppAntichainLabel(ω,lam,A,R,seq,U,q)⟫ using J
+  have inj : M.IsSetInjectionFromTo J g A P := by
+    refine ⟨gf,fun U T q Uq Tq => ?_⟩
+    obtain ⟨n,f,b,st,_,pair,S,hS,cv⟩ := ((gr U q).mp Uq).2
+    obtain ⟨n',f',b',st',_,pair',S',hS',cv'⟩ := ((gr T q).mp Tq).2
+    obtain ⟨en,eb⟩ := kpair_injective_l M pair pair'
+    subst n'
+    subst b'
+    have ef := seqfn.1.2 n f f' st.2.1 st'.2.1
+    subst f'
+    have eqS := z.1.eq_of_same_members S S' (fun X => (hS X).trans (hS' X).symm)
+    subst S'
+    have US := (hS U).mpr ⟨gf.input_mem_of_pairMember Uq,st.2.2.1⟩
+    have TS := (hS T).mpr ⟨gf.input_mem_of_pairMember Tq,st'.2.2.1⟩
+    have sw := restricted_wellorder z awo (fun X XS => ((hS X).mp XS).1)
+    obtain ⟨η,typ,_⟩ := ZF.wellOrderType_existsUnique z J sw
+    obtain ⟨k,kf,ran⟩ := typ
+    obtain ⟨v,Uv⟩ := (kf.2.1 U).mp US
+    obtain ⟨w,Tw⟩ := (kf.2.1 T).mp TS
+    obtain ⟨a,_,uunique⟩ := ZF.wellOrderCollapseValue_existsUnique z J sw U US
+    obtain ⟨a',_,tunique⟩ := ZF.wellOrderCollapseValue_existsUnique z J sw T TS
+    have vb := (uunique v (kf.collapseValue_of_pairMember z J sw US Uv)).trans (uunique b cv).symm
+    have wb := (tunique w (kf.collapseValue_of_pairMember z J sw TS Tw)).trans (tunique b cv').symm
+    exact kf.isSetInjective z J sw U T b (vb ▸ Uv) (wb ▸ Tw)
+  obtain ⟨h,hf⟩ := ZF.cartesianSquare_cardinalLessOrEqual_of_selfMultiplication z J
+    ⟨inf.1,Structure.Equinumerous.refl z J lam⟩ hP
+      (ZF.infiniteCardinal_selfMultiplication z J hw (ZF.omega_cardinal_l J z hw) inf)
+  exact ZF.exists_compositionInjection z J inj hf
+
+#print axioms wellordered_fixed_cover_small
+
+/-- The cardinal bound follows from one genuine bounded application
+sequence satisfying the displayed frame. The frame remains the only
+construction obligation at the high-rank level. -/
+theorem application_antichain_cardinal_bound
+    {ω V W θ j seq lam δ c R K r η A rA : M.Domain}
+    (hw : M.IsOmega ω) (inf : M.IsInfiniteCardinal J ω lam)
+    (rw : V_d J θ W) (lim : M.IsLimitOrdinal θ)
+    (src : Smem_d J c W R) (lamθ : M.mem lam θ)
+    (ordRange : M.IsSetFunctionFromTo J r K η) (ηθ : M.mem η θ)
+    (seqW : BoundedApplicationSequence z ω V W θ j seq)
+    (frame : ∀ m g, M.mem m ω → M.PairMember J m g seq →
+      AppAntichainFrame J ω lam δ θ W c K r g)
+    (points : ∀ n m, M.mem n ω → M.mem m ω → M.SuccessorOf m n →
+      ∀ f g, M.PairMember J n f seq → M.PairMember J m g seq → AppPointMove (M := M) W f g)
+    (anti : KetEmbeddingAntichain J ω δ A) (AW : M.mem A W)
+    (allK : ∀ U, M.mem U K ↔ KetWfFilter (M := M) δ U)
+    (awo : M.IsSetCodedWellOrder J rA A) :
+    M.CardinalLessOrEqual J A lam := by
+  have tr := v_transitive_l J rw
+  have sub : M.MemberSubset θ W := fun a aθ => ZF.v_ordinal_mem_l J z rw aθ
+  have coverage (U : M.Domain) (UA : M.mem U A) :
+      ∃ n, M.mem n ω ∧ ∃ f, M.PairMember J n f seq ∧ Rd_entry_d U U f := by
+    obtain ⟨wf,ult⟩ := anti.1 U UA
+    have UK := (allK U).mpr wf
+    obtain ⟨a,aη,Ua⟩ := ordRange.2.2 U UK
+    have aθ := lim.1.transitive η ηθ a aη
+    obtain ⟨n,nω,f,nf,aa⟩ := application_sequence_eventually_fixes z hw lim.1 sub seqW a aθ
+    obtain ⟨G,GW,UG⟩ := (frame n f nω nf).1.1.1.2.2 U (tr A AW U UA)
+    have eq := (frame n f nω nf).2.2.2.2 U UK G GW a aθ ult UG Ua aa
+    exact ⟨n,nω,f,nf,(z.1.eq_of_same_members U G eq).symm ▸ UG⟩
+  exact wellordered_fixed_cover_small z hw inf seqW.graph awo coverage
+    (fun n f nω nf S layer =>
+      antichain_fixed_layer_small z hw lim.1 inf.1.1 rw lim src lamθ
+        seqW frame points anti AW allK nω nf layer)
+
+#print axioms application_antichain_cardinal_bound
 end Goldberg.Internal

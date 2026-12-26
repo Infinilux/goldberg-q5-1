@@ -2,6 +2,7 @@ import Goldberg.MahloEmbedding
 import Goldberg.AscCover
 import Goldberg.Q52Alternative
 import Goldberg.MarkedRank
+import YesMetaZFC.SetTheory.Card.Cofinality.Boundedness
 import YesMetaZFC.SetTheory.Ord.CardinalTail
 
 /-! The first ordinal moved above a fixed marker. Rank Berkeley supplies
@@ -563,14 +564,16 @@ def SeedWeakNormal (μ U : M.Domain) : Prop :=
 /-- Derive the actual seed ultrafilter from the regular image supremum. Its
 normality conclusion is only *weak* normality. The source is not required
 to have critical point μ and no μ-completeness is asserted. -/
-theorem regular_image_weakly_normal_ultrafilter
+theorem regular_image_weakly_normal_seed
     {ω μ ν α β V W c d R T g : M.Domain}
     (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α) (hW : V_d J β W)
     (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
     (rμ : M.IsRegularCardinal J μ) (rν : M.IsRegularCardinal J ν)
     (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν) :
-    ∃ U, Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧ SeedWeakNormal z μ U := by
-  obtain ⟨θ,θν,_,cut,clubs,_,_⟩ := regular_image_supremum_seed z hw hV hW src dst map rμ rν eμ jump
+    ∃ θ U, M.mem θ ν ∧ M.IsCofinality J μ θ ∧
+      (∀ X, M.mem X U ↔ M.MemberSubset X μ ∧ ∃ Y, Rd_entry_d X Y g ∧ M.mem θ Y) ∧
+      Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧ SeedWeakNormal z μ U := by
+  obtain ⟨θ,θν,cfθ,cut,clubs,_,_⟩ := regular_image_supremum_seed z hw hV hW src dst map rμ rν eμ jump
   have tv := v_transitive_l J hV
   have tw := v_transitive_l J hW
   have μV := map.1.1.input_mem_of_pairMember eμ
@@ -581,7 +584,7 @@ theorem regular_image_weakly_normal_ultrafilter
   have memU (X : M.Domain) : M.mem X U ↔ M.MemberSubset X μ ∧ ∃ t, Rd_entry_d X t g ∧ M.mem θ t := hU X
   let four (a b c d : M.Domain) : Env M 4 :=
     ⟨Fin.cases a (Fin.cases b (Fin.cases c (fun _ => d))),fun _ => a⟩
-  refine ⟨U,?_,?_,?_⟩
+  refine ⟨θ,U,θν,cfθ,memU,?_,?_,?_⟩
   · apply maximal_of_decides_d (ZF.modelsKP z)
     · refine ⟨fun A hA => ((memU A).mp hA).1,(memU μ).mpr ⟨fun _ h => h,ν,eμ,θν⟩,?_,?_⟩
       · intro A B hA sub hB
@@ -654,6 +657,16 @@ theorem regular_image_weakly_normal_ultrafilter
     refine ⟨b,H,bμ,(memU H).mpr ⟨hm,H',eH,t.mp srcset θ hit ⟨a,ab',θa⟩⟩,hs,fun x y hx xy => ?_⟩
     obtain ⟨v,vb,xv⟩ := ((hH x).mp hx).2
     exact (fn.1.2 x v y xv xy) ▸ vb
+
+theorem regular_image_weakly_normal_ultrafilter
+    {ω μ ν α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α) (hW : V_d J β W)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (rμ : M.IsRegularCardinal J μ) (rν : M.IsRegularCardinal J ν)
+    (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν) :
+    ∃ U, Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧ SeedWeakNormal z μ U := by
+  obtain ⟨_,U,_,_,_,ul,cl,wn⟩ := regular_image_weakly_normal_seed z hw hV lV hW src dst map rμ rν eμ jump
+  exact ⟨U,ul,cl,wn⟩
 
 /-- No external assumption about ultrafilter existence: above every ordinal
 b the raw rank-Berkeley hypothesis supplies a regular carrying an actual
@@ -1123,5 +1136,207 @@ theorem least_moved_regular_not_weaklyMahlo_of_lower_crit
 
 #print axioms regular_limit_has_prior_moved_regular_of_lower_crit
 #print axioms least_moved_regular_not_weaklyMahlo_of_lower_crit
+
+/-- A rank-absolute form of the ordinary cofinality tail (separating out
+the case when x itself is regular). This definition uses only internal
+functions, never an externally postulated family of cofinal sequences. -/
+set_predicate JumpCofTail / jumpCofTail_m (b x) in M :=
+  ⟪b ∈ x ∧ Formula.satisfies_isLimitOrdinal_iff(x) ∧
+    ¬ ∃ i f, i ⊆ b ∧ ShortCofinalMap(x,i,f)⟫
+
+private theorem jump_short_of_cf {x k : M.Domain} (cf : M.IsCofinality J k x) (kx : M.mem k x) :
+    ∃ f, ShortCofinalMap (M := M) x k f := by
+  obtain ⟨f,hf⟩ := cf.hasCofinalSequence
+  have fn := hf.isSetFunctionFromTo
+  obtain ⟨R,ran,un⟩ := hf.isLimit.2.2
+  refine ⟨f,kx,fn0_of_function_l (ZF.modelsKP z) fn,fun i ix => ?_⟩
+  obtain ⟨v,vr,iv⟩ := (un i).mp ix
+  obtain ⟨j,jv⟩ := (ran v).mp vr
+  exact ⟨j,fn.input_mem_of_pairMember jv,v,fn.output_mem_of_pairMember jv,jv,iv⟩
+
+theorem jumpCofTail_iff {b x : M.Domain} (ob : M.IsOrdinal b) :
+    JumpCofTail (M := M) b x ↔ ∃ k, M.mem b k ∧ M.IsCofinality J k x := by
+  constructor
+  · intro ⟨bx,lx,no⟩
+    obtain ⟨k,cf⟩ := ZF.cofinality_exists_l J z lx
+    refine ⟨k,?_,cf⟩
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) ob cf.1.1 with eq | bk | kb
+    · subst k
+      obtain ⟨f,sc⟩ := jump_short_of_cf z cf bx
+      exact (no ⟨b,f,(fun _ => id),sc⟩).elim
+    · exact bk
+    · obtain ⟨f,sc⟩ := jump_short_of_cf z cf (lx.1.transitive b bx k kb)
+      exact (no ⟨k,f,ob.transitive k kb,sc⟩).elim
+  · rintro ⟨k,bk,cf⟩
+    obtain ⟨f,hf⟩ := cf.hasCofinalSequence
+    have lx := hf.isLimitOrdinal
+    have bx := (cf.minimal (lx.hasCofinalOrdinalSequence_self z J)).elim
+      (fun same => same ▸ bk) (fun kx => lx.1.transitive k kx b bk)
+    refine ⟨bx,lx,?_⟩
+    rintro ⟨i,h,ib,sc⟩
+    have ik : M.mem i k := ordinal_down_l (ZF.modelsKP z) (lx.1.mem sc.1) cf.1.1 ib bk
+    have fn := fn0_function_l (ZF.modelsKP z) sc.2.1
+    obtainₛ R,ran := ⟪ranₛ(h)⟫ using J
+    obtain ⟨u,ux,bnd⟩ := (cf.range_bounded_of_domain_mem z J ik fn ran).exists_bound
+    obtain ⟨j,_,v,_,jv,uv⟩ := sc.2.2 u ux
+    rcases bnd v ((ran v).mpr ⟨j,jv⟩) with eq | vu
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) u (eq ▸ uv)
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) u ((lx.1.mem ux).transitive v vu u uv)
+
+private theorem jumpCofTail_abs {α V : M.Domain} (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (nv : Nonempty {x : M.Domain // M.mem x V}) (b x : (rt_model_l V nv).Domain) :
+    JumpCofTail (M := rt_model_l V nv) b x ↔ JumpCofTail (M := M) b.val x.val := by
+  have tv := v_transitive_l J hV
+  have sc (i f : (rt_model_l V nv).Domain) :
+      ShortCofinalMap (M := rt_model_l V nv) x i f ↔ ShortCofinalMap (M := M) x.val i.val f.val := by
+    have h := rt_model_delta_l tv nv (shortCofinalMap_delta (.bound 0) (.bound 1) (.bound 2))
+      (triple (rt_model_l V nv) x i f)
+    rw [shortCofinalMap_sat (rt_model_ext_l z.1 tv nv),shortCofinalMap_sat z.1] at h
+    exact h
+  constructor
+  · rintro ⟨bx,lx,no⟩
+    refine ⟨bx,(rt_limit_l tv nv (ZF.modelsKP z) x).mp lx,?_⟩
+    rintro ⟨i,f,ib,sh⟩
+    have ix := sh.1
+    have iv := tv x.val x.property i ix
+    have fn := fn0_function_l (ZF.modelsKP z) sh.2.1
+    have ox := ((rt_limit_l tv nv (ZF.modelsKP z) x).mp lx).1
+    have fv := v_relation_mem_l J hV lV x.property (fun p hp => by
+      obtain ⟨j,y,pr⟩ := fn.1.1 p hp
+      have jy : M.PairMember J j y f := ⟨p,pr,hp⟩
+      exact ⟨j,ox.transitive i ix j (fn.input_mem_of_pairMember jy),y,fn.output_mem_of_pairMember jy,pr⟩)
+    let i' : (rt_model_l V nv).Domain := ⟨i,iv⟩
+    exact no ⟨i',⟨f,fv⟩,(fun j hj => ib j.val hj),(sc i' ⟨f,fv⟩).mpr sh⟩
+  · rintro ⟨bx,lx,no⟩
+    refine ⟨bx,(rt_limit_l tv nv (ZF.modelsKP z) x).mpr lx,?_⟩
+    rintro ⟨i,f,ib,sh⟩
+    exact no ⟨i.val,f.val,(fun j hj => ib ⟨j,tv i.val i.property j hj⟩ hj),(sc i f).mp sh⟩
+
+private set_predicate JumpTailSet / jumpTailSet_m (m b X) in M :=
+  ⟪∀ x ∈ m, JumpCofTail(b,x) → x ∈ X⟫
+
+/-- Exact cutoff: if cf(theta)=mu and j(d)<mu then the seed ultrafilter
+contains the ordinary set of ordinals of cofinality greater than d. -/
+theorem seed_contains_trace_tail_of_image_below
+    {ω μ ν θ U b b' α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (eμ : Rd_entry_d μ ν g) (eb : Rd_entry_d b b' g) (θν : M.mem θ ν)
+    (cfθ : M.IsCofinality J μ θ) (b'μ : M.mem b' μ)
+    (memU : ∀ X, M.mem X U ↔ M.MemberSubset X μ ∧ ∃ Y, Rd_entry_d X Y g ∧ M.mem θ Y) :
+    ∃ X, M.mem X U ∧ ∀ x, M.mem x X ↔ M.mem x μ ∧ JumpCofTail (M := M) b x := by
+  obtainₛ X,hX := ⟪x ∈ μ | JumpCofTail(b,x)⟫
+  have sX : M.MemberSubset X μ := fun x hx => ((hX x).mp hx).1
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  have νW := map.1.1.output_mem_of_pairMember eμ
+  have bV := map.1.1.input_mem_of_pairMember eb
+  have b'W := map.1.1.output_mem_of_pairMember eb
+  have XV := v_subset_mem_l J hV μV sX
+  obtain ⟨Y,YW,eX⟩ := map.1.1.2.2 X XV
+  let vn : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨μ,μV⟩⟩
+  let wn : Nonempty {x : M.Domain // M.mem x W} := ⟨⟨ν,νW⟩⟩
+  let ρ := triple (rt_model_l V vn) ⟨μ,μV⟩ ⟨b,bV⟩ ⟨X,XV⟩
+  let τ := triple (rt_model_l W wn) ⟨ν,νW⟩ ⟨b',b'W⟩ ⟨Y,YW⟩
+  obtainₛ e,he := ⟪∅[M]⟫
+  have tr := spred_source_l J z hw
+    ⟨c,R,d,T,src.empty_pred_l J he,dst.empty_pred_l J he,map⟩ vn wn
+    (jumpTailSet_m (.bound 0) (.bound 1) (.bound 2)) (by decide) ρ τ
+    (Fin.cases eμ (Fin.cases eb (Fin.cases eX (fun i => Fin.elim0 i))))
+  rw [jumpTailSet_sat_l (rt_model_ext_l z.1 tv vn),jumpTailSet_sat_l (rt_model_ext_l z.1 tw wn)] at tr
+  have sx : JumpTailSet (M := rt_model_l V vn) ⟨μ,μV⟩ ⟨b,bV⟩ ⟨X,XV⟩ := fun x xm ht =>
+    (hX x.val).mpr ⟨xm,(jumpCofTail_abs z hV lV vn _ x).mp ht⟩
+  let t : (rt_model_l W wn).Domain := ⟨θ,tw ν νW θ θν⟩
+  have ht := (jumpCofTail_iff z (cfθ.1.1.mem b'μ)).mpr ⟨μ,b'μ,cfθ⟩
+  exact ⟨X,(memU X).mpr ⟨sX,Y,eX,tr.mp sx t θν ((jumpCofTail_abs z hW lW wn _ t).mpr ht)⟩,hX⟩
+
+#print axioms regular_image_weakly_normal_seed
+#print axioms jumpCofTail_iff
+#print axioms seed_contains_trace_tail_of_image_below
+
+private set_predicate JumpTailRow / jumpTailRow_m (μ f i X) in M :=
+  ⟪∃ d, rd_entry0_sat_l(i,d,f) ∧ ∀ x, x ∈ X ↔ x ∈ μ ∧ JumpCofTail(d,x)⟫
+
+/-- The seed actually omits completeness at the small cofinality: exhibit
+one internal k-indexed sequence of seed-large ordinary cofinality tails
+with empty intersection. This is not an external choice of k-many sets.
+In particular a b-complete club atom cannot be a member of the specified
+seed ultrafilter when cf(a)=k<b. -/
+theorem singular_gap_seed_has_empty_internal_tail_meet
+    {ω μ ν a a' b k v α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (rμ : M.IsRegularCardinal J μ) (rν : M.IsRegularCardinal J ν)
+    (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν)
+    (ba : M.mem b a) (aμ : M.mem a μ) (kb : M.mem k b) (cf : M.IsCofinality J k a)
+    (ea : Rd_entry_d a a' g) (μa' : M.mem μ a') (vμ : M.mem v μ)
+    (cut : ∀ i u, M.mem i a → Rd_entry_d i u g → M.mem u v)
+    (fixedBelow : ∀ r, M.mem b r → M.mem r μ → M.IsRegularCardinal J r → Rd_entry_d r r g)
+    (noReg : ∀ r, M.mem a r → M.mem r μ → ¬ M.IsRegularCardinal J r) :
+    ∃ θ U h, M.mem θ ν ∧ M.IsCofinality J μ θ ∧
+      (∀ X, M.mem X U ↔ M.MemberSubset X μ ∧ ∃ Y, Rd_entry_d X Y g ∧ M.mem θ Y) ∧
+      Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧ SeedWeakNormal z μ U ∧
+      M.IsSetFunctionFromTo J h k U ∧
+      (∀ x, M.mem x μ → ∃ i X, M.mem i k ∧ M.PairMember J i X h ∧ ¬M.mem x X) ∧
+      ¬ OrdComplete z b U := by
+  obtain ⟨θ,U,θν,cfθ,memU,ul,cl,wn⟩ := regular_image_weakly_normal_seed z hw hV lV hW
+    src dst map rμ rν eμ jump
+  obtain ⟨_,closed,_⟩ := singular_crossing_is_sup_of_fixed_regulars z hw hV lV hW lW src dst map
+    rμ ba aμ ea μa' vμ cut fixedBelow
+  obtain ⟨f,hf⟩ := cf.hasCofinalSequence
+  have fn := hf.isSetFunctionFromTo
+  obtain ⟨B,ran,un⟩ := hf.isLimit.2.2
+  have aV := map.1.1.input_mem_of_pairMember ea
+  have aord := rμ.1.1.mem aμ
+  have ka := aord.transitive b ba k kb
+  have notReg : ¬ M.IsRegularCardinal J a := fun rr =>
+    KP.mem_irrefl_d (ZF.modelsKP z) a ((cf.eq rr) ▸ ka)
+  obtainₛ (point) h,hh,hr := ⟪i ∈ k ↦ X ∈ U | JumpTailRow(μ,f,i,X)⟫ using J
+  case value =>
+    intro i ik
+    obtain ⟨t,ta,it⟩ := fn.2.2 i ik
+    obtain ⟨t',_,et⟩ := map.1.1.2.2 t ((v_transitive_l J hV) a aV t ta)
+    obtain ⟨X,xU,read⟩ := seed_contains_trace_tail_of_image_below z hw hV lV hW lW src dst
+      map eμ et θν cfθ (rμ.1.1.transitive a aμ t' (closed t t' ta et)) memU
+    refine ⟨X,xU,⟨t,it,read⟩,?_⟩
+    intro Y hy
+    obtain ⟨s,is,readY⟩ := hy
+    obtain rfl := fn.1.2 i t s it is
+    exact z.1.eq_of_same_members X Y (fun x => (read x).trans (readY x).symm)
+  have nonempty : ∃ i, M.mem i k := (cf.isRegularCardinal z J).isLimitOrdinal.2.1
+  have miss (x) (xm : M.mem x μ) : ∃ i X, M.mem i k ∧ M.PairMember J i X h ∧ ¬ M.mem x X := by
+    by_cases lx : M.IsLimitOrdinal x
+    · obtain ⟨j,cx⟩ := ZF.cofinality_exists_l J z lx
+      have jμ := (cx.minimal (lx.hasCofinalOrdinalSequence_self z J)).elim
+        (fun eq => eq ▸ xm) (fun jx => rμ.1.1.transitive x xm j jx)
+      have ja : M.mem j a := by
+        rcases rμ.1.1.compare_eq_l z.1 jμ aμ with eq | h | h
+        · exact (notReg (eq ▸ cx.isRegularCardinal z J)).elim
+        · exact h
+        · exact (noReg j h jμ (cx.isRegularCardinal z J)).elim
+      obtain ⟨t,tB,jt⟩ := (un j).mp ja
+      obtain ⟨i,it⟩ := (ran t).mp tB
+      have ik := fn.input_mem_of_pairMember it
+      obtain ⟨X,_,iX⟩ := hh.2.2 i ik
+      obtain ⟨s,is,read⟩ := ((hr i X).mp iX).2
+      obtain rfl := fn.1.2 i t s it is
+      refine ⟨i,X,ik,iX,fun xX => ?_⟩
+      obtain ⟨l,tl,cf'⟩ := (jumpCofTail_iff z (aord.mem (fn.output_mem_of_pairMember it))).mp ((read x).mp xX).2
+      exact KP.mem_irrefl_d (ZF.modelsKP z) j
+        (cx.1.1.transitive t ((cx.eq cf').symm ▸ tl) j jt)
+    · obtain ⟨i,ik⟩ := nonempty
+      obtain ⟨X,_,iX⟩ := hh.2.2 i ik
+      obtain ⟨_,_,read⟩ := ((hr i X).mp iX).2
+      exact ⟨i,X,ik,iX,fun p => lx (((read x).mp p).2.2.1)⟩
+  refine ⟨θ,U,h,θν,cfθ,memU,ul,cl,wn,hh,miss,fun complete => ?_⟩
+  obtain ⟨X,XU,lb⟩ := complete k h kb hh
+  obtain ⟨x,xx⟩ := ul.2.1 X XU
+  obtain ⟨i,Y,ik,iY,missY⟩ := miss x (((memU X).mp XU).1 x xx)
+  exact missY (lb i Y ik iY x xx)
+
+#print axioms singular_gap_seed_has_empty_internal_tail_meet
 
 end Goldberg.Internal

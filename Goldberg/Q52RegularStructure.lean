@@ -256,6 +256,100 @@ theorem not_cofinal_index_of_bounded_commuting_square
   exact KP.mem_irrefl_d (ZF.modelsKP z) b
     (((gg.isLimitOrdinal.1.mem bd).transitive t tb b (bound a b ab)))
 
+/-- A weakly Mahlo target at a short index has a regular cardinal in the gap
+above λ and all earlier enumerated targets. -/
+theorem regular_gap_above_initial_targets
+    {ω lam d τ θ i δ : M.Domain}
+    (inc : M.IsIncreasingOrdinalSequence J d τ) (fd : M.IsSetFunctionFromTo J d τ θ)
+    (it : M.mem i τ) (entry : M.PairMember J i δ d) (iδ : M.mem i δ)
+    (lδ : M.mem lam δ) (hm : WeaklyMahlo z ω δ) :
+    ∃ b, M.mem lam b ∧ M.mem b δ ∧ M.IsRegularCardinal J b ∧
+      ∀ k, M.mem k i → ∀ a, M.PairMember J k a d → M.mem a b := by
+  let kp := ZF.modelsKP z
+  let reg := hm.2.1
+  let od := reg.1.1
+  have iSub : M.MemberSubset i τ := inc.1.1.1.transitive i it
+  obtainₛ f,hf := ⟪d ↾ i⟫ using J
+  have fn₀ := hf.isSetFunctionFromTo fd iSub
+  have fn : M.IsSetFunctionFromTo J f i δ := ⟨fn₀.1,fn₀.2.1,fun k ki => by
+    obtain ⟨a,_,ka⟩ := fn₀.2.2 k ki
+    exact ⟨a,inc.2 k (iSub k ki) i it ki a δ ((hf.2 k a).mp ka).2 entry,ka⟩⟩
+  obtain ⟨v,vd,bounded⟩ := ZF.ord_range_bound_l J z reg iδ
+    (ZF.exists_inclusionInjection z J (fun _ h => h)) fn
+  have maxB : ∃ c, M.mem c δ ∧ (c=lam ∨ M.mem lam c) ∧ (c=v ∨ M.mem v c) := by
+    rcases od.compare_eq_l z.1 lδ vd with eq | lt | gt
+    · exact ⟨v,vd,Or.inl eq.symm,Or.inl rfl⟩
+    · exact ⟨v,vd,Or.inr lt,Or.inl rfl⟩
+    · exact ⟨lam,lδ,Or.inl rfl,Or.inr gt⟩
+  obtain ⟨c,cd,lc,vc⟩ := maxB
+  obtain ⟨C,cc,cr⟩ := oc_tail_club_l kp reg.isLimitOrdinal cd
+  obtain ⟨b,bC,br⟩ := hm.2.2 C cc
+  obtain ⟨bd,cb⟩ := (cr b).mp bC
+  have lb := lc.elim (fun e => e ▸ cb) (fun lc => (od.mem bd).transitive c cb lam lc)
+  have vb := vc.elim (fun e => e ▸ cb) (fun vc => (od.mem bd).transitive c cb v vc)
+  refine ⟨b,lb,bd,br,?_⟩
+  intro k ki a ka
+  have av := bounded.output_mem_of_pairMember ((hf.2 k a).mpr ⟨ki,ka⟩)
+  exact (od.mem bd).transitive v vb a av
+
+set_predicate RegularGapCandidate / regularGapCandidate_m (lam d i b) in M :=
+  ⟪AltRegular(b) ∧ lam ∈ b ∧ ∃ δ, rd_entry0_sat_l(i,δ,d) ∧ b ∈ δ ∧
+      ∀ k ∈ i, ∀ a, rd_entry0_sat_l(k,a,d) → a ∈ b⟫
+set_predicate FirstRegularGap / firstRegularGap_m (Θ lam d i b) in M :=
+  ⟪b ∈ Θ ∧ RegularGapCandidate(lam,d,i,b) ∧ ∀ a ∈ b, ¬ RegularGapCandidate(lam,d,i,a)⟫
+private theorem actual_regular_iff_alt {b : M.Domain} :
+    M.IsRegularCardinal J b ↔ AltRegular (M := M) b := by
+  constructor
+  · intro r
+    refine ⟨r.isLimitOrdinal,?_⟩
+    rintro ⟨i,f,sc⟩
+    exact shortMap_not_regular z r sc
+  · rintro ⟨lim,no⟩
+    apply Classical.byContradiction
+    intro nr
+    exact no (shortMap_of_nonregular z lim nr)
+
+/-- One actual strictly increasing internal sequence of least regular points
+in all the disjoint gaps of the short-index weak Mahlo enumeration. -/
+theorem uniform_regular_gap_assignment
+    {ω lam d τ θ : M.Domain}
+    (inc : M.IsIncreasingOrdinalSequence J d τ) (fd : M.IsSetFunctionFromTo J d τ θ)
+    (θo : M.IsOrdinal θ)
+    (targets : ∀ i δ, M.mem i τ → M.PairMember J i δ d →
+      M.mem i δ ∧ M.mem lam δ ∧ WeaklyMahlo z ω δ) :
+    ∃ B, M.IsSetFunctionFromTo J B τ θ ∧ M.IsIncreasingOrdinalSequence J B τ ∧
+      ∀ i b, M.mem i τ → M.PairMember J i b B →
+        FirstRegularGap (M := M) θ lam d i b := by
+  have ex (i : M.Domain) (it : M.mem i τ) : ∃ b, FirstRegularGap (M := M) θ lam d i b := by
+    obtain ⟨δ,dθ,e⟩ := fd.2.2 i it
+    obtain ⟨id,ld,hm⟩ := targets i δ it e
+    obtain ⟨b,lb,bd,br,prev⟩ := regular_gap_above_initial_targets z inc fd it e id ld hm
+    obtainₛ S,sS := ⟪x ∈ θ | RegularGapCandidate(lam,d,i,x)⟫
+    obtain ⟨a,aS,least⟩ := θo.least_eq_l z.1 (fun x hx => ((sS x).mp hx).1)
+      ⟨b,(sS b).mpr ⟨θo.transitive δ dθ b bd,(actual_regular_iff_alt z).mp br,lb,δ,e,bd,prev⟩⟩
+    obtain ⟨aθ,ar⟩ := (sS a).mp aS
+    refine ⟨a,aθ,ar,?_⟩
+    intro v va vr
+    have vθ := θo.transitive a aθ v va
+    rcases least v ((sS v).mpr ⟨vθ,vr⟩) with eq | gt
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) a (eq ▸ va)
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) a ((θo.mem aθ).transitive v va a gt)
+  have uniq {i a b : M.Domain} (ha : FirstRegularGap (M := M) θ lam d i a)
+      (hb : FirstRegularGap (M := M) θ lam d i b) : a = b := by
+    rcases θo.compare_eq_l z.1 ha.1 hb.1 with eq | ab | ba
+    · exact eq
+    · exact (hb.2.2 a ab ha.2.1).elim
+    · exact (ha.2.2 b ba hb.2.1).elim
+  obtainₛ B,bb,br := ⟪i ∈ τ ↦ b ∈ θ | FirstRegularGap(θ,lam,d,i,b)⟫ using J
+  · intro i b _ p
+    exact p.1
+  have first (i b : M.Domain) (e : M.PairMember J i b B) : FirstRegularGap (M := M) θ lam d i b := ((br i b).mp e).2
+  refine ⟨B,bb,⟨⟨⟨inc.1.1.1,bb.1,bb.2.1⟩,fun i _ b eb => ((actual_regular_iff_alt z).mpr (first i b eb).2.1.1).1.1⟩,?_⟩,fun i b _ e => first i b e⟩
+  intro i it k kt ik b c eb ec
+  obtain ⟨_, _, δ, di, bδ, _⟩ := (first i b eb).2.1
+  obtain ⟨cr,_,_,_,_,prev⟩ := (first k c ec).2.1
+  exact ((actual_regular_iff_alt z).mpr cr).1.1.transitive δ (prev i ik δ di) b bδ
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.singular_limit_club_avoiding_regulars
@@ -269,3 +363,7 @@ end Goldberg.Internal
 
 #print axioms Goldberg.Internal.cofinal_bottom_of_commuting_square
 #print axioms Goldberg.Internal.not_cofinal_index_of_bounded_commuting_square
+
+#print axioms Goldberg.Internal.regular_gap_above_initial_targets
+
+#print axioms Goldberg.Internal.uniform_regular_gap_assignment

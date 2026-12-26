@@ -211,8 +211,58 @@ theorem pool_uniform_large_coordinate {δ U S P γ : M.Domain}
   have va := kr a b v (xk a ax) ba bv
   exact ⟨v,bv,va,ar a v (xa a ax) va vB⟩
 
+set_predicate PoolIndexRead / poolIndexRead_m (e i f b) in M :=
+  ⟪∃ v, rd_entry0_sat_l(i,v,f) ∧ rd_entry0_sat_l(b,v,e)⟫
+
+/-- The lower bound is a genuine internal surjection of the *local* pool,
+not just a cardinality statement made outside the model of ZF. -/
+theorem pool_local_onto {δ U S P γ : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (normal : OrdNormal z δ U)
+    (ultra : Maximal_d (ℳ := M) δ U)
+    (uniform : ∀ X b, M.mem X U → M.mem b δ → ∃ a, M.mem a X ∧ M.mem b a)
+    (SU : M.mem S U) (short : M.mem γ δ) (smaller : ∀ a, M.mem a S → M.mem γ a)
+    (hit : ∀ a, M.mem a S → ∃ f, M.mem f P ∧ M.IsCofinalOrdinalSequence J f γ a) :
+    ∃ X, M.mem X U ∧ M.MemberSubset X S ∧ ∀ a, M.mem a X → ∃ L,
+      (∀ f, M.mem f L ↔ M.mem f P ∧ M.IsCofinalOrdinalSequence J f γ a) ∧ ModelOnto z L a := by
+  classical
+  obtain ⟨i,B,e,X,_,_,eb,XU,xs,rich⟩ := pool_uniform_large_coordinate z reg normal ultra uniform SU short smaller hit
+  refine ⟨X,XU,xs,?_⟩
+  intro a ax
+  obtainₛ L,hL := ⟪f ∈ P | cofSeq(f,γ,a)⟫ using J
+  have one (f b c : M.Domain) (hf : M.mem f L) (rb : PoolIndexRead e i f b)
+      (rc : PoolIndexRead e i f c) : b = c := by
+    obtain ⟨v,iv,bv⟩ := rb
+    obtain ⟨w,iw,cw⟩ := rc
+    have cf := ((hL f).mp hf).2
+    obtain rfl := cf.isIncreasing.1.1.2.1.2 i v w iv iw
+    exact eb.1.2 b c v bv cw
+  obtainₛ G,gg,gr := ⟪f ∈ L ↦ b ∈ a | (b ∈ a ∧ PoolIndexRead(e,i,f,b)) ∨
+    (b = γ ∧ ¬∃ c ∈ a, PoolIndexRead(e,i,f,c))⟫
+  · intro f _
+    by_cases ex : ∃ b, M.mem b a ∧ PoolIndexRead e i f b
+    · obtain ⟨b,hb,ok⟩ := ex
+      exact ⟨b,.inl ⟨hb,ok⟩⟩
+    · exact ⟨γ,.inr ⟨rfl,ex⟩⟩
+  · intro f hf b c hb hc
+    rcases hb with ⟨ba,rb⟩ | ⟨rfl,no⟩ <;> rcases hc with ⟨ca,rc⟩ | ⟨rfl,no'⟩
+    · exact one f b c hf rb rc
+    · exact (no' ⟨b,ba,rb⟩).elim
+    · exact (no ⟨c,ca,rc⟩).elim
+    · rfl
+  · intro f b _ hb
+    rcases hb with ⟨ba,_⟩ | ⟨rfl,_⟩
+    · exact ba
+    · exact smaller a (xs a ax)
+  refine ⟨L,hL,G,gg,?_⟩
+  intro b ba
+  obtain ⟨v,bv,_,f,fp,cf,iv⟩ := rich a b ax ba
+  have fL := (hL f).mpr ⟨fp,cf⟩
+  exact ⟨f,fL,(gr f b).mpr ⟨fL,.inl ⟨ba,v,iv,bv⟩⟩⟩
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.pool_unbounded_visible_column
 #print axioms Goldberg.Internal.pool_uniform_large_coordinate
+
+#print axioms Goldberg.Internal.pool_local_onto
 

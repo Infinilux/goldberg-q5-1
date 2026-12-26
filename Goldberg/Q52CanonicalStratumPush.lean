@@ -1,4 +1,5 @@
 import Goldberg.Q52StratumEndpoint
+import Goldberg.Q52KetonenWf
 /-! A canonical local pushforward does not choose a ladder at each point:
 any two continuous cofinal ladders of the same uncountable regular length
 agree on an actual ordinary club of indices. All graphs live in M. -/
@@ -154,5 +155,90 @@ theorem stratum_ladder_push_family {ω γ μ D X : M.Domain}
   exact ⟨pushV,uw,aw⟩
 
 #print axioms stratum_ladder_push_family
+
+theorem stratum_high_wellfounded_threshold {ω lam : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ c, M.IsOrdinal c ∧ M.mem lam c ∧ ∀ δ ε F, M.IsOrdinal δ → M.mem ω δ →
+      M.IsOrdinal ε → M.mem c ε → Maximal_d (ℳ := M) δ F → OrdComplete z ε F →
+      KetWfFilter (M := M) δ F := by
+  obtain ⟨c,oc,lc,full⟩ := wellordered_full_extensions_of_rankBerkeley z hw rb
+  refine ⟨c,oc,lc,fun δ ε F od wd oe ce ul cp => ?_⟩
+  obtain ⟨L,_,_,_,_,_,_,_,all,extend⟩ := full δ ε od wd oe ce
+  obtain ⟨T,TL,sub⟩ := extend F ul.1 ul.2.1 cp
+  obtain ⟨tu,_,tw⟩ := all T TL
+  obtain rfl := z.1.eq_of_same_members T F (fun B => ⟨ul.2.2 T tu.1 tu.2.1 sub B,sub B⟩)
+  exact ⟨tu.1,tu.2.1,fun ξ oξ => (ketReducedWf_iff z).mpr (tw ξ oξ)⟩
+
+/-- The canonical family yields an actual strict predecessor in the
+well-founded Ketonen relation, not merely a family of pairwise possible
+row witnesses. The strictness uses a ∈ D_a for every a in the seed. -/
+theorem canonical_stratum_ketonen_predecessor {ω γ μ X D U : M.Domain}
+    (hw : M.IsOmega ω) (wg : M.mem ω γ) (rg : M.IsRegularCardinal J γ)
+    (om : M.IsOrdinal μ) (xm : M.MemberSubset X μ) (stratum : ∀ a, M.mem a X → M.IsCofinality J γ a)
+    (du : Maximal_d (ℳ := M) γ D) (clubs : ∀ C, Oc_club_d γ C → M.mem C D)
+    (dw : KetWfFilter (M := M) γ D) (uw : KetWfFilter (M := M) μ U) (xu : M.mem X U) :
+    ∃ K h W, (∀ V, M.mem V K ↔ KetWfFilter (M := M) μ V) ∧ M.IsSetFunctionFromTo J h X K ∧
+      (∀ a V, M.PairMember J a V h → StratumLadderPush J γ μ D a V ∧
+        Maximal_d (ℳ := M) μ V ∧ M.mem a V) ∧ KetLimit (M := M) μ μ U h W ∧
+      KetWfFilter (M := M) μ W ∧ KetLt (M := M) K W U := by
+  obtain ⟨_,h,hf,all⟩ := stratum_ladder_push_family z hw wg rg om xm stratum du clubs
+  obtain ⟨K,kr⟩ := ketonen_filter_space z μ
+  have rowwf a V (av : M.PairMember J a V h) : KetWfFilter (M := M) μ V := by
+    obtain ⟨⟨f,fc,_,pv⟩,vu,_⟩ := all a V av
+    have aμ := xm a (hf.input_mem_of_pairMember av)
+    have ff : M.IsSetFunctionFromTo J f γ μ := fc.isSetFunctionFromTo.mono_target_l J (om.transitive a aμ)
+    exact ⟨vu.1,vu.2.1,fun ξ oξ => (ketReducedWf_iff z).mpr (push_reduced_wellfounded z ff pv
+      ((ketReducedWf_iff z).mp (dw.2.2 ξ oξ)))⟩
+  have hK : M.IsSetFunctionFromTo J h X K := ⟨hf.1,hf.2.1,fun a ax => by
+    obtain ⟨V,_,av⟩ := hf.2.2 a ax; exact ⟨V,(kr V).mpr (rowwf a V av),av⟩⟩
+  obtain ⟨W,wlim,ww⟩ := ketonen_limit_exists z uw xu (fun a ax => by
+    obtain ⟨V,_,av⟩ := hK.2.2 a ax; exact ⟨V,av,rowwf a V av⟩) hf.1
+  exact ⟨K,h,W,kr,hK,all,wlim,ww,X,h,xu,fn0_of_function_l (ZF.modelsKP z) hK,
+    fun a _ V _ av => (all a V av).2.2,fun B BW => ((wlim B).mp BW).2⟩
+
+#print axioms stratum_high_wellfounded_threshold
+#print axioms canonical_stratum_ketonen_predecessor
+
+/-- Unconditional, arbitrarily high strict Ketonen descent on actual
+regulars. The upper filter is the weakly normal club atom on the measured
+cofinality γ. The lower filter is the limit of the canonical local
+pushforwards of one and the same actual normal D on γ. -/
+theorem rankBerkeley_unbounded_canonical_Ketonen_strata {ω lam b : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) (ob : M.IsOrdinal b) :
+    ∃ γ μ X U D K h W, M.mem b γ ∧ M.mem γ μ ∧ M.IsRegularCardinal J γ ∧
+      M.IsRegularCardinal J μ ∧ StratumNormalMeasure J γ D ∧ StratumAtomPiece J γ μ X ∧
+      Oc_slice_d μ X U ∧ StratumSeedWeak J μ U ∧
+      (∀ V, M.mem V K ↔ KetWfFilter (M := M) μ V) ∧ M.IsSetFunctionFromTo J h X K ∧
+      (∀ a V, M.PairMember J a V h → StratumLadderPush J γ μ D a V ∧
+        Maximal_d (ℳ := M) μ V ∧ M.mem a V) ∧ KetLimit (M := M) μ μ U h W ∧
+      KetWfFilter (M := M) μ W ∧ KetWfFilter (M := M) μ U ∧ KetLt (M := M) K W U := by
+  obtain ⟨c,oc,lc,full⟩ := stratum_high_wellfounded_threshold z hw rb
+  obtainₛ T,t := ⟪{b,b}⟫
+  obtain ⟨k,ok,ck,up⟩ := ordinal_member_bound z oc T
+  have bk := up b ((t b).mpr (.inl rfl)) ob
+  obtain ⟨e,ke,oe,asc⟩ := asc_unbounded_of_ordinary z hw rb ok
+  have ce := oe.transitive k ke c ck
+  have we := oe.transitive c ce ω (oc.transitive lam lc ω rb.2.1)
+  obtain ⟨γ,μ,X,U,_,eg,gm,rg,rm,_,atX,XU,sl,ul,wn,_,⟨D,nd⟩,_⟩ :=
+    rankBerkeley_unbounded_measured_weak_normal_atomic_stratum z hw rb oe
+  have wg := rg.1.1.transitive e eg ω we
+  have wm := rm.1.1.transitive γ gm ω wg
+  have du : Maximal_d (ℳ := M) γ D := ⟨nd.1,nd.2.1,nd.2.2.1⟩
+  have uu : Maximal_d (ℳ := M) μ U := ul
+  have kd := full γ γ D rg.1.1 wg rg.1.1 (rg.1.1.transitive e eg c ce) du
+    (normal_ultra_complete z rg du nd.2.2.2.1 nd.2.2.2.2)
+  obtain ⟨F,fil,_,read,complete⟩ := ordinaryClubFilter_exists_and_complete z hw oe we asc rm
+    (rm.1.1.transitive e (rm.1.1.transitive γ gm e eg))
+  have comp := atom_extension_complete z (B := X) fil complete (F := F) (U := U) (fun A => (sl A).trans
+    ⟨fun ⟨am,C,cc,inc⟩ => ⟨am,C,(read C).mpr ⟨cc.1.1,C,cc,fun _ p => p⟩,fun a ac ax => inc a ax ac⟩,
+     fun ⟨am,G,gF,inc⟩ => by obtain ⟨_,C,cc,cg⟩ := (read G).mp gF
+                             exact ⟨am,C,cc,fun a ax ac => inc a (cg a ac) ax⟩⟩)
+  have ku := full μ e U rm.1.1 wm oe ce uu comp
+  obtain ⟨K,h,W,kr,hK,all,wl,kw,lt⟩ := canonical_stratum_ketonen_predecessor z hw wg rg rm.1.1
+    atX.1.1 atX.2.1 du nd.2.2.2.2 kd ku XU
+  exact ⟨γ,μ,X,U,D,K,h,W,rg.1.1.transitive e eg b (oe.transitive k ke b bk),gm,rg,rm,nd,
+    atX,sl,wn,kr,hK,all,wl,kw,ku,lt⟩
+
+#print axioms rankBerkeley_unbounded_canonical_Ketonen_strata
 
 end Goldberg.Internal

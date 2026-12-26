@@ -321,4 +321,135 @@ theorem rankBerkeley_unbounded_single_stratum_weak_normal_seed
 
 #print axioms rankBerkeley_unbounded_single_stratum_weak_normal_seed
 
+/-- If the actual large carrier H is fixed, its elements cannot all be fixed.
+This is ambient internal injection, not a metatheoretic enumeration. -/
+theorem selfmap_moves_member_of_fixed_large_carrier
+    {ω lam k k' H F α V c R g : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J α V) (lim : M.IsLimitOrdinal α)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V g)
+    (ol : M.IsOrdinal lam) (kl : M.mem k lam) (ek : Rd_entry_d k k' g)
+    (jump : M.mem k k') (fixed : ∀ i, M.mem i k → Rd_entry_d i i g)
+    (eH : Rd_entry_d H H g) (big : M.IsSetInjectionFromTo J F lam H) :
+    ∃ x, M.mem x H ∧ ¬ Rd_entry_d x x g := by
+  apply Classical.byContradiction
+  intro no
+  have fix x (xH : M.mem x H) : Rd_entry_d x x g :=
+    Classical.byContradiction (fun h => no ⟨x,xH,h⟩)
+  obtainₛ f,r := ⟪F ↾ k⟫ using J
+  have fn := r.isSetFunctionFromTo big.1 (ol.transitive k kl)
+  have inj : M.IsSetInjectionFromTo J f k H := ⟨fn,fun i j y iy jy =>
+    big.2 i j y ((r.2 i y).mp iy).2 ((r.2 j y).mp jy).2⟩
+  have tv := v_transitive_l J rk
+  have HV := map.1.1.input_mem_of_pairMember eH
+  have kV := map.1.1.input_mem_of_pairMember ek
+  obtain ⟨Z,ZV,kZ,HZ⟩ := v_joint_bound_l J rk kV HV
+  have fV := v_relation_mem_l J rk lim ZV (F := f) (fun q hq => by
+    obtain ⟨i,y,pr⟩ := fn.1.1 q hq
+    have iy : M.PairMember J i y f := ⟨q,pr,hq⟩
+    exact ⟨i,kZ i (fn.input_mem_of_pairMember iy),y,HZ y (fn.output_mem_of_pairMember iy),pr⟩)
+  obtain ⟨f',_,ef⟩ := map.1.1.2.2 f fV
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tv src src map
+  have q := bd (co_inj0_m (.bound 0 : Term 3) (.bound 1) (.bound 2)) (co_inj0_delta_l ..) (by decide)
+    (triple M k H f) (triple M k' H f') (Fin.cases ek (Fin.cases eH (Fin.cases ef (fun i => Fin.elim0 i))))
+  rw [co_inj0_sat_l z.1,co_inj0_sat_l z.1] at q
+  have inj' := (co_inj0_iff_l (ZF.modelsKP z)).mp (q.mp ((co_inj0_iff_l (ZF.modelsKP z)).mpr inj))
+  obtain ⟨y,yH,ky⟩ := inj'.1.2.2 k jump
+  have ey := fix y yH
+  have tr := bd (outputHasPreimage_m (.bound 0 : Term 3) (.bound 1) (.bound 2))
+    (.existsMem _ (rd_entry0_delta_l ..)) (by decide)
+    (triple M k y f) (triple M k' y f') (Fin.cases ek (Fin.cases ey (Fin.cases ef (fun i => Fin.elim0 i))))
+  rw [outputHasPreimage_sat_l z.1,outputHasPreimage_sat_l z.1] at tr
+  obtain ⟨i,ik,iy⟩ := tr.mpr ⟨k,jump,ky⟩
+  exact KP.mem_irrefl_d (ZF.modelsKP z) k ((inj'.2 i k y ((map.entry_l z hw tv tv src src (fixed i ik) ey ef).mp iy) ky) ▸ ik)
+
+private set_predicate CoverComplement / coverComplement_m (δ f i B) in M :=
+  ⟪∃ X, rd_entry0_sat_l(i,X,f) ∧ ∀ a, a ∈ B ↔ a ∈ δ ∧ ¬ a ∈ X⟫
+
+/-- Any actual short ordinal-indexed cover of a U-member has a selected row.
+There is no choice of representatives: f must already be an internal graph.
+The rows need not be disjoint for the selection assertion itself. -/
+theorem complete_ultra_selects_actual_cover
+    {μ k n U S f P : M.Domain}
+    (ul : Maximal_d (ℳ := M) μ U) (complete : OrdComplete z k U) (nk : M.mem n k)
+    (pow : M.IsPowerSetOf P μ) (fn : M.IsSetFunctionFromTo J f n P) (SU : M.mem S U)
+    (cover : ∀ x, M.mem x S → ∃ i X, M.mem i n ∧ M.PairMember J i X f ∧ M.mem x X) :
+    ∃ i X, M.mem i n ∧ M.PairMember J i X f ∧ M.mem X U := by
+  apply Classical.byContradiction
+  intro no
+  obtainₛ h,hf,read := ⟪i ∈ n ↦ B ∈ U | CoverComplement(μ,f,i,B) ∧ B ∈ U⟫
+  · intro i hi
+    obtain ⟨X,XP,iX⟩ := fn.2.2 i hi
+    obtainₛ B,br := ⟪a ∈ μ | ¬ a ∈ X⟫
+    rcases maximal_decides_d (ZF.modelsKP z) pow ul ((pow X).mp XP) br with XU | BU
+    · exact (no ⟨i,X,hi,iX,XU⟩).elim
+    · exact ⟨B,⟨X,iX,br⟩,BU⟩
+  · intro i _ A B ha hb
+    obtain ⟨⟨X,iX,ar⟩,_⟩ := ha
+    obtain ⟨⟨Y,iY,br⟩,_⟩ := hb
+    obtain rfl := fn.1.2 i X Y iX iY
+    exact z.1.eq_of_same_members A B (fun a => (ar a).trans (br a).symm)
+  obtain ⟨D,DU,all⟩ := complete n h nk hf
+  obtain ⟨A,AU,aD,aS⟩ := ul.1.2.2.2 D S DU SU
+  obtain ⟨x,xa⟩ := ul.2.1 A AU
+  obtain ⟨i,X,hi,iX,xX⟩ := cover x (aS x xa)
+  obtain ⟨B,_,iB⟩ := hf.2.2 i hi
+  obtain ⟨⟨Y,iY,br⟩,_⟩ := ((read i B).mp iB).2
+  obtain rfl := fn.1.2 i X Y iX iY
+  exact ((br x).mp (all i B hi iB x (aD x xa))).2 xX
+
+#print axioms selfmap_moves_member_of_fixed_large_carrier
+#print axioms complete_ultra_selects_actual_cover
+
+/-- Endpoint of homogenizing the *length of an actual atom decomposition*. If the
+large H is fixed by j and its pairs admit covers of size below a fixed v<crit(j),
+the real supremum seed selects a piece having the stated property. The covers
+need only exist one pair at a time, and need only cover modulo a native club.
+In particular this does not claim to produce the marked homogeneous H. -/
+theorem orbit_seed_selects_actual_piece
+    {ω lam k k' H F α V c R g b v : M.Domain}
+    (Piece : M.Domain → M.Domain → M.Domain → Prop)
+    (hw : M.IsOmega ω) (rk : V_d J α V) (lim : M.IsLimitOrdinal α)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V g)
+    (ol : M.IsOrdinal lam) (kl : M.mem k lam) (ek : Rd_entry_d k k' g)
+    (jump : M.mem k k') (fixed : ∀ i, M.mem i k → Rd_entry_d i i g)
+    (eH : Rd_entry_d H H g) (big : M.IsSetInjectionFromTo J F lam H)
+    (members : ∀ x, M.mem x H → M.mem b x ∧ M.IsRegularCardinal J x) (vk : M.mem v k)
+    (covers : ∀ γ μ, M.mem γ H → M.mem μ H → M.mem γ μ → ∃ C f P,
+      Oc_club_d μ C ∧ M.IsPowerSetOf P μ ∧ M.IsSetFunctionFromTo J f v P ∧
+      (∀ x, M.mem x C → M.IsCofinality J γ x →
+        ∃ i X, M.mem i v ∧ M.PairMember J i X f ∧ M.mem x X) ∧
+      ∀ i X, M.mem i v → M.PairMember J i X f → Piece γ μ X) :
+    ∃ γ μ ν U X, M.mem γ H ∧ M.mem μ H ∧ M.mem ν H ∧ M.mem b γ ∧
+      Rd_entry_d γ μ g ∧ M.mem γ μ ∧ Rd_entry_d μ ν g ∧ M.mem μ ν ∧
+      Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧
+      SeedWeakNormal z μ U ∧ OrdComplete z k U ∧ M.mem X U ∧ Piece γ μ X := by
+  obtain ⟨γ,γH,ne⟩ :=
+    selfmap_moves_member_of_fixed_large_carrier z hw rk lim src map ol kl ek jump fixed eH big
+  have tr := v_transitive_l J rk
+  have HV := map.1.1.input_mem_of_pairMember eH
+  obtain ⟨μ,μV,eγ⟩ := map.1.1.2.2 γ (tr H HV γ γH)
+  obtain ⟨ν,_,eμ⟩ := map.1.1.2.2 μ μV
+  have μH := (map.member_l J z hw src src eγ eH).mp γH
+  have νH := (map.member_l J z hw src src eμ eH).mp μH
+  obtain ⟨bγ,rγ⟩ := members γ γH
+  have rμ := (members μ μH).2
+  have γμ : M.mem γ μ := by
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) rγ.1.1 rμ.1.1 with eq | up | down
+    · exact (ne (eq.symm ▸ eγ)).elim
+    · exact up
+    · exact (KP.mem_irrefl_d (ZF.modelsKP z) μ (map.ordinal_le_l z hw tr tr src src eγ rγ.1.1 μ down)).elim
+  have μν := (map.member_l J z hw src src eγ eμ).mp γμ
+  obtain ⟨θ,U,θν,cf,memU,ul,clubs,wn⟩ := regular_image_weakly_normal_seed z hw rk lim rk
+    src src map rμ (members ν νH).2 eμ μν
+  obtain ⟨S,SU,spec⟩ := seed_contains_exact_cofinality_of_image z hw rk lim rk lim
+    src src map eμ eγ θν cf rγ.1.1 rfl memU
+  have complete := exact_seed_complete_at_critical_point z hw rk lim src map eμ θν (ol.mem kl) fixed memU
+  obtain ⟨C,f,P,cb,pow,fn,covered,good⟩ := covers γ μ γH μH γμ
+  obtain ⟨A,AU,aC,aS⟩ := ul.1.2.2.2 C S (clubs C cb) SU
+  obtain ⟨i,X,hi,iX,XU⟩ := complete_ultra_selects_actual_cover z ul complete vk pow fn AU
+    (fun x hx => covered x (aC x hx) (((spec x).mp (aS x hx)).2))
+  exact ⟨γ,μ,ν,U,X,γH,μH,νH,bγ,eγ,γμ,eμ,μν,ul,clubs,wn,complete,XU,good i X hi iX⟩
+
+#print axioms orbit_seed_selects_actual_piece
+
 end Goldberg.Internal

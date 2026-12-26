@@ -53,6 +53,14 @@ import Goldberg.Q52NormalKetonenStrata
 import Goldberg.Q52SparseClubCompleteness
 import Goldberg.Q52SparseSampleCompleteness
 import Goldberg.Q52SparseSuccessor
+import Goldberg.Q52HighSmallSource
+import Goldberg.Q52InvariantTrace
+import Goldberg.Q52LadderComposition
+import Goldberg.Q52NonstationaryCompleteness
+import Goldberg.Q52NormalCone
+import Goldberg.Q52OmegaClubCoding
+import Goldberg.Q52SingularASCCollection
+import Goldberg.Q52SmallColorRange
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/

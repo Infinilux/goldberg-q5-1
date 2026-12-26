@@ -1,4 +1,4 @@
-import Goldberg.ClosureReflection
+import Goldberg.RestrictedWitness
 import Goldberg.Reduction
 import Goldberg.Clubs
 

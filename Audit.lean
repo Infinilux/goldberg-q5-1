@@ -36,3 +36,9 @@ import Goldberg
 #print axioms Goldberg.Internal.graphFull_double
 #print axioms Goldberg.Internal.graphCloses_restrict
 #print axioms Goldberg.Internal.downRank_of_restriction
+#print axioms Goldberg.Internal.closed_restriction_mem_rank
+#print axioms Goldberg.Internal.graphCloses_absolute
+#print axioms Goldberg.Internal.graphEntry_absolute
+#print axioms Goldberg.Internal.graph_restriction_mem_rank
+#print axioms Goldberg.Internal.decode_local_witness
+#print axioms Goldberg.Internal.reflect_local_witness

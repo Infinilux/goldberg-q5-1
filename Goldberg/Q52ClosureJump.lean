@@ -982,4 +982,146 @@ theorem singular_crossing_is_sup_of_fixed_regulars
 #print axioms regular_in_interval_of_rank_image
 #print axioms singular_crossing_is_sup_of_fixed_regulars
 
+private set_predicate RangeInRegInterval / rangeInRegInterval_m (k b r f) in M :=
+  ⟪∀ i ∈ k, ∃ y ∈ r, b ∈ y ∧ AltRegular(y) ∧ rd_entry0_sat_l(i,y,f)⟫
+
+private set_predicate OutputHasPreimage / outputHasPreimage_m (k y f) in M :=
+  ⟪∃ i ∈ k, rd_entry0_sat_l(i,y,f)⟫
+
+/-- A regular limit of regular cardinals cannot be the *first* moved
+regular above a fixed b when the graph has a smaller critical point.
+No enumeration of the proper class of regulars is needed: bound a
+k-sized injection into the cofinal regulars, then reflect the extra
+value of its image function at the missing index k. -/
+theorem regular_limit_has_prior_moved_regular_of_lower_crit
+    {ω μ ν b k k' α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (rμ : M.IsRegularCardinal J μ) (eμ : Rd_entry_d μ ν g)
+    (bμ : M.mem b μ) (eb : Rd_entry_d b b g)
+    (kμ : M.mem k μ) (ek : Rd_entry_d k k' g) (kk' : M.mem k k')
+    (crit : ∀ i, M.mem i k → Rd_entry_d i i g)
+    (cof : ∀ x, M.mem x μ → ∃ r, M.mem x r ∧ M.mem r μ ∧ M.IsRegularCardinal J r) :
+    ∃ r, M.mem b r ∧ M.mem r μ ∧ M.IsRegularCardinal J r ∧ ¬Rd_entry_d r r g := by
+  classical
+  apply Classical.byContradiction
+  intro no
+  have fix (r) (br : M.mem b r) (rm : M.mem r μ) (rr : M.IsRegularCardinal J r) :
+      Rd_entry_d r r g := Classical.byContradiction (fun nf => no ⟨r,br,rm,rr,nf⟩)
+  have kp := ZF.modelsKP z
+  have om := rμ.1.1
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  have tail (x) (xm : M.mem x μ) : ∃ r, M.mem x r ∧ M.mem b r ∧ M.mem r μ ∧ M.IsRegularCardinal J r := by
+    rcases om.compare_eq_l z.1 xm bμ with eq | xb | bx
+    · obtain ⟨r,xr,rm,rr⟩ := cof x xm
+      exact ⟨r,xr,eq ▸ xr,rm,rr⟩
+    · obtain ⟨r,br,rm,rr⟩ := cof b bμ
+      exact ⟨r,(om.mem rm).transitive b br x xb,br,rm,rr⟩
+    · obtain ⟨r,xr,rm,rr⟩ := cof x xm
+      exact ⟨r,xr,(om.mem rm).transitive x xr b bx,rm,rr⟩
+  obtainₛ S,hS := ⟪r ∈ μ | b ∈ r ∧ Formula.satisfies_isRegularCardinal_iff(r)⟫ using J
+  have sub : M.MemberSubset S μ := fun r hr => ((hS r).mp hr).1
+  obtain ⟨p,F,cp,bj⟩ := ZF.bounded_cardinal_l J z om (ZF.exists_inclusionInjection z J sub)
+  have fst := bj.1.1
+  have fμ : M.IsSetFunctionFromTo J F p μ := ⟨fst.1,fst.2.1,fun i hi => by
+    obtain ⟨y,ys,iy⟩ := fst.2.2 i hi
+    exact ⟨y,sub y ys,iy⟩⟩
+  have ksub : M.MemberSubset k p := by
+    rcases KP.ordinal_trichotomy_l kp (om.mem kμ) cp.1 with e | h | h
+    · exact e ▸ fun _ => id
+    · exact cp.1.transitive k h
+    · obtain ⟨t,tm,fb⟩ := ZF.ord_range_bound_l J z rμ (om.transitive k kμ p h)
+        (ZF.exists_inclusionInjection z J (fun _ => id)) fμ
+      obtain ⟨r,tr,br,rm,rr⟩ := tail t tm
+      obtain ⟨i,_,ir⟩ := bj.2 r ((hS r).mpr ⟨rm,br,rr⟩)
+      exact (KP.mem_irrefl_d kp t ((om.mem tm).transitive r (fb.output_mem_of_pairMember ir) t tr)).elim
+  obtainₛ f,hf := ⟪F ↾ k⟫ using J
+  have fn := hf.isSetFunctionFromTo fμ ksub
+  have finj : M.IsSetInjectionFromTo J f k μ := ⟨fn,fun i j y iy jy =>
+    bj.1.2 i j y ((hf.2 i y).mp iy).2 ((hf.2 j y).mp jy).2⟩
+  obtain ⟨u,um,bound⟩ := ZF.ord_range_bound_l J z rμ kμ (ZF.exists_inclusionInjection z J (fun _ => id)) fn
+  obtain ⟨r,ur,br,rm,rr⟩ := tail u um
+  have er := fix r br rm rr
+  have fV : M.mem f V := v_relation_mem_l J hV lV μV (fun q hq => by
+    obtain ⟨i,y,pr⟩ := fn.1.1 q hq
+    have iy : M.PairMember J i y f := ⟨q,pr,hq⟩
+    exact ⟨i,om.transitive k kμ i (fn.input_mem_of_pairMember iy),y,fn.output_mem_of_pairMember iy,pr⟩)
+  obtain ⟨f',f'W,ef⟩ := map.1.1.2.2 f fV
+  have inj := bd (co_inj0_m (.bound 0 : Term 3) (.bound 1) (.bound 2)) (co_inj0_delta_l ..) (by decide)
+    (triple M k μ f) (triple M k' ν f') (Fin.cases ek (Fin.cases eμ (Fin.cases ef (fun j => Fin.elim0 j))))
+  rw [co_inj0_sat_l z.1,co_inj0_sat_l z.1] at inj
+  have inj' := (co_inj0_iff_l kp).mp (inj.mp ((co_inj0_iff_l kp).mpr finj))
+  have kV := map.1.1.input_mem_of_pairMember ek
+  have k'W := map.1.1.output_mem_of_pairMember ek
+  have bV := map.1.1.input_mem_of_pairMember eb
+  have bW := map.1.1.output_mem_of_pairMember eb
+  have rV := map.1.1.input_mem_of_pairMember er
+  have rW := map.1.1.output_mem_of_pairMember er
+  let vn : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨k,kV⟩⟩
+  let wn : Nonempty {x : M.Domain // M.mem x W} := ⟨⟨k',k'W⟩⟩
+  let ρ : Env (rt_model_l V vn) 4 :=
+    ⟨Fin.cases ⟨k,kV⟩ (Fin.cases ⟨b,bV⟩ (Fin.cases ⟨r,rV⟩ (fun _ => ⟨f,fV⟩))),fun _ => ⟨k,kV⟩⟩
+  let τ : Env (rt_model_l W wn) 4 :=
+    ⟨Fin.cases ⟨k',k'W⟩ (Fin.cases ⟨b,bW⟩ (Fin.cases ⟨r,rW⟩ (fun _ => ⟨f',f'W⟩))),fun _ => ⟨k',k'W⟩⟩
+  obtainₛ e,he := ⟪∅[M]⟫
+  have tr := spred_source_l J z hw
+    ⟨c,R,d,T,src.empty_pred_l J he,dst.empty_pred_l J he,map⟩ vn wn
+    (rangeInRegInterval_m (.bound 0) (.bound 1) (.bound 2) (.bound 3)) (by decide) ρ τ
+    (Fin.cases ek (Fin.cases eb (Fin.cases er (fun _ => ef))))
+  rw [rangeInRegInterval_sat_l (rt_model_ext_l z.1 tv vn),rangeInRegInterval_sat_l (rt_model_ext_l z.1 tw wn)] at tr
+  have arv : RangeInRegInterval (M := rt_model_l V vn) ⟨k,kV⟩ ⟨b,bV⟩ ⟨r,rV⟩ ⟨f,fV⟩ := by
+    intro i ik
+    obtain ⟨y,_,iy⟩ := fn.2.2 i.val ik
+    have yS := fst.output_mem_of_pairMember ((hf.2 i.val y).mp iy).2
+    obtain ⟨_,by',ry⟩ := (hS y).mp yS
+    have yr := rr.1.1.transitive u ur y (bound.output_mem_of_pairMember iy)
+    let yv : (rt_model_l V vn).Domain := ⟨y,tv r rV y yr⟩
+    have ent := rt_model_delta_l tv vn (rd_entry0_delta_l (.bound 0 : Term 3) (.bound 1) (.bound 2))
+      (triple (rt_model_l V vn) i yv ⟨f,fV⟩)
+    rw [rd_entry0_sat_l (rt_model_ext_l z.1 tv vn),rd_entry0_sat_l z.1] at ent
+    exact ⟨yv,yr,by',(altRegular_limitRank_iff z hV lV vn yv).mpr ry,ent.mpr iy⟩
+  let kw : (rt_model_l W wn).Domain := ⟨k,tw k' k'W k kk'⟩
+  obtain ⟨y,yr,by',ry,kyw⟩ := tr.mp arv kw kk'
+  have yr' : M.mem y.val r := yr
+  have ey := fix y.val by' (om.transitive r rm y.val yr') ((altRegular_limitRank_iff z hW lW wn y).mp ry)
+  have ent := rt_model_delta_l tw wn (rd_entry0_delta_l (.bound 0 : Term 3) (.bound 1) (.bound 2))
+    (triple (rt_model_l W wn) kw y ⟨f',f'W⟩)
+  rw [rd_entry0_sat_l (rt_model_ext_l z.1 tw wn),rd_entry0_sat_l z.1] at ent
+  have ky : Rd_entry_d k y.val f' := ent.mp kyw
+  have t := bd (outputHasPreimage_m (.bound 0 : Term 3) (.bound 1) (.bound 2))
+    (.existsMem _ (rd_entry0_delta_l ..)) (by decide)
+    (triple M k y.val f) (triple M k' y.val f') (Fin.cases ek (Fin.cases ey (Fin.cases ef (fun i => Fin.elim0 i))))
+  rw [outputHasPreimage_sat_l z.1,outputHasPreimage_sat_l z.1] at t
+  obtain ⟨i,ik,iy⟩ := t.mpr ⟨k,kk',ky⟩
+  have iy' := (map.entry_l z hw tv tw src dst (crit i ik) ey ef).mp iy
+  exact KP.mem_irrefl_d kp k ((inj'.2 i k y.val iy' ky) ▸ ik)
+
+/-- In particular the first moved regular above b is never the desired
+weak Mahlo when the same graph has a critical point below it. -/
+theorem least_moved_regular_not_weaklyMahlo_of_lower_crit
+    {ω μ ν b k k' α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (eμ : Rd_entry_d μ ν g) (bμ : M.mem b μ) (eb : Rd_entry_d b b g)
+    (kμ : M.mem k μ) (ek : Rd_entry_d k k' g) (kk' : M.mem k k')
+    (crit : ∀ i, M.mem i k → Rd_entry_d i i g)
+    (fixedBelow : ∀ r, M.mem b r → M.mem r μ → M.IsRegularCardinal J r → Rd_entry_d r r g) :
+    ¬ WeaklyMahlo z ω μ := by
+  intro mh
+  have co (x) (xm : M.mem x μ) : ∃ r, M.mem x r ∧ M.mem r μ ∧ M.IsRegularCardinal J r := by
+    obtain ⟨C,cc,tail⟩ := oc_tail_club_l (ZF.modelsKP z) mh.2.1.isLimitOrdinal xm
+    obtain ⟨r,rc,rr⟩ := mh.2.2 C cc
+    exact ⟨r,((tail r).mp rc).2,((tail r).mp rc).1,rr⟩
+  obtain ⟨r,br,rm,rr,notfixed⟩ := regular_limit_has_prior_moved_regular_of_lower_crit z hw hV lV
+    hW lW src dst map mh.2.1 eμ bμ eb kμ ek kk' crit co
+  exact notfixed (fixedBelow r br rm rr)
+
+#print axioms regular_limit_has_prior_moved_regular_of_lower_crit
+#print axioms least_moved_regular_not_weaklyMahlo_of_lower_crit
+
 end Goldberg.Internal

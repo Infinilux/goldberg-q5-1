@@ -1,5 +1,6 @@
 import Goldberg.Q52SampleMeasure
 import Goldberg.Q52ClubCompleteness
+import Goldberg.Q52FixedStratum
 import Goldberg.Q52WellorderedUltrafilters
 import Goldberg.ClosedParameterAnswer
 import YesMetaZFC.SetTheory.Ideal.ClubIntersection
@@ -764,6 +765,227 @@ theorem sample_normal_seed_of_rankBerkeley
 
 #print axioms sample_min_unbounded_source
 #print axioms sample_normal_seed_of_rankBerkeley
+
+
+/-- Every proper extension of the sample basis is fixed as a full set by
+a rank self-map fixing δ. The common fixed-sample event is independent
+of the extension; atomhood and representative selection are unnecessary. -/
+theorem smap_fixes_sample_ultrafilter
+    {ω δ ρ V c R j X S F G : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (fixδ : Rd_entry_d δ δ j) (p : Presentation J ω δ X S F)
+    (fil : IsFilter_d (ℳ := M) X G) (proper : Proper_d G)
+    (ext : M.MemberSubset F G) :
+    Rd_entry_d X X j ∧ Rd_entry_d G G j ∧
+      ∃ B, M.mem B G ∧ ∀ x, M.mem x B → Rd_entry_d x x j := by
+  obtain ⟨ex,eF⟩ := smap_fixed_presentation z hw wd reg rk lim src map fixδ p
+  obtain ⟨B,BF,fixed,_⟩ := smap_fixed_samples z hw wd reg rk lim src map fixδ p
+  obtainₛ P,pow := ⟪𝒫(X)⟫
+  have ep := smap_fixed_power z hw rk lim src map ex pow
+  have gv := v_subset_mem_l J rk (map.1.1.input_mem_of_pairMember ep)
+    (fun A AG => (pow A).mpr (fil.1 A AG))
+  have gExt := extendsStratum_of_proper_filter pow fil proper ext fil.2.1
+  have eg := smap_fixes_stratum_filter z hw rk src map ex ex ep eF pow gExt gv BF
+    (fun x _ xB => fixed x xB)
+  exact ⟨ex,eg,B,ext B BF,fixed⟩
+
+section FunctionPool
+private set_predicate ActualFunctionPool / actualFunctionPool_m (D μ P g) in M :=
+  ⟪g ∈ P ↔ fn0_sat_l(D,μ,g)⟫
+private theorem actualFunctionPool_delta {n : Nat} (D μ P g : Term n) :
+    Formula.IsDelta0 (actualFunctionPool_m D μ P g) :=
+  .iff (.mem ..) (fn0_delta_l ..)
+private noncomputable def fullFunctionPool_m {n : Nat} (D μ P : Term n) : Formula 1 n :=
+  .forallE (actualFunctionPool_m D.weaken μ.weaken P.weaken .newest)
+private theorem fullFunctionPool_iff
+    {α V : M.Domain} (rk : V_d J α V) (lim : M.IsLimitOrdinal α)
+    (ne : Nonempty {x : M.Domain // M.mem x V})
+    {n : Nat} (ρ : Env (rt_model_l V ne) n) (D μ P : Term n) :
+    Formula.satisfies ρ (fullFunctionPool_m D μ P) ↔
+      ∀ g, M.mem g (P.eval ρ).val ↔ Fn0_d (D.eval ρ).val (μ.eval ρ).val g := by
+  let K := ZF.modelsKP z
+  have tv := v_transitive_l J rk
+  have read (g : (rt_model_l V ne).Domain) :
+      Formula.satisfies (ρ.push g) (actualFunctionPool_m D.weaken μ.weaken P.weaken .newest) ↔
+      ActualFunctionPool (P := (P.eval ρ).val) (D.eval ρ).val (μ.eval ρ).val g.val := by
+    have t := rt_model_delta_l tv ne (actualFunctionPool_delta D.weaken μ.weaken P.weaken .newest) (ρ.push g)
+    rw [actualFunctionPool_sat_l (M := M) (hE := z.1)] at t
+    have terms (A : Term n) :
+        A.weaken.eval (image_env_l Subtype.val (ρ.push g)) = (A.eval ρ).val := by
+      cases A <;> rfl
+    rw [terms,terms,terms] at t
+    exact t
+  simp only [fullFunctionPool_m,Formula.satisfies_forall_iff,read]
+  constructor
+  · intro h g
+    constructor
+    · intro gp
+      exact (h ⟨g,tv _ (P.eval ρ).property g gp⟩).mp gp
+    · intro fn
+      obtain ⟨F,FV,fr⟩ := v_fspace_exists_l J K rk lim (D.eval ρ).property (μ.eval ρ).property
+      exact (h ⟨g,tv F FV g ((fr g).mpr fn)⟩).mpr fn
+  · intro h g
+    exact h g.val
+end FunctionPool
+
+/-- The entire internal function space is fixed, including functions
+not individually in the range of the elementary map. -/
+theorem smap_fixed_function_pool
+    {ω ρ V c R j D μ : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (ed : Rd_entry_d D D j) (eμ : Rd_entry_d μ μ j) :
+    ∃ P, Rd_entry_d P P j ∧ ∀ g, M.mem g P ↔ M.IsSetFunctionFromTo J g D μ := by
+  let K := ZF.modelsKP z
+  let dv := map.1.1.input_mem_of_pairMember ed
+  let mv := map.1.1.input_mem_of_pairMember eμ
+  obtain ⟨P,PV,pool⟩ := v_fspace_exists_l J K rk lim dv mv
+  obtain ⟨P',P'V,eP⟩ := map.1.1.2.2 P PV
+  let ne : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨D,dv⟩⟩
+  let env : Env (rt_model_l V ne) 3 := triple (rt_model_l V ne) ⟨D,dv⟩ ⟨μ,mv⟩ ⟨P,PV⟩
+  let env' : Env (rt_model_l V ne) 3 := triple (rt_model_l V ne) ⟨D,dv⟩ ⟨μ,mv⟩ ⟨P',P'V⟩
+  obtainₛ e,he := ⟪∅[M]⟫
+  have transfer := spred_source_l J z hw
+    ⟨c,R,c,R,src.empty_pred_l J he,src.empty_pred_l J he,map⟩ ne ne
+    (fullFunctionPool_m (.bound 0) (.bound 1) (.bound 2)) (by decide) env env'
+    (Fin.cases ed (Fin.cases eμ (Fin.cases eP (fun i => Fin.elim0 i))))
+  have p' := (fullFunctionPool_iff z rk lim ne env' (.bound 0) (.bound 1) (.bound 2)).mp
+    (transfer.mp ((fullFunctionPool_iff z rk lim ne env (.bound 0) (.bound 1) (.bound 2)).mpr pool))
+  have eq := z.1.eq_of_same_members P' P (fun g => (p' g).trans (pool g).symm)
+  exact ⟨P,eq ▸ eP,fun g => (pool g).trans ⟨fn0_function_l K,fn0_of_function_l K⟩⟩
+
+#print axioms smap_fixes_sample_ultrafilter
+#print axioms smap_fixed_function_pool
+
+
+set_predicate SourceBoundedUnbounded / sourceBoundedUnbounded_m (μ G h) in M :=
+  ⟪∀ b ∈ μ, ∃ A ∈ G, ∀ x ∈ A, ∃ v ∈ μ, rd_entry0_sat_l(x,v,h) ∧ b ∈ v⟫
+set_predicate SourceBoundedBelow / sourceBoundedBelow_m (μ G g h) in M :=
+  ⟪∃ A ∈ G, ∀ x ∈ A, ∃ v ∈ μ, ∃ w ∈ μ,
+    rd_entry0_sat_l(x,v,g) ∧ rd_entry0_sat_l(x,w,h) ∧ v ∈ w⟫
+set_predicate SourceBoundedConst / sourceBoundedConst_m (μ G g) in M :=
+  ⟪∃ A ∈ G, ∃ v ∈ μ, ∀ x ∈ A, rd_entry0_sat_l(x,v,g)⟫
+set_predicate StrongSourceSeedCode / strongSourceSeedCode_m (μ G P h) in M :=
+  ⟪SourceBoundedUnbounded(μ,G,h) ∧
+    ∀ g ∈ P, SourceBoundedBelow(μ,G,g,h) → SourceBoundedConst(μ,G,g)⟫
+theorem strongSourceSeedCode_delta {n : Nat} (μ G P h : Term n) :
+    Formula.IsDelta0 (strongSourceSeedCode_m μ G P h) :=
+  .conj (.forallMem _ (.existsMem _ (.forallMem _ (.existsMem _
+    (.conj (rd_entry0_delta_l ..) (.mem ..))))))
+    (.forallMem _ (.imp (.existsMem _ (.forallMem _ (.existsMem _ (.existsMem _
+      (.conj (rd_entry0_delta_l ..) (.conj (rd_entry0_delta_l ..) (.mem ..)))))))
+      (.existsMem _ (.existsMem _ (.forallMem _ (rd_entry0_delta_l ..))))))
+
+theorem strongSourceSeedCode_iff {μ G P h D : M.Domain}
+    (ff : M.IsSetFunctionFromTo J h D μ)
+    (pool : ∀ g, M.mem g P ↔ M.IsSetFunctionFromTo J g D μ)
+    (proper : Proper_d G) :
+    StrongSourceSeedCode μ G P h ↔ UnboundedMod μ G h ∧
+      ∀ g, M.IsSetFunctionFromTo J g D μ → BelowMod G g h → LargeConstant G g := by
+  constructor
+  · rintro ⟨un,strong⟩
+    refine ⟨fun b bμ => ?_,fun g gf lt => ?_⟩
+    · obtain ⟨A,AG,ar⟩ := un b bμ
+      exact ⟨A,AG,fun x xa => (ar x xa).imp fun v q => q.2⟩
+    · obtain ⟨A,AG,ar⟩ := lt
+      obtain ⟨B,BG,v,_,br⟩ := strong g ((pool g).mpr gf)
+        ⟨A,AG,fun x xa => by
+          obtain ⟨v,w,xv,xw,vw⟩ := ar x xa
+          exact ⟨v,gf.output_mem_of_pairMember xv,w,ff.output_mem_of_pairMember xw,xv,xw,vw⟩⟩
+      exact ⟨B,BG,v,br⟩
+  · rintro ⟨un,strong⟩
+    refine ⟨fun b bμ => ?_,fun g gp lt => ?_⟩
+    · obtain ⟨A,AG,ar⟩ := un b bμ
+      exact ⟨A,AG,fun x xa => (ar x xa).imp fun v q => ⟨ff.output_mem_of_pairMember q.1,q⟩⟩
+    · have gf := (pool g).mp gp
+      obtain ⟨A,AG,ar⟩ := lt
+      obtain ⟨B,BG,v,br⟩ := strong g gf
+        ⟨A,AG,fun x xa => by
+          obtain ⟨v,_,w,_,xv,xw,vw⟩ := ar x xa
+          exact ⟨v,w,xv,xw,vw⟩⟩
+      obtain ⟨x,xb⟩ := proper B BG
+      exact ⟨B,BG,v,gf.output_mem_of_pairMember (br x xb),br⟩
+
+theorem unbounded_not_large_constant {μ D G h : M.Domain}
+    (ult : Maximal_d (ℳ := M) D G) (ff : M.IsSetFunctionFromTo J h D μ)
+    (un : UnboundedMod μ G h) (nc : LargeConstant G h) : False := by
+  obtain ⟨A,AG,v,ar⟩ := nc
+  obtain ⟨x,xa⟩ := ult.2.1 A AG
+  obtain ⟨B,BG,br⟩ := un v (ff.output_mem_of_pairMember (ar x xa))
+  obtain ⟨C,CG,ca,cb⟩ := ult.1.2.2.2 A B AG BG
+  obtain ⟨y,yc⟩ := ult.2.1 C CG
+  obtain ⟨w,yw,vw⟩ := br y (cb y yc)
+  exact KP.mem_irrefl_d (ZF.modelsKP z) v ((ff.1.2 y w v yw (ar y (ca y yc))) ▸ vw)
+
+/-- A high sample normalization whose cardinal μ is fixed is invariant
+modulo its original sample ultrafilter, and on a genuine large set of
+actual samples the output h(x) is fixed as an ordinal by this very map.
+Neither the graph h nor any particular cofinal witness is assumed fixed. -/
+theorem sample_seed_values_fixed
+    {ω δ μ ρ V c R j X S F G h : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (fixδ : Rd_entry_d δ δ j) (fixμ : Rd_entry_d μ μ j)
+    (oμ : M.IsOrdinal μ) (p : Presentation J ω δ X S F)
+    (ult : Maximal_d (ℳ := M) X G) (ext : M.MemberSubset F G)
+    (hf : M.IsSetFunctionFromTo J h X μ) (un : UnboundedMod μ G h)
+    (strong : ∀ g, M.IsSetFunctionFromTo J g X μ → BelowMod G g h → LargeConstant G g) :
+    ∃ h' B, Rd_entry_d h h' j ∧ M.mem B G ∧
+      (∀ x, M.mem x B → Rd_entry_d x x j) ∧
+      (∀ x v, M.mem x B → M.PairMember J x v h →
+        M.PairMember J x v h' ∧ Rd_entry_d v v j) := by
+  let K := ZF.modelsKP z
+  have tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  obtain ⟨ex,eG,A,AG,fixed⟩ := smap_fixes_sample_ultrafilter z hw wd reg rk lim src map fixδ p ult.1 ult.2.1 ext
+  obtain ⟨P,eP,pool⟩ := smap_fixed_function_pool z hw rk lim src map ex fixμ
+  have hv := tr P (map.1.1.input_mem_of_pairMember eP) h ((pool h).mpr hf)
+  obtain ⟨h',_,eh⟩ := map.1.1.2.2 h hv
+  have hf' := fn0_function_l K ((map.function_l z hw tr tr src src ex fixμ eh).mp (fn0_of_function_l K hf))
+  have move := bd (strongSourceSeedCode_m (.bound 0) (.bound 1) (.bound 2) (.bound 3))
+    (strongSourceSeedCode_delta ..) (by decide)
+    (quadruple M μ G P h) (quadruple M μ G P h')
+    (Fin.cases fixμ (Fin.cases eG (Fin.cases eP (Fin.cases eh (fun i => Fin.elim0 i)))))
+  rw [strongSourceSeedCode_sat_l (hE := z.1),strongSourceSeedCode_sat_l (hE := z.1)] at move
+  obtain ⟨un',strong'⟩ := (strongSourceSeedCode_iff z hf' pool ult.2.1).mp
+    (move.mp ((strongSourceSeedCode_iff z hf pool ult.2.1).mpr ⟨un,strong⟩))
+  obtainₛ E,er := ⟪x ∈ X | ∃ v ∈ μ, rd_entry0_sat_l(x,v,h) ∧ rd_entry0_sat_l(x,v,h')⟫ using J
+  have ev : M.mem E G := by
+    apply Classical.byContradiction
+    intro no
+    obtainₛ P₀,p₀ := ⟪𝒫(X)⟫
+    obtainₛ C,cr := ⟪x ∈ X | x ∉ E⟫
+    have CG := (maximal_decides_d K p₀ ult (fun x xe => ((er x).mp xe).1) cr).resolve_left no
+    obtain ⟨B,BG,ba,bc⟩ := ult.1.2.2.2 A C AG CG
+    have lt : BelowMod G h h' := by
+      refine ⟨B,BG,fun x xb => ?_⟩
+      obtain ⟨v,vμ,xv⟩ := hf.2.2 x (ult.1.1 B BG x xb)
+      obtain ⟨w,wμ,vw⟩ := map.1.1.2.2 v (tr μ (map.1.1.input_mem_of_pairMember fixμ) v vμ)
+      have xw := (map.entry_l z hw tr tr src src (fixed x (ba x xb)) vw eh).mp xv
+      have le := map.ordinal_le_l z hw tr tr src src vw (oμ.mem vμ)
+      have neq : v ≠ w := fun eq => ((cr x).mp (bc x xb)).2
+        ((er x).mpr ⟨ult.1.1 B BG x xb,v,vμ,xv,eq.symm ▸ xw⟩)
+      have vw' : M.mem v w := by
+        rcases oμ.compare_eq_l z.1 vμ (hf'.output_mem_of_pairMember xw) with e | lt | gt
+        · exact (neq e).elim
+        · exact lt
+        · exact (KP.mem_irrefl_d K w (le w gt)).elim
+      exact ⟨v,w,xv,xw,vw'⟩
+    exact unbounded_not_large_constant z ult hf un (strong' h hf lt)
+  obtain ⟨B,BG,ba,be⟩ := ult.1.2.2.2 A E AG ev
+  refine ⟨h',B,eh,BG,fun x xb => fixed x (ba x xb),fun x v xb xv => ?_⟩
+  obtain ⟨_,u,_,xu,xu'⟩ := (er x).mp (be x xb)
+  obtain rfl := hf.1.2 x v u xv xu
+  obtain ⟨w,_,vw⟩ := map.1.1.2.2 v
+    (tr μ (map.1.1.input_mem_of_pairMember fixμ) v (hf.output_mem_of_pairMember xv))
+  have xw := (map.entry_l z hw tr tr src src (fixed x (ba x xb)) vw eh).mp xv
+  exact ⟨xu',(hf'.1.2 x w v xw xu') ▸ vw⟩
+
+#print axioms strongSourceSeedCode_iff
+#print axioms sample_seed_values_fixed
 
 #print axioms actual_successor_compression_carrier_not_atomic
 

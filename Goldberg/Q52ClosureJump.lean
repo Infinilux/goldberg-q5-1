@@ -798,4 +798,107 @@ theorem first_moved_regular_or_singular_cardinal_gap
 #print axioms first_crossing_of_cardinal_is_cardinal
 #print axioms first_moved_regular_or_singular_cardinal_gap
 
+/-- At an ASC marker the regular cardinals of the ambient ZF model
+are cofinal below the marker. The regular to be pulled back is furnished
+by rank Berkeley; regularity is absolute in both limit ranks. -/
+theorem regulars_unbounded_below_asc_marker {ω lam b : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ob : M.IsOrdinal b) (asc : AlmostSupercompactLimit z ω b) :
+    ∀ t, M.mem t b → ∃ r, M.mem t r ∧ M.mem r b ∧ M.IsRegularCardinal J r := by
+  obtain ⟨ν,bν,rν⟩ := unbounded_regulars_of_rankBerkeley z hw rb b ob
+  obtain ⟨β,W,hW,lW,νW,_,_,_⟩ :=
+    limit_rank_for_parameters z (A := ν) (ρ := ν) (lam := b) (ζ := b)
+  have νβ := ZF.v_ordinal_height_l z hW rν.1.1 νW
+  intro t tb
+  obtain ⟨α,V,c,d,R,T,g,r,αb,hV,lV,src,dst,map,et,er⟩ :=
+    asc t β W ν tb (lW.1.transitive ν νβ b bν) hW lW νW
+  have rr := (reg_iff_of_limit_rank_map z hw hV lV hW lW src dst map er).mpr rν
+  have rα := ZF.v_ordinal_height_l z hV rr.1.1 (map.1.1.input_mem_of_pairMember er)
+  exact ⟨r,(map.member_l J z hw src dst et er).mpr (rν.1.1.transitive b bν t tb),
+    ob.transitive α αb r rα,rr⟩
+
+/-- A cardinal a above the marker with cofinality below it is an actual
+limit cardinal (not just a limit ordinal). For small predecessors use the
+cofinal regulars below the marker; for other predecessors use Goldberg 2.18. -/
+theorem small_cofinality_cardinal_above_asc_is_limit
+    {ω lam b a k : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ob : M.IsOrdinal b) (asc : AlmostSupercompactLimit z ω b) (wb : M.mem ω b)
+    (ba : M.mem b a) (ca : M.IsCardinal J a) (cf : M.IsCofinality J k a)
+    (kb : M.mem k b) : M.IsLimitCardinal J a := by
+  refine ⟨ca,fun x xa => ?_⟩
+  obtain ⟨γ,h,γa,cγ,bj⟩ := ZF.small_enumeration_l J z ca xa
+    (ZF.exists_inclusionInjection z J (fun _ => id))
+  obtain ⟨s,sc,_⟩ := ZF.cardinalSuccessor_existsUnique z J cγ.1
+  obtain ⟨f,fi⟩ := ZF.exists_inverseBijection z J bj
+  have xs := ZF.cardinal_succ_mem_l J z sc (ca.1.mem xa) ⟨f,fi.1⟩
+  rcases sc.2.2 a ca γa with e | sa
+  · subst s
+    exfalso
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) ob cγ.1 with eq | bγ | γb
+    · subst γ
+      have finf : M.IsInfiniteCardinal J ω b :=
+        ⟨cγ,ZF.exists_inclusionInjection z J (ob.transitive ω wb)⟩
+      have bound := asc_successor_cofinality_bound z hw ob asc finf (fun _ => id) sc cf
+      exact KP.mem_irrefl_d (ZF.modelsKP z) k (bound k kb)
+    · have wg := cγ.1.transitive b bγ ω wb
+      have inf : M.IsInfiniteCardinal J ω γ :=
+        ⟨cγ,ZF.exists_inclusionInjection z J (cγ.1.transitive ω wg)⟩
+      have bound := asc_successor_cofinality_bound z hw ob asc inf (cγ.1.transitive b bγ) sc cf
+      exact KP.mem_irrefl_d (ZF.modelsKP z) k (bound k kb)
+    · obtain ⟨r,gr,rb',rr⟩ := regulars_unbounded_below_asc_marker z hw rb ob asc γ γb
+      have ra := ca.1.transitive b ba r rb'
+      rcases sc.2.2 r rr.1 gr with e | ar
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) a (e ▸ ra)
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) a (ca.1.transitive r ra a ar)
+  · exact ⟨s,sa,sc.1,xs⟩
+
+/-- Under a negative answer to 5.2, above every ordinal there must be a
+*moved singular limit cardinal* whose cofinality is moved below an ASC
+marker, and immediately followed in the regulars by the least moved
+regular mu. The internal map strictly bounds its entire initial image
+below mu, yet sends the limit cardinal itself strictly above mu. -/
+theorem question52_or_unbounded_singular_limit_gaps {ω lam : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    Question52 z ω lam ∨ ∀ t, M.IsOrdinal t →
+      ∃ b α β V W c d R T g μ ν a a' k k' v,
+        M.mem t b ∧ AlmostSupercompactLimit z ω b ∧
+        V_d J α V ∧ M.IsLimitOrdinal α ∧ V_d J β W ∧ M.IsLimitOrdinal β ∧
+        Smem_d J c V R ∧ Smem_d J d W T ∧ Smap_d J ω c d V W g ∧
+        Rd_entry_d b b g ∧ M.mem b a ∧ M.mem a μ ∧ M.IsRegularCardinal J μ ∧
+        Rd_entry_d μ ν g ∧ M.mem μ ν ∧ M.IsLimitCardinal J a ∧ M.IsSingularCardinal J a ∧
+        M.IsCofinality J k a ∧ M.mem k b ∧ Rd_entry_d k k' g ∧ M.mem k k' ∧
+        Rd_entry_d a a' g ∧ M.mem μ a' ∧ M.mem v μ ∧
+        (∀ i u, M.mem i a → Rd_entry_d i u g → M.mem u v) ∧
+        (∀ r, M.mem b r → M.mem r μ → M.IsRegularCardinal J r → Rd_entry_d r r g) ∧
+        (∀ r, M.mem a r → M.mem r μ → ¬ M.IsRegularCardinal J r) := by
+  classical
+  by_cases yes : Question52 z ω lam
+  · exact Or.inl yes
+  refine Or.inr (fun t ot => ?_)
+  obtainₛ p,hp := ⟪{ω,lam}⟫
+  obtain ⟨l,ol,tl,bound⟩ := ordinal_member_bound z ot p
+  have wl := bound ω ((hp ω).mpr (.inl rfl)) (hw.isOrdinal (ZF.modelsKP z))
+  have ll := bound lam ((hp lam).mpr (.inr rfl)) rb.1
+  obtain ⟨b,lb,ob,asc⟩ := asc_unbounded_of_ordinary z hw rb ol
+  have wb := ob.transitive l lb ω wl
+  obtain ⟨η,bη,oη,unif⟩ := rankBerkeley_uniform_small_sources_of_prescribed_regular z hw rb ob
+  obtain ⟨m',ην,rm'⟩ := unbounded_regulars_of_rankBerkeley z hw rb η oη
+  obtain ⟨β,W,hW,lW,m'W,_,_,_⟩ :=
+    limit_rank_for_parameters z (A := m') (ρ := m') (lam := b) (ζ := η)
+  obtain ⟨α,V,c,d,R,T,g,m,αη,hV,lV,src,dst,map,eb,bm,mα,rm,em⟩ :=
+    unif m' β W (rm'.1.1.transitive η ην) rm' hW lW m'W
+  have mm' := rm'.1.1.transitive η ην m (oη.transitive α αη m mα)
+  obtain ⟨μ,ν,_,bμ,rμ,eμ,μν,fix,mh | gap⟩ :=
+    first_moved_regular_or_singular_cardinal_gap z hw hV lV hW lW src dst map wb bm eb rm em mm'
+  · exact (yes ⟨μ,rμ.1.1.transitive b bμ lam (ob.transitive l lb lam ll),mh⟩).elim
+  obtain ⟨a,a',k,k',v,ba,aμ,ca,_,cf,_,kb,ek,kk',ea,μa',vμ,cut,noreg⟩ := gap
+  have lima := small_cofinality_cardinal_above_asc_is_limit z hw rb ob asc wb ba ca cf kb
+  exact ⟨b,α,β,V,W,c,d,R,T,g,μ,ν,a,a',k,k',v,ob.transitive l lb t tl,asc,hV,lV,
+    hW,lW,src,dst,map,eb,ba,aμ,rμ,eμ,μν,lima,⟨ca,k,ca.1.transitive b ba k kb,cf⟩,
+    cf,kb,ek,kk',ea,μa',vμ,cut,fix,noreg⟩
+
+#print axioms regulars_unbounded_below_asc_marker
+#print axioms small_cofinality_cardinal_above_asc_is_limit
+#print axioms question52_or_unbounded_singular_limit_gaps
+
 end Goldberg.Internal

@@ -446,4 +446,397 @@ theorem ordinary_club_filter_atomic_of_rankBerkeley
 #print axioms stationary_atom_slice_maximal
 #print axioms ordinary_club_filter_atomic_of_rankBerkeley
 
+
+/-- Limit-only atom representatives are essential at cf ω, where
+reflection can depend on a nonstationary set of successor ordinals. -/
+set_predicate LimitStationaryAtom / limitStationaryAtom_m (δ A) in M :=
+  ⟪Oc_stationary_d(δ,A) ∧ (∀ a ∈ A, Formula.satisfies_isLimitOrdinal_iff(a)) ∧
+    ∀ B, B ⊆ δ → ¬ Oc_splits_d(δ,A,B)⟫
+
+set_predicate ClubFullyReflects / clubFullyReflects_m (δ A B) in M :=
+  ⟪∃ C, Oc_club_d(δ,C) ∧ ∀ a ∈ B, a ∈ C → StationaryCut(A,a)⟫
+
+theorem limit_atom_representative
+    {ω δ F A : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (read : Oc_club_filter_d δ F)
+    (st : Oc_stationary_d δ A)
+    (atm : ∀ B, M.MemberSubset B δ → ¬ Oc_splits_d δ A B) :
+    ∃ B, LimitStationaryAtom δ B ∧ Same M F A B := by
+  have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+  obtain ⟨L,lc,_,lim⟩ := club_accumulation z hw wδ reg dc
+  obtainₛ B,br := ⟪a ∈ A | a ∈ L⟫
+  have bst : Oc_stationary_d δ B := by
+    refine ⟨fun a ab => st.1 a ((br a).mp ab).1,fun C cc => ?_⟩
+    obtain ⟨D,dc,dr⟩ := oc_inter_club_l J z hw wδ reg cc lc
+    obtain ⟨a,aa,aD⟩ := st.2 D dc
+    exact ⟨a,(br a).mpr ⟨aa,((dr a).mp aD).2⟩,((dr a).mp aD).1⟩
+  have batom : ∀ T, M.MemberSubset T δ → ¬ Oc_splits_d δ B T := by
+    intro T td split
+    exact atm T td ⟨td,fun D dc => by
+      obtain ⟨⟨a,ab,ad,at'⟩,b,bb,bd,bt⟩ := split.2 D dc
+      exact ⟨⟨a,((br a).mp ab).1,ad,at'⟩,b,((br b).mp bb).1,bd,bt⟩⟩
+  exact ⟨B,⟨bst,fun a ab => lim a ((br a).mp ab).2,batom⟩,
+    ⟨L,(read L).mpr ⟨lc.1.1,L,lc,fun _ h => h⟩,
+    fun a al => ⟨fun aa => (br a).mpr ⟨aa,al⟩,fun ab => ((br a).mp ab).1⟩⟩⟩
+
+/-- A slice is unchanged when its actual support is changed modulo
+ordinary club. This is a precise equality of filter sets. -/
+theorem atom_slice_eq_of_same
+    {ω δ F A B U V : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (read : Oc_club_filter_d δ F)
+    (same : Same M F A B) (u : Oc_slice_d δ A U) (v : Oc_slice_d δ B V) : U = V := by
+  obtain ⟨D,DF,dr⟩ := same
+  obtain ⟨_,E,ec,ed⟩ := (read D).mp DF
+  apply z.1.eq_of_same_members U V
+  intro T
+  constructor
+  · intro TU
+    obtain ⟨td,C,cc,sub⟩ := (u T).mp TU
+    obtain ⟨L,lc,lr⟩ := oc_inter_club_l J z hw wδ reg ec cc
+    exact (v T).mpr ⟨td,L,lc,fun x xb xl => sub x
+      ((dr x (ed x ((lr x).mp xl).1)).mpr xb) ((lr x).mp xl).2⟩
+  · intro TV
+    obtain ⟨td,C,cc,sub⟩ := (v T).mp TV
+    obtain ⟨L,lc,lr⟩ := oc_inter_club_l J z hw wδ reg ec cc
+    exact (u T).mpr ⟨td,L,lc,fun x xa xl => sub x
+      ((dr x (ed x ((lr x).mp xl).1)).mp xa) ((lr x).mp xl).2⟩
+
+theorem same_of_equal_atom_slice
+    {ω δ F A B U : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (read : Oc_club_filter_d δ F)
+    (ad : M.MemberSubset A δ) (bd : M.MemberSubset B δ)
+    (u : Oc_slice_d δ A U) (v : Oc_slice_d δ B U) : Same M F A B := by
+  have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+  have AU := (u A).mpr ⟨ad,δ,dc,fun _ h _ => h⟩
+  have BU := (v B).mpr ⟨bd,δ,dc,fun _ h _ => h⟩
+  obtain ⟨_,C,cc,ba⟩ := (u B).mp BU
+  obtain ⟨_,D,dd,ab⟩ := (v A).mp AU
+  obtain ⟨L,lc,lr⟩ := oc_inter_club_l J z hw wδ reg cc dd
+  exact ⟨L,(read L).mpr ⟨lc.1.1,L,lc,fun _ h => h⟩,fun x xl =>
+    ⟨fun xa => ba x xa ((lr x).mp xl).1,fun xb => ab x xb ((lr x).mp xl).2⟩⟩
+
+/-- All ordinary atom slices, not merely a chosen subfamily of them,
+form one actual wellordered set. Completeness of these filters is
+not assumed in their definition. A stationary-hitting ultrafilter
+is uniquely the given atom's slice. -/
+theorem ordinary_atom_slices_wellordered_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∃ L r, M.IsSetCodedWellOrder J r L ∧
+        (∀ U, M.mem U L ↔ ∃ A, LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) ∧
+        (∀ U, M.mem U L → KetWfFilter (M := M) δ U ∧ Maximal_d (ℳ := M) δ U ∧
+          ∀ C, Oc_club_d δ C → M.mem C U) := by
+  obtain ⟨bound,ob,lb,full⟩ := wellordered_full_stationary_measures_of_rankBerkeley z hw rb
+  refine ⟨bound,ob,lb,fun δ reg bd => ?_⟩
+  obtain ⟨L₀,r₀,_,ν,ord₀,_,_,_,all,hit⟩ := full δ reg bd
+  obtainₛ L,lr := ⟪U ∈ L₀ | ∃ A, LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U)⟫
+  have lsub : M.MemberSubset L L₀ := fun U UL => ((lr U).mp UL).1
+  obtainₛ r,rr,hr := ⟪U,V ∈ L | rd_entry0_sat_l(U,V,r₀)⟫ using J
+  have ord : M.IsSetCodedWellOrder J r L := by
+    refine ⟨⟨rr.1,⟨fun U UL e => ord₀.irrefl (lsub U UL) ((hr U U).mp e).2.2,?_⟩,?_⟩,?_⟩
+    · intro A AL B BL C CL ab bc
+      exact (hr A C).mpr ⟨AL,CL,ord₀.trans (lsub A AL) (lsub B BL) (lsub C CL)
+        ((hr A B).mp ab).2.2 ((hr B C).mp bc).2.2⟩
+    · intro A AL B BL
+      rcases ord₀.compare (lsub A AL) (lsub B BL) with eq | lt | gt
+      · exact .inl eq
+      · exact .inr (.inl ((hr A B).mpr ⟨AL,BL,lt⟩))
+      · exact .inr (.inr ((hr B A).mpr ⟨BL,AL,gt⟩))
+    · intro T tL ne
+      obtain ⟨U,UT,min⟩ := ord₀.least T (fun x hx => lsub x (tL x hx)) ne
+      exact ⟨U,UT,fun V VT => (min V VT).elim Or.inl
+        (fun r => .inr ((hr U V).mpr ⟨tL U UT,tL V VT,r⟩))⟩
+  refine ⟨L,r,ord,fun U => ⟨fun UL => ((lr U).mp UL).2,?_⟩,fun U UL => ?_⟩
+  · rintro ⟨A,atm,sl⟩
+    obtain ⟨V,VL,AV⟩ := hit A atm.1
+    obtain ⟨ult,_,_,clubs⟩ := all V VL
+    have sl' := ordinary_club_extension_equals_atom ult.1 ult.2.1 clubs AV atm.2.2
+    have eq := z.1.eq_of_same_members V U (fun B => (sl' B).trans (sl B).symm)
+    exact (lr U).mpr ⟨eq ▸ VL,A,atm,sl⟩
+  · obtain ⟨ult,_,wf,clubs⟩ := all U (lsub U UL)
+    exact ⟨⟨ult.1,ult.2.1,fun ξ oξ => (ketReducedWf_iff z).mpr (wf ξ oξ)⟩,ult,clubs⟩
+
+/-- Full reflection on limit-only stationary representatives is
+invariant under changes modulo club. This uses local intersections
+at possibly singular ordinals of uncountable cofinality. -/
+theorem club_intersection_at_uncountable_cf
+    {ω κ α C D : M.Domain} (hw : M.IsOmega ω) (wκ : M.mem ω κ)
+    (cf : M.IsCofinality J κ α) (cc : Oc_club_d α C) (dc : Oc_club_d α D) :
+    ∃ E, Oc_club_d α E ∧ ∀ x, M.mem x E ↔ M.mem x C ∧ M.mem x D := by
+  obtainₛ E,er := ⟪x ∈ C | x ∈ D⟫
+  refine ⟨E,⟨⟨fun x xE => cc.1.1 x ((er x).mp xE).1,?_⟩,?_⟩,er⟩
+  · intro a aα acc
+    have move {B : M.Domain} (sub : M.MemberSubset E B) : Oc_acc_d B a := by
+      obtain ⟨x,xa,xE⟩ := acc.1
+      exact ⟨⟨x,xa,sub x xE⟩,fun t ta => (acc.2 t ta).imp fun y h => ⟨h.1,h.2.1,sub y h.2.2⟩⟩
+    exact (er a).mpr ⟨cc.1.2 a aα (move (fun x xE => ((er x).mp xE).1)),
+      dc.1.2 a aα (move (fun x xE => ((er x).mp xE).2))⟩
+  · intro a aα
+    obtain ⟨b,bα,ab,bc,bd⟩ := oc_common_acc_l J z hw wκ cf cc.1.1 dc.1.1 cc.2 dc.2 aα
+    exact ⟨b,(er b).mpr ⟨cc.1.2 b bα bc,dc.1.2 b bα bd⟩,ab⟩
+
+theorem stationary_cut_same_limit_atoms_on_club
+    {ω δ F A B : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (read : Oc_club_filter_d δ F)
+    (al : ∀ x, M.mem x A → M.IsLimitOrdinal x)
+    (bl : ∀ x, M.mem x B → M.IsLimitOrdinal x)
+    (same : Same M F A B) :
+    ∃ D, Oc_club_d δ D ∧ ∀ a, M.mem a D → (StationaryCut A a ↔ StationaryCut B a) := by
+  obtain ⟨C,CF,cr⟩ := same
+  obtain ⟨_,E,ec,ecC⟩ := (read C).mp CF
+  obtain ⟨D,dc,dr⟩ := accumulation_club_of_unbounded_cf z hw wδ reg ec.1.1 ec.2
+  refine ⟨D,dc,fun a ad => ?_⟩
+  obtain ⟨aδ,acc⟩ := (dr a).mp ad
+  have oa := (reg.1.1.mem aδ)
+  have lim := acc.limit_l oa
+  obtainₛ E₀,e₀r := ⟪x ∈ E | x ∈ a⟫
+  have e₀c : Oc_club_d a E₀ := by
+    refine ⟨⟨fun x h => ((e₀r x).mp h).2,?_⟩,fun x xa => ?_⟩
+    · intro b ba bacc
+      have bδ := reg.1.1.transitive a aδ b ba
+      have sub : M.MemberSubset E₀ E := fun x h => ((e₀r x).mp h).1
+      obtain ⟨v,vb,vE⟩ := bacc.1
+      exact (e₀r b).mpr ⟨ec.1.2 b bδ
+        ⟨⟨v,vb,sub v vE⟩,fun t tb => (bacc.2 t tb).imp fun x h => ⟨h.1,h.2.1,sub x h.2.2⟩⟩,ba⟩
+    · obtain ⟨x,xa',tx,xE⟩ := acc.2 x xa
+      exact ⟨x,(e₀r x).mpr ⟨xE,xa'⟩,tx⟩
+  have move {S T : M.Domain} (sl : ∀ x, M.mem x S → M.IsLimitOrdinal x)
+      (inc : ∀ x, M.mem x E → M.mem x S → M.mem x T) :
+      StationaryCut S a → StationaryCut T a := by
+    intro st
+    obtain ⟨κ,cf⟩ := ZF.cofinality_exists_l J z lim
+    have wκ := limit_stationary_cut_uncountable_cf z hw cf sl st
+    intro B bc
+    obtain ⟨H,hc,hr⟩ := club_intersection_at_uncountable_cf z hw wκ cf bc e₀c
+    obtain ⟨x,xH,xS⟩ := st H hc
+    exact ⟨x,((hr x).mp xH).1,inc x ((e₀r x).mp ((hr x).mp xH).2).1 xS⟩
+  exact ⟨move al (fun x xE xa => (cr x (ecC x xE)).mp xa),
+    move bl (fun x xE xb => (cr x (ecC x xE)).mpr xb)⟩
+
+/-- Reflection is well-defined on the actual atom classes once the
+representatives are normalized to limit ordinals. -/
+theorem club_fully_reflects_same_limit_atoms
+    {ω δ F A B A' B' : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (read : Oc_club_filter_d δ F)
+    (al : ∀ a, M.mem a A → M.IsLimitOrdinal a)
+    (a'l : ∀ a, M.mem a A' → M.IsLimitOrdinal a)
+    (aa : Same M F A A') (bb : Same M F B B') :
+    ClubFullyReflects δ A B ↔ ClubFullyReflects δ A' B' := by
+  obtain ⟨D,dc,cut⟩ := stationary_cut_same_limit_atoms_on_club z hw wδ reg read al a'l aa
+  obtain ⟨C,CF,cr⟩ := bb
+  obtain ⟨_,E,ec,ecC⟩ := (read C).mp CF
+  have move {S T S' T' : M.Domain}
+      (compare : ∀ a, M.mem a D → StationaryCut S a → StationaryCut S' a)
+      (same : ∀ a, M.mem a E → M.mem a T' → M.mem a T) :
+      ClubFullyReflects δ S T → ClubFullyReflects δ S' T' := by
+    rintro ⟨L,lc,ref⟩
+    obtain ⟨H,hc,hr⟩ := oc_inter_club_l J z hw wδ reg dc ec
+    obtain ⟨I,ic,ir⟩ := oc_inter_club_l J z hw wδ reg hc lc
+    exact ⟨I,ic,fun a at' ai => compare a (((hr a).mp ((ir a).mp ai).1).1)
+      (ref a (same a (((hr a).mp ((ir a).mp ai).1).2) at') ((ir a).mp ai).2)⟩
+  exact ⟨move (fun a ad => (cut a ad).mp) (fun a ae ab => (cr a (ecC a ae)).mpr ab),
+    move (fun a ad => (cut a ad).mpr) (fun a ae ab => (cr a (ecC a ae)).mp ab)⟩
+
+#print axioms limit_atom_representative
+#print axioms atom_slice_eq_of_same
+#print axioms same_of_equal_atom_slice
+#print axioms ordinary_atom_slices_wellordered_of_rankBerkeley
+#print axioms club_fully_reflects_same_limit_atoms
+
+
+/-- The generated ordinary club filter is proper in bare ZF on a
+regular uncountable ordinal. -/
+theorem exact_ordinary_club_filter_proper
+    {ω δ F : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (read : Oc_club_filter_d δ F) :
+    IsFilter_d (ℳ := M) δ F ∧ Proper_d F := by
+  have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+  refine ⟨⟨fun B BF => ((read B).mp BF).1,(read δ).mpr ⟨dc.1.1,δ,dc,fun _ h => h⟩,?_,?_⟩,?_⟩
+  · intro B D BF bd dd
+    obtain ⟨_,C,cc,cb⟩ := (read B).mp BF
+    exact (read D).mpr ⟨dd,C,cc,fun x xc => bd x (cb x xc)⟩
+  · intro B D BF DF
+    obtain ⟨_,C,cc,cb⟩ := (read B).mp BF
+    obtain ⟨_,E,ec,ed⟩ := (read D).mp DF
+    obtain ⟨L,lc,lr⟩ := oc_inter_club_l J z hw wδ reg cc ec
+    exact ⟨L,(read L).mpr ⟨lc.1.1,L,lc,fun _ h => h⟩,
+      fun x xl => cb x ((lr x).mp xl).1,fun x xl => ed x ((lr x).mp xl).2⟩
+  · intro B BF
+    obtain ⟨_,C,cc,cb⟩ := (read B).mp BF
+    obtain ⟨a,aδ⟩ := reg.isLimitOrdinal.2.1
+    obtain ⟨v,vc,_⟩ := cc.2 a aδ
+    exact ⟨v,cb v vc⟩
+
+theorem filter_class_members_same {δ F P Q q A B : M.Domain}
+    (fil : IsFilter_d (ℳ := M) δ F) (hq : FilterQuotient (M := M) P F Q)
+    (qq : M.mem q Q) (aq : M.mem A q) (bq : M.mem B q) : Same M F A B := by
+  obtain ⟨R,_,rr⟩ := (hq q).mp qq
+  exact compose fil (turn ((rr A).mp aq).2) ((rr B).mp bq).2
+
+include z in
+theorem filter_class_eq_of_members_same {δ F P Q q r A B : M.Domain}
+    (fil : IsFilter_d (ℳ := M) δ F) (hq : FilterQuotient (M := M) P F Q)
+    (qq : M.mem q Q) (rq : M.mem r Q) (aq : M.mem A q) (br : M.mem B r)
+    (same : Same M F A B) : q = r := by
+  obtain ⟨R,_,rr⟩ := (hq q).mp qq
+  obtain ⟨S,_,sr⟩ := (hq r).mp rq
+  have rs := compose fil (compose fil ((rr A).mp aq).2 same) (turn ((sr B).mp br).2)
+  exact z.1.eq_of_same_members q r (fun T =>
+    ⟨fun Tq => (sr T).mpr ⟨((rr T).mp Tq).1,compose fil (turn rs) ((rr T).mp Tq).2⟩,
+      fun Tr => (rr T).mpr ⟨((sr T).mp Tr).1,compose fil rs ((sr T).mp Tr).2⟩⟩)
+
+/-- Distinct ordinary atom slices comparable in the embedding order
+give full stationary reflection in that direction. -/
+theorem distinct_atom_slices_embedding_reflects
+    {ω δ A B U V : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ)
+    (uu : Maximal_d (ℳ := M) δ U) (vu : Maximal_d (ℳ := M) δ V)
+    (clubs : ∀ C, Oc_club_d δ C → M.mem C V)
+    (ast : Oc_stationary_d δ A) (bst : Oc_stationary_d δ B)
+    (slA : Oc_slice_d δ A U) (slB : Oc_slice_d δ B V)
+    (ne : U ≠ V) (le : KetEmbeddingLe J ω δ U V) :
+    ClubFullyReflects δ A B := by
+  obtain ⟨P,c,R,j,pow,src,map,_,cmp⟩ := le
+  rcases ketonen_embedding_stationary_reflection z hw wδ reg pow src map uu.1 vu.1 vu.2.1 clubs cmp with sub | ref
+  · exact (ne (z.1.eq_of_same_members U V (fun x => ⟨sub x,uu.2.2 V vu.1 vu.2.1 sub x⟩))).elim
+  · have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+    have AU := (slA A).mpr ⟨ast.1,δ,dc,fun _ h _ => h⟩
+    have BV := (slB B).mpr ⟨bst.1,δ,dc,fun _ h _ => h⟩
+    obtainₛ H,hr := ⟪a ∈ B | StationaryCut(A,a)⟫
+    have hv : M.mem H V := by
+      classical
+      apply Classical.byContradiction
+      intro no
+      obtainₛ E,er := ⟪a ∈ δ | a ∉ H⟫
+      have EV := (maximal_decides_d (ZF.modelsKP z) pow vu
+        (fun a ah => bst.1 a ((hr a).mp ah).1) er).resolve_left no
+      obtain ⟨T,TV,tB,tE⟩ := vu.1.2.2.2 B E BV EV
+      obtain ⟨x,xt,cut⟩ := ref A T AU TV
+      exact ((er x).mp (tE x xt)).2 ((hr x).mpr ⟨tB x xt,cut⟩)
+    obtain ⟨_,C,cc,sub⟩ := (slB H).mp hv
+    exact ⟨C,cc,fun a aB aC => ((hr a).mp (sub a aB aC)).2⟩
+
+/-- Actual club-atom quotient classes have a canonical bijection to the
+wellordered family of all their slices. Every assertion concerns
+the actual quotient by the ordinary club filter, not a list of
+arbitrarily chosen representatives. -/
+theorem ordinary_atom_classes_bijection_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∀ F, Oc_club_filter_d δ F →
+        ∃ P Q K L r h, M.IsPowerSetOf P δ ∧ FilterQuotient (M := M) P F Q ∧
+          (∀ q, M.mem q K ↔ M.mem q Q ∧ ∃ A, M.mem A q ∧ LimitStationaryAtom δ A) ∧
+          M.IsSetCodedWellOrder J r L ∧
+          (∀ U, M.mem U L ↔ ∃ A, LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) ∧
+          (∀ U, M.mem U L → KetWfFilter (M := M) δ U ∧ Maximal_d (ℳ := M) δ U ∧
+            ∀ C, Oc_club_d δ C → M.mem C U) ∧
+          M.IsSetBijectionFromTo J h K L ∧
+          (∀ q U, M.PairMember J q U h ↔ M.mem q K ∧
+            ∃ A, M.mem A q ∧ LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) := by
+  obtain ⟨bound,ob,lb,full⟩ := ordinary_atom_slices_wellordered_of_rankBerkeley z hw rb
+  refine ⟨bound,ob,lb,fun δ reg bd F read => ?_⟩
+  have wδ := reg.1.1.transitive bound bd ω (ob.transitive lam lb ω rb.2.1)
+  obtain ⟨fil,_⟩ := exact_ordinary_club_filter_proper z hw wδ reg read
+  obtainₛ P,pow := ⟪𝒫(δ)⟫
+  obtain ⟨Q,hQ⟩ := filterQuotient_exists z P F
+  obtainₛ K,kr := ⟪q ∈ Q | ∃ A ∈ q, LimitStationaryAtom(δ,A)⟫
+  obtain ⟨L,r,ord,lr,members⟩ := full δ reg bd
+  obtainₛ (point) h,hf,hr := ⟪q ∈ K ↦ U ∈ L |
+    ∃ A ∈ q, LimitStationaryAtom(δ,A) ∧ Oc_slice_d(δ,A,U)⟫ using J
+  case value =>
+    intro q qK
+    obtain ⟨_,A,aq,atm⟩ := (kr q).mp qK
+    obtain ⟨U,sl⟩ := oc_slice_exists_l z δ A
+    refine ⟨U,(lr U).mpr ⟨A,atm,sl⟩,⟨A,aq,atm,sl⟩,?_⟩
+    intro V ⟨B,bq,bb,slB⟩
+    exact atom_slice_eq_of_same z hw wδ reg read
+      (filter_class_members_same fil hQ ((kr q).mp qK).1 aq bq) sl slB
+  have inj : M.IsSetInjectionFromTo J h K L := by
+    refine ⟨hf,fun q r U qU rU => ?_⟩
+    obtain ⟨qK,A,aq,aa,slA⟩ := (hr q U).mp qU
+    obtain ⟨rK,B,br,bb,slB⟩ := (hr r U).mp rU
+    exact filter_class_eq_of_members_same z fil hQ ((kr q).mp qK).1 ((kr r).mp rK).1 aq br
+      (same_of_equal_atom_slice z hw wδ reg read aa.1.1 bb.1.1 slA slB)
+  have onto : M.IsSetSurjectiveOnto J h K L := by
+    intro U UL
+    obtain ⟨A,atm,sl⟩ := (lr U).mp UL
+    obtain ⟨q,qQ,aq⟩ := class_exists_and_mem z hQ ((pow A).mpr atm.1.1)
+      ⟨δ,fil.2.1,fun _ _ => Iff.rfl⟩
+    have qK := (kr q).mpr ⟨qQ,A,aq,atm⟩
+    exact ⟨q,qK,(hr q U).mpr ⟨qK,A,aq,atm,sl⟩⟩
+  exact ⟨P,Q,K,L,r,h,pow,hQ,kr,ord,lr,members,⟨inj,onto⟩,hr⟩
+
+/-- Goldberg 4.13: any family of pairwise reflection-incomparable
+actual quotient classes of ordinary club atoms injects into λ.
+Reflection is taken on their limit-ordinal representatives, and
+the preceding invariance theorem shows independence of that choice. -/
+theorem ordinary_atom_reflection_antichain_bound_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∀ F P Q I, Oc_club_filter_d δ F → M.IsPowerSetOf P δ →
+        FilterQuotient (M := M) P F Q → M.MemberSubset I Q →
+        (∀ q, M.mem q I → ∃ A, M.mem A q ∧ LimitStationaryAtom δ A) →
+        (∀ q r A B, M.mem q I → M.mem r I → q ≠ r → M.mem A q → M.mem B r →
+          LimitStationaryAtom δ A → LimitStationaryAtom δ B → ¬ ClubFullyReflects δ A B) →
+        M.CardinalLessOrEqual J I lam := by
+  obtain ⟨bound,ob,lb,full⟩ := ordinary_atom_classes_bijection_of_rankBerkeley z hw rb
+  refine ⟨bound,ob,lb,fun δ reg bd F P Q I read pow hQ iQ atomClasses antiRef => ?_⟩
+  have wδ := reg.1.1.transitive bound bd ω (ob.transitive lam lb ω rb.2.1)
+  obtain ⟨P',Q',K,L,r,h,pow',hQ',kr,ordL,lr,members,bij,hr⟩ := full δ reg bd F read
+  obtain rfl := z.1.eq_of_same_members P' P (fun B => (pow' B).trans (pow B).symm)
+  obtain rfl := filterQuotient_unique z hQ hQ'
+  have iK : M.MemberSubset I K := fun q qI => (kr q).mpr ⟨iQ q qI,atomClasses q qI⟩
+  obtainₛ S,sr := ⟪U ∈ L | ∃ q ∈ I, rd_entry0_sat_l(q,U,h)⟫ using J
+  have sL : M.MemberSubset S L := fun U US => ((sr U).mp US).1
+  obtainₛ rS,rr,rs := ⟪U,V ∈ S | rd_entry0_sat_l(U,V,r)⟫ using J
+  have ordS : M.IsSetCodedWellOrder J rS S := by
+    refine ⟨⟨rr.1,⟨fun U US e => ordL.irrefl (sL U US) ((rs U U).mp e).2.2,?_⟩,?_⟩,?_⟩
+    · intro A AS B BS C CS ab bc
+      exact (rs A C).mpr ⟨AS,CS,ordL.trans (sL A AS) (sL B BS) (sL C CS)
+        ((rs A B).mp ab).2.2 ((rs B C).mp bc).2.2⟩
+    · intro A AS B BS
+      rcases ordL.compare (sL A AS) (sL B BS) with eq | lt | gt
+      · exact .inl eq
+      · exact .inr (.inl ((rs A B).mpr ⟨AS,BS,lt⟩))
+      · exact .inr (.inr ((rs B A).mpr ⟨BS,AS,gt⟩))
+    · intro T tS ne
+      obtain ⟨U,UT,min⟩ := ordL.least T (fun x hx => sL x (tS x hx)) ne
+      exact ⟨U,UT,fun V VT => (min V VT).elim Or.inl
+        (fun r => .inr ((rs U V).mpr ⟨tS U UT,tS V VT,r⟩))⟩
+  have anti : KetEmbeddingAntichain J ω δ S := by
+    refine ⟨fun U US => ⟨(members U (sL U US)).1,(members U (sL U US)).2.1⟩,
+      fun U US V VS le => ?_⟩
+    apply Classical.byContradiction
+    intro neq
+    have ne : U ≠ V := fun eq => neq (eq ▸ fun _ => Iff.rfl)
+    obtain ⟨_,q,qI,qU⟩ := (sr U).mp US
+    obtain ⟨_,p,pI,pV⟩ := (sr V).mp VS
+    have qp : q ≠ p := fun eq => ne (bij.1.1.1.2 q U V qU (eq.symm ▸ pV))
+    obtain ⟨_,A,aq,aa,slA⟩ := (hr q U).mp qU
+    obtain ⟨_,B,bp,bb,slB⟩ := (hr p V).mp pV
+    exact antiRef q p A B qI pI qp aq bp aa bb
+      (distinct_atom_slices_embedding_reflects z hw wδ reg
+        (members U (sL U US)).2.1 (members V (sL V VS)).2.1
+        (members V (sL V VS)).2.2 aa.1 bb.1 slA slB ne le)
+  obtain ⟨j,ji⟩ := ketonen_embedding_antichain_bound z hw rb reg.1.1 anti ordS
+  obtainₛ k,kf,kk := ⟪q ∈ I ↦ U ∈ S | rd_entry0_sat_l(q,U,h)⟫ using J
+  · intro q qI
+    obtain ⟨U,_,qU⟩ := bij.1.1.2.2 q (iK q qI)
+    exact ⟨U,qU⟩
+  · intro q _ U V qU qV
+    exact bij.1.1.1.2 q U V qU qV
+  · intro q U qI qU
+    exact (sr U).mpr ⟨bij.1.1.output_mem_of_pairMember qU,q,qI,qU⟩
+  have ki : M.IsSetInjectionFromTo J k I S := ⟨kf,fun q p U qu pu =>
+    bij.1.2 q p U ((kk q U).mp qu).2 ((kk p U).mp pu).2⟩
+  exact ZF.exists_compositionInjection z J ki ji
+
+#print axioms exact_ordinary_club_filter_proper
+#print axioms distinct_atom_slices_embedding_reflects
+#print axioms ordinary_atom_classes_bijection_of_rankBerkeley
+#print axioms ordinary_atom_reflection_antichain_bound_of_rankBerkeley
+
 end Goldberg.Internal

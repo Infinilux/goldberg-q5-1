@@ -1188,4 +1188,266 @@ theorem ordinary_atom_reflection_rank_of_rankBerkeley
 
 #print axioms ordinary_atom_reflection_rank_of_rankBerkeley
 
+
+section SparseCodeLanguage
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate SliceStratumName / sliceStratumName_m[𝒞] (δ θ X) in M using I :=
+  ⟪∀ a, a ∈ X ↔ a ∈ δ ∧ isCof(θ,a)⟫
+
+set_predicate SliceCofinalityChoice / sliceCofinalityChoice_m[𝒞] (ω a θ) in M using I :=
+  ⟪(Formula.satisfies_isLimitOrdinal_iff(a) ∧ isCof(θ,a)) ∨
+    (¬ Formula.satisfies_isLimitOrdinal_iff(a) ∧ Formula.satisfies_extensionalEq_iff_eq(θ,ω))⟫
+end SparseCodeLanguage
+
+/-- Full ordinal completeness, rather than normality, suffices to choose
+one cofinality stratum at a carrier with no regular cardinal in [η, δ).
+This uses the actual cofinality graph, not a choice of cofinal sequences. -/
+theorem complete_limit_atom_selects_small_stratum
+    {ω η δ A U : M.Domain} (oe : M.IsOrdinal η)
+    (we : M.mem ω η) (ed : M.mem η δ) (reg : M.IsRegularCardinal J δ)
+    (gap : ∀ t, M.mem t δ → M.MemberSubset η t → ¬ M.IsRegularCardinal J t)
+    (aa : LimitStationaryAtom δ A) (sl : Oc_slice_d δ A U)
+    (ult : Maximal_d (ℳ := M) δ U) (cp : OrdComplete z δ U) :
+    ∃ θ X, M.mem θ η ∧ M.mem X U ∧ SliceStratumName J δ θ X ∧ M.IsRegularCardinal J θ := by
+  let K := ZF.modelsKP z
+  have oδ := reg.1.1
+  have bound a t (ad : M.mem a δ) (lim : M.IsLimitOrdinal a)
+      (co : M.IsCofinality J t a) : M.mem t η := by
+    obtain ⟨f,ff⟩ := lim.hasCofinalOrdinalSequence_self z J
+    have td : M.mem t δ := (co.minimal ⟨f,ff⟩).elim
+      (fun eq => eq.symm ▸ ad) (fun ta => oδ.transitive a ad t ta)
+    have tr := co.isRegularCardinal z J
+    rcases KP.ordinal_trichotomy_l K tr.1.1 oe with eq | lt | gt
+    · exact (gap t td (eq ▸ fun _ h => h) tr).elim
+    · exact lt
+    · exact (gap t td (tr.1.1.transitive η gt) tr).elim
+  obtainₛ f,ff,fr := ⟪a ∈ δ ↦ θ ∈ η | SliceCofinalityChoice(ω,a,θ)⟫ using J
+  case total =>
+    intro a ad
+    by_cases h : M.IsLimitOrdinal a
+    · obtain ⟨t,co⟩ := ZF.cofinality_exists_l J z h
+      exact ⟨t,.inl ⟨h,co⟩⟩
+    · exact ⟨ω,.inr ⟨h,rfl⟩⟩
+  case unique =>
+    intro a _ t t' p p'
+    rcases p with ⟨lim,co⟩ | ⟨no,eq⟩ <;>
+      rcases p' with ⟨lim',co'⟩ | ⟨no',eq'⟩
+    · exact co.eq co'
+    · exact (no' lim).elim
+    · exact (no lim').elim
+    · exact eq.trans eq'.symm
+  case bound =>
+    intro a t ad p
+    rcases p with ⟨lim,co⟩ | ⟨_,eq⟩
+    · exact bound a t ad lim co
+    · exact eq.symm ▸ we
+  obtain ⟨S,SU,θ,read⟩ := large_constant_of_ordinal_complete z ult cp ed ff
+  have top : Oc_club_d δ δ := ⟨⟨fun _ p => p,fun _ p _ => p⟩,reg.isLimitOrdinal.2.2⟩
+  have AU := (sl A).mpr ⟨aa.1.1,δ,top,fun _ a _ => a⟩
+  obtain ⟨T,TU,tS,tA⟩ := ult.1.2.2.2 S A SU AU
+  have co a (ta : M.mem a T) : M.IsCofinality J θ a := by
+    rcases ((fr a θ).mp (read a (tS a ta))).2 with ⟨_,co⟩ | ⟨no,_⟩
+    · exact co
+    · exact (no (aa.2.1 a (tA a ta))).elim
+  obtain ⟨a,aT⟩ := ult.2.1 T TU
+  have θe := ff.output_mem_of_pairMember (read a (tS a aT))
+  obtainₛ X,xr := ⟪a ∈ δ | isCof(θ,a)⟫ using J
+  have XU := ult.1.2.2.1 T X TU
+    (fun a ta => (xr a).mpr ⟨aa.1.1 a (tA a ta),co a ta⟩) (fun a ax => ((xr a).mp ax).1)
+  exact ⟨θ,X,θe,XU,xr,(co a aT).isRegularCardinal z J⟩
+
+/- Canonical rank within the fiber of one cofinality, using the actual
+ambient wellorder of atom slices. Neither an enumeration of supports
+nor a choice of a wellorder for every fiber is present. -/
+section SparseIndexLanguage
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate SliceStratumIndex / sliceStratumIndex_m[𝒞] (δ L r U θ i) in M using I :=
+  ⟪∃ X S R h, SliceStratumName(δ,θ,X) ∧ X ∈ U ∧
+    (∀ V, V ∈ S ↔ V ∈ L ∧ X ∈ V) ∧
+    (∀ V W, rd_entry0_sat_l(V,W,R) ↔ V ∈ S ∧ W ∈ S ∧ rd_entry0_sat_l(V,W,r)) ∧
+    wr_sat_l(S,R,h) ∧ rd_entry0_sat_l(U,i,h)⟫
+end SparseIndexLanguage
+
+theorem slice_stratum_restricted_wellorder
+    {L r S R : M.Domain} (ord : M.IsSetCodedWellOrder J r L)
+    (sub : M.MemberSubset S L) (rel : M.IsSetRelation J R)
+    (read : ∀ V W, Rd_entry_d V W R ↔ M.mem V S ∧ M.mem W S ∧ Rd_entry_d V W r) :
+    M.IsSetCodedWellOrder J R S := by
+  refine ⟨⟨rel,⟨fun U US e => ord.irrefl (sub U US) ((read U U).mp e).2.2,?_⟩,?_⟩,?_⟩
+  · intro A AS B BS C CS ab bc
+    exact (read A C).mpr ⟨AS,CS,ord.trans (sub A AS) (sub B BS) (sub C CS)
+      ((read A B).mp ab).2.2 ((read B C).mp bc).2.2⟩
+  · intro A AS B BS
+    rcases ord.compare (sub A AS) (sub B BS) with eq | lt | gt
+    · exact .inl eq
+    · exact .inr (.inl ((read A B).mpr ⟨AS,BS,lt⟩))
+    · exact .inr (.inr ((read B A).mpr ⟨BS,AS,gt⟩))
+  · intro T tS ne
+    obtain ⟨U,UT,min⟩ := ord.least T (fun x hx => sub x (tS x hx)) ne
+    exact ⟨U,UT,fun V VT => (min V VT).elim Or.inl
+      (fun e => .inr ((read U V).mpr ⟨tS U UT,tS V VT,e⟩))⟩
+
+private theorem stratum_rank_wf
+    {L r S R : M.Domain} (ord : M.IsSetCodedWellOrder J r L)
+    (sub : M.MemberSubset S L)
+    (read : ∀ V W, Rd_entry_d V W R ↔ M.mem V S ∧ M.mem W S ∧ Rd_entry_d V W r) :
+    Wf_rel_d S R := by
+  intro T tS ne
+  obtain ⟨U,UT,min⟩ := ord.least T (fun x hx => sub x (tS x hx)) ne
+  refine ⟨U,UT,fun V VT e => ?_⟩
+  have vu := ((read V U).mp e).2.2
+  rcases min V VT with eq | uv
+  · exact ord.irrefl (sub U (tS U UT)) ((z.1.eq_of_same_members U V eq).symm ▸ vu)
+  · exact ord.irrefl (sub U (tS U UT)) (ord.trans
+      (sub U (tS U UT)) (sub V (tS V VT)) (sub U (tS U UT)) uv vu)
+
+theorem slice_stratum_index_exists_small
+    {ω lam δ L r U θ X : M.Domain} (hw : M.IsOmega ω)
+    (rb : OrdinaryRankBerkeley J ω lam) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (ord : M.IsSetCodedWellOrder J r L) (UL : M.mem U L)
+    (θδ : M.mem θ δ) (rt : M.IsRegularCardinal J θ) (str : SliceStratumName J δ θ X)
+    (XU : M.mem X U) (ul : ∀ V, M.mem V L → Maximal_d (ℳ := M) δ V)
+    (clubs : ∀ V, M.mem V L → ∀ C, Oc_club_d δ C → M.mem C V) :
+    ∃ i, M.mem i lam ∧ SliceStratumIndex J δ L r U θ i := by
+  obtainₛ P,pow := ⟪𝒫(δ)⟫
+  obtainₛ D,dr := ⟪C ∈ P | oc_club_sat_l(δ,C)⟫
+  have dc C : M.mem C D ↔ Oc_club_d δ C := by
+    rw [dr C,pow C]
+    exact ⟨And.right,fun h => ⟨h.1.1,h⟩⟩
+  obtainₛ S,sr := ⟪V ∈ L | X ∈ V⟫
+  have sub : M.MemberSubset S L := fun V VS => ((sr V).mp VS).1
+  have no := stratum_filter_family_no_rankBerkeley_injection z hw rb wδ reg θδ rt str pow dc
+    (fun V VS => extendsStratum_of_proper_filter pow (ul V (sub V VS)).1
+      (ul V (sub V VS)).2.1 (fun C CD => clubs V (sub V VS) C ((dc C).mp CD)) ((sr V).mp VS).2)
+  obtainₛ R,rr,read := ⟪V,W ∈ S | rd_entry0_sat_l(V,W,r)⟫ using J
+  have wf := stratum_rank_wf z ord sub read
+  obtain ⟨ν,h,on,hf,onto,wr⟩ := wr_exists_l J z wf
+  have inj : M.IsSetInjectionFromTo J h S ν := ⟨hf,fun V W i vi wi => by
+    have VS := hf.input_mem_of_pairMember vi
+    have WS := hf.input_mem_of_pairMember wi
+    rcases ord.compare (sub V VS) (sub W WS) with eq | vw | wv
+    · exact z.1.eq_of_same_members V W eq
+    · exact (KP.mem_irrefl_d (ZF.modelsKP z) i ((wr.2.2 W i wi).2 i |>.mpr
+        ⟨V,i,VS,(read V W).mpr ⟨VS,WS,vw⟩,vi,.inl rfl⟩)).elim
+    · exact (KP.mem_irrefl_d (ZF.modelsKP z) i ((wr.2.2 V i vi).2 i |>.mpr
+        ⟨W,i,WS,(read W V).mpr ⟨WS,VS,wv⟩,wi,.inl rfl⟩)).elim⟩
+  obtain ⟨j,ji⟩ := ZF.exists_inverseBijection z J ⟨inj,onto⟩
+  have nl : M.mem ν lam := by
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) on rb.1 with eq | lt | gt
+    · exact (no ⟨j,eq ▸ ji.1⟩).elim
+    · exact lt
+    · obtain ⟨k,ki⟩ := ZF.exists_inclusionInjection z J (on.transitive lam gt)
+      exact (no (ZF.exists_compositionInjection z J ki ji.1)).elim
+  obtain ⟨i,iν,ui⟩ := hf.2.2 U ((sr U).mpr ⟨UL,XU⟩)
+  exact ⟨i,rb.1.transitive ν nl i iν,X,S,R,h,str,XU,sr,read,wr,ui⟩
+
+#print axioms complete_limit_atom_selects_small_stratum
+#print axioms slice_stratum_index_exists_small
+
+
+/-- Two cofinality codes for a proper filter necessarily use the very
+same cofinality. This is the uniqueness that makes the combined fiber
+enumeration an actual function by Replacement. -/
+theorem slice_stratum_index_cofinality_unique
+    {δ L r U θ τ i j : M.Domain}
+    (ul : Maximal_d (ℳ := M) δ U)
+    (ci : SliceStratumIndex J δ L r U θ i)
+    (cj : SliceStratumIndex J δ L r U τ j) : θ = τ := by
+  obtain ⟨X,_,_,_,sx,XU,_,_,_,_⟩ := ci
+  obtain ⟨Y,_,_,_,sy,YU,_,_,_,_⟩ := cj
+  obtain ⟨B,BU,bX,bY⟩ := ul.1.2.2.2 X Y XU YU
+  obtain ⟨a,aB⟩ := ul.2.1 B BU
+  exact ((sx a).mp (bX a aB)).2.eq ((sy a).mp (bY a aB)).2
+
+/-- The ranks within one actual fiber are canonical and injective.
+The relation sets may use different harmless pair codings, so we
+transport the rank graph through the equality of their edge predicates. -/
+theorem slice_stratum_index_same_fiber
+    {δ L r U V θ i j : M.Domain}
+    (ord : M.IsSetCodedWellOrder J r L) (UL : M.mem U L) (VL : M.mem V L)
+    (ci : SliceStratumIndex J δ L r U θ i)
+    (cj : SliceStratumIndex J δ L r V θ j) : U = V ↔ i = j := by
+  obtain ⟨X,S,R,h,sx,XU,sr,rr,wr,ui⟩ := ci
+  obtain ⟨Y,T,Q,g,sy,YV,tr,qr,wg,vj⟩ := cj
+  obtain rfl := z.1.eq_of_same_members X Y (fun a => (sx a).trans (sy a).symm)
+  obtain rfl := z.1.eq_of_same_members S T (fun W => (sr W).trans (tr W).symm)
+  have sub : M.MemberSubset S L := fun W WS => ((sr W).mp WS).1
+  have wf := stratum_rank_wf z ord sub rr
+  have same A B : Rd_entry_d A B Q ↔ Rd_entry_d A B R := (qr A B).trans (rr A B).symm
+  have wg' : Wr_d J S R g := ⟨wg.1,wg.2.1,fun a α ha => by
+    obtain ⟨oa,ra⟩ := wg.2.2 a α ha
+    refine ⟨oa,fun β => (ra β).trans ⟨?_,?_⟩⟩
+    · rintro ⟨b,γ,bS,e,bγ,eq⟩
+      exact ⟨b,γ,bS,(same b a).mp e,bγ,eq⟩
+    · rintro ⟨b,γ,bS,e,bγ,eq⟩
+      exact ⟨b,γ,bS,(same b a).mpr e,bγ,eq⟩⟩
+  obtain rfl := wr_unique_l J z wf wr wg'
+  refine ⟨fun eq => wr.1.2 U i j ui (eq.symm ▸ vj),fun eq => ?_⟩
+  subst j
+  have US := (sr U).mpr ⟨UL,XU⟩
+  have VS := (sr V).mpr ⟨VL,YV⟩
+  rcases ord.compare UL VL with eq | uv | vu
+  · exact z.1.eq_of_same_members U V eq
+  · exact (KP.mem_irrefl_d (ZF.modelsKP z) i ((wr.2.2 V i vj).2 i |>.mpr
+      ⟨U,i,US,(rr U V).mpr ⟨US,VS,uv⟩,ui,.inl rfl⟩)).elim
+  · exact (KP.mem_irrefl_d (ZF.modelsKP z) i ((wr.2.2 U i ui).2 i |>.mpr
+      ⟨V,i,VS,(rr V U).mpr ⟨VS,US,vu⟩,vj,.inl rfl⟩)).elim
+
+section SparsePairLanguage
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate SliceStratumPair / sliceStratumPair_m[𝒞] (δ η lam L r U p) in M using I :=
+  ⟪∃ θ ∈ η, ∃ i ∈ lam, kpair0_sat_l(p,θ,i) ∧ SliceStratumIndex(δ,L,r,U,θ,i)⟫
+end SparsePairLanguage
+
+/-- All ordinary club atoms at a gap carrier with fully complete slices
+have cardinality at most η. The actual coding U↦(cf,index within its
+fiber) lands in η×λ. In particular no selection of representative
+stationary sets or wellorders of the fibers is used. -/
+theorem ordinary_atom_slices_cardinality_at_gap
+    {ω lam η δ L r : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ie : M.IsInfiniteCardinal J ω η) (le : M.mem lam η) (ed : M.mem η δ)
+    (reg : M.IsRegularCardinal J δ)
+    (gap : ∀ t, M.mem t δ → M.MemberSubset η t → ¬ M.IsRegularCardinal J t)
+    (ord : M.IsSetCodedWellOrder J r L)
+    (reps : ∀ U, M.mem U L → ∃ A, LimitStationaryAtom δ A ∧ Oc_slice_d δ A U)
+    (ul : ∀ U, M.mem U L → Maximal_d (ℳ := M) δ U)
+    (cp : ∀ U, M.mem U L → OrdComplete z δ U)
+    (clubs : ∀ U, M.mem U L → ∀ C, Oc_club_d δ C → M.mem C U) :
+    M.CardinalLessOrEqual J L η := by
+  let K := ZF.modelsKP z
+  have we := ie.1.1.transitive lam le ω rb.2.1
+  have wd := reg.1.1.transitive η ed ω we
+  obtainₛ P,pr := ⟪η × lam⟫ using J
+  obtainₛ f,ff,fr := ⟪U ∈ L ↦ p ∈ P | SliceStratumPair(δ,η,lam,L,r,U,p)⟫ using J
+  case total =>
+    intro U UL
+    obtain ⟨A,aa,sl⟩ := reps U UL
+    obtain ⟨θ,X,te,XU,str,rt⟩ := complete_limit_atom_selects_small_stratum z ie.1.1 we ed reg gap aa sl (ul U UL) (cp U UL)
+    have td := reg.1.1.transitive η ed θ te
+    obtain ⟨i,il,code⟩ := slice_stratum_index_exists_small z hw rb wd reg ord UL td rt str XU ul clubs
+    obtain ⟨p,hp⟩ := (kp_pair_l K).total θ i
+    exact ⟨p,θ,te,i,il,hp,code⟩
+  case unique =>
+    intro U UL p q pc qc
+    obtain ⟨θ,te,i,il,hp,ci⟩ := pc
+    obtain ⟨τ,ue,j,jl,hq,cj⟩ := qc
+    obtain rfl := slice_stratum_index_cofinality_unique z (ul U UL) ci cj
+    obtain rfl := (slice_stratum_index_same_fiber z ord UL UL ci cj).mp rfl
+    exact kpair_unique_l M z.1 hp hq
+  case bound =>
+    intro U p UL pc
+    obtain ⟨θ,te,i,il,hp,_⟩ := pc
+    exact (pr p).mpr ⟨θ,te,i,il,hp⟩
+  have inj : M.IsSetInjectionFromTo J f L P := ⟨ff,fun U V p up vp => by
+    obtain ⟨UL,θ,te,i,il,hp,ci⟩ := (fr U p).mp up
+    obtain ⟨VL,τ,ue,j,jl,hq,cj⟩ := (fr V p).mp vp
+    obtain ⟨rfl,rfl⟩ := kpair_injective_l M hp hq
+    exact (slice_stratum_index_same_fiber z ord UL VL ci cj).mpr rfl⟩
+  obtain ⟨e,ei⟩ := ZF.exists_inclusionInjection z J (show M.MemberSubset η η from fun _ h => h)
+  obtain ⟨g,gi⟩ := ZF.exists_inclusionInjection z J (ie.1.1.transitive lam le)
+  obtain ⟨k,ki⟩ := ZF.infinite_product_l J z hw ie ⟨e,ei⟩ ⟨g,gi⟩ pr
+  exact ZF.exists_compositionInjection z J inj ki
+
+#print axioms ordinary_atom_slices_cardinality_at_gap
+
 end Goldberg.Internal

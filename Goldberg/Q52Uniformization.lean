@@ -259,10 +259,61 @@ theorem pool_local_onto {δ U S P γ : M.Domain}
   have fL := (hL f).mpr ⟨fp,cf⟩
   exact ⟨f,fL,(gr f b).mpr ⟨fL,.inl ⟨ba,v,iv,bv⟩⟩⟩
 
+/-- Choice-free concentration criterion. A small local pool is required
+only somewhere in every measure-one subset of the homogeneous singular
+set, and no choice function or common ordinal bound for the rows is an
+input. Rank Berkeley alone has NOT been shown to yield this hypothesis. -/
+theorem regulars_large_of_thin_local_pools {ω δ U : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (normal : OrdNormal z δ U) (ultra : Maximal_d (ℳ := M) δ U)
+    (uniform : ∀ X b, M.mem X U → M.mem b δ → ∃ a, M.mem a X ∧ M.mem b a)
+    (thin : ∀ γ S, M.mem γ δ → M.mem S U →
+      (∀ a, M.mem a S → M.mem γ a ∧ M.IsCofinality J γ a) →
+      ∃ P, (∀ a, M.mem a S → ∃ f, M.mem f P ∧ M.IsCofinalOrdinalSequence J f γ a) ∧
+        ∀ X, M.mem X U → M.MemberSubset X S → ∃ a L, M.mem a X ∧
+          (∀ f, M.mem f L ↔ M.mem f P ∧ M.IsCofinalOrdinalSequence J f γ a) ∧ ¬ModelOnto z L a) :
+    ∃ R, M.mem R U ∧ ∀ a, M.mem a R ↔ M.mem a δ ∧ M.IsRegularCardinal J a := by
+  obtainₛ R,hR := ⟪a ∈ δ | Formula.satisfies_isRegularCardinal_iff(a)⟫ using J
+  refine ⟨R,?_,hR⟩
+  obtainₛ Pow,pow := ⟪𝒫(δ)⟫
+  obtainₛ H,hH := ⟪a ∈ δ | a ∉ R⟫
+  rcases maximal_decides_d (ZF.modelsKP z) pow ultra (fun a h => ((hR a).mp h).1) hH with RU | HU
+  · exact RU
+  obtain ⟨T,tc,_⟩ := oc_tail_club_l (ZF.modelsKP z) reg.isLimitOrdinal wδ
+  obtain ⟨L,lc,_,lim⟩ := club_accumulation z hw wδ reg tc
+  have inU := normal_uniform_ultra_contains_clubs z reg ultra normal uniform
+  obtain ⟨A,AU,ah,al⟩ := ultra.1.2.2.2 H L HU (inU L lc)
+  have small {a c : M.Domain} (ha : M.mem a A) (hc : M.IsCofinality J c a) : M.mem c a := by
+    obtain ⟨f,ff⟩ := (lim a (al a ha)).hasCofinalOrdinalSequence_self z J
+    rcases hc.minimal ⟨f,ff⟩ with eq | less
+    · subst c
+      exact (((hH a).mp (ah a ha)).2 ((hR a).mpr ⟨ultra.1.1 A AU a ha,hc⟩)).elim
+    · exact less
+  obtainₛ F,ff,fr := ⟪a ∈ A ↦ c ∈ δ | isCof(c,a)⟫ using J
+  · intro a ha
+    exact ZF.cofinality_exists_l J z (lim a (al a ha))
+  · intro _ _ c d hc hd
+    exact hc.eq hd
+  · intro a c ha hc
+    exact reg.1.1.transitive a (ultra.1.1 A AU a ha) c (small ha hc)
+  obtain ⟨γ,S,γδ,SU,read⟩ := normal A F AU ff (fun a c ha ac => small ha ((fr a c).mp ac).2)
+  have sc a (ha : M.mem a S) : M.mem γ a ∧ M.IsCofinality J γ a := by
+    have c := ((fr a γ).mp (read a ha).2).2
+    exact ⟨small (read a ha).1 c,c⟩
+  obtain ⟨P,hit,thinP⟩ := thin γ S γδ SU sc
+  obtain ⟨X,XU,xs,thick⟩ := pool_local_onto z reg normal ultra uniform SU γδ (fun a ha => (sc a ha).1) hit
+  obtain ⟨a,L',ax,local',no⟩ := thinP X XU xs
+  obtain ⟨K,kr,yes⟩ := thick a ax
+  obtain rfl := z.1.eq_of_same_members K L' (fun f => (kr f).trans (local' f).symm)
+  exact (no yes).elim
+
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.pool_unbounded_visible_column
 #print axioms Goldberg.Internal.pool_uniform_large_coordinate
 
 #print axioms Goldberg.Internal.pool_local_onto
+
+#print axioms Goldberg.Internal.regulars_large_of_thin_local_pools
 

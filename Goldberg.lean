@@ -1,3 +1,4 @@
+import Goldberg.SegmentBounded
 import Goldberg.Reduction
 import Goldberg.Clubs
 

@@ -17,3 +17,10 @@ import Goldberg
 #print axioms Goldberg.Split.filter_atomic
 #print axioms Goldberg.Split.powerset
 #print axioms Goldberg.Height.atomic_from_images
+#print axioms Goldberg.Internal.filterQuotient_exists
+#print axioms Goldberg.Internal.quotient_transfer
+#print axioms Goldberg.Internal.cover_of_quotient_image
+#print axioms Goldberg.Internal.quotient_onto_of_parameter_onto
+#print axioms Goldberg.Internal.frame_of_quotient_image
+#print axioms Goldberg.Internal.bounded_of_segments
+#print axioms Goldberg.Internal.frame_bounded_of_segments

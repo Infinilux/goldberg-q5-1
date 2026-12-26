@@ -170,6 +170,23 @@ theorem club_meets_prescribed_cofinality_zf {δ κ θ C : M.Domain}
   exact ⟨a,oc_normal_range_subset_l J z fc fnorm rr club.1 sel a ((rr a).mpr ⟨θ,ta⟩),
     cofinality_of_regular_length_zf z tr pc⟩
 
+/-! ### ASC and Lindenbaum-number candidate screen (literature, not Lean declarations)
+
+* Goldberg, *Choiceless cardinals and the continuum problem*, Proposition 6.1
+  and Theorem 6.3: above a rank Berkeley cardinal, an isolated almost
+  supercompact cardinal (the first one strictly above some ordinal) has
+  cofinality ω. Thus a high regular ASC, if any, must be a genuine limit of
+  ASCs. This does not assert existence of such a regular limit.
+* In Corollary 8.4, ε is even and j : V_(ε+1) → V_(ε+1) has critical
+  point κ. The regular cardinals in (θ_ε, θ_(ε+1)) have size < κ. Therefore
+  no δ in (θ_ε, θ_(ε+1)] above κ is weakly Mahlo: otherwise the regular
+  cardinals strictly between θ_ε and δ would be unbounded in the regular
+  δ while injecting into an ordinal < κ < δ. The lower endpoint is not
+  excluded, nor is the adjacent odd-to-even interval.
+* These are source-level screens, not imported axioms or a solution of 5.2.
+  Source: <https://math.berkeley.edu/~goldberg/Papers/ChoicelessCardinalsContinuum.pdf>,
+  pp. 21–22, 31. -/
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.singular_limit_club_avoiding_regulars

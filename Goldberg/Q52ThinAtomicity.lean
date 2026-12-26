@@ -1162,4 +1162,30 @@ theorem ordinary_atom_reflection_wellfounded_of_rankBerkeley
 
 #print axioms ordinary_atom_reflection_wellfounded_of_rankBerkeley
 
+
+/-- In addition to external existence of minimal elements, the normalized
+reflection order itself and its ordinal rank belong to the original ZF
+model. This is the rank of all ordinary atom classes, not only a single
+cofinality stratum. -/
+theorem ordinary_atom_reflection_rank_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∃ L r R η h, M.IsSetCodedWellOrder J r L ∧
+        (∀ U, M.mem U L ↔ ∃ A, LimitStationaryAtom δ A ∧ Oc_slice_d δ A U) ∧
+        (∀ U V, Rd_entry_d U V R ↔ M.mem U L ∧ M.mem V L ∧ OrdinarySliceReflects δ U V) ∧
+        Wf_rel_d L R ∧ M.IsOrdinal η ∧ M.IsSetFunctionFromTo J h L η ∧
+        M.IsSetSurjectiveOnto J h L η ∧ Wr_d J L R h := by
+  obtain ⟨bound,ob,lb,all⟩ := ordinary_atom_reflection_wellfounded_of_rankBerkeley z hw rb
+  refine ⟨bound,ob,lb,fun δ reg bδ => ?_⟩
+  obtain ⟨L,r,order,read,min⟩ := all δ reg bδ
+  obtainₛ R,rr,readR := ⟪U,V ∈ L | OrdinarySliceReflects(δ,U,V)⟫ using J
+  have wf : Wf_rel_d L R := fun S sub ne => by
+    obtain ⟨U,US,least⟩ := min S sub ne
+    exact ⟨U,US,fun V VS VU => least V VS ((readR V U).mp VU).2.2⟩
+  obtain ⟨η,h,oη,hf,onto,wr⟩ := wr_exists_l J z wf
+  exact ⟨L,r,R,η,h,order,read,readR,wf,oη,hf,onto,wr⟩
+
+#print axioms ordinary_atom_reflection_rank_of_rankBerkeley
+
 end Goldberg.Internal

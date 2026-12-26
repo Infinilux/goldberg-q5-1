@@ -79,6 +79,17 @@ import Goldberg.Q52InvariantBase
 import Goldberg.Q52SharpSpectrum
 import Goldberg.Q52SingularSpectrumBarrier
 import Goldberg.Q52UnifiedRegressive
+import Goldberg.Q52CappedRegularSeedObstruction
+import Goldberg.Q52ClubRoundingRank
+import Goldberg.Q52InnerSuccessorGap
+import Goldberg.Q52InvariantSeed
+import Goldberg.Q52InvariantRankChoice
+import Goldberg.Q52InvariantAdmissible
+import Goldberg.Q52InvariantTraceExtension
+import Goldberg.Q52RankReducedNonextensional
+import Goldberg.Q52RankRepresentatives
+import Goldberg.Q52SparseNonimageSeed
+import Goldberg.Q52TraceProperness
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/

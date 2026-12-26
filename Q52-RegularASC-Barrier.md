@@ -24,4 +24,19 @@ Goldberg's [Cor. 8.4, full version](https://math.berkeley.edu/~goldberg/Papers/C
 
 Suppose, *metatheoretically*, that T proves the universal affirmative answer for every rank Berkeley λ. Within T, take the **least** weakly Mahlo δ strictly above a given such λ. Then some lower rank must surject onto δ. Otherwise Steps 2–4 show that the set model V_δ satisfies T and still regards λ as rank Berkeley. By soundness, our hypothetical proof applies inside V_δ and produces a weakly Mahlo α with λ<α<δ. For α<δ, cardinalhood, regularity and ordinary-club stationarity are absolute between V_δ and the universe: the relevant subsets and functions have rank bounded by α plus a fixed finite amount, hence are all in V_δ. This contradicts minimality of δ. Thus a putative uniform positive proof must work for a **non-rank-strong first witness**, not merely supply a rank-strong first witness. This conditional argument establishes neither the existence of such a witness nor nonprovability of Q5.2.
 
-The even-to-odd sparsity proof uses a no-generator assertion specific to that parity ([older proof, Lemma 4.4 and proof of Theorem 4.2](https://arxiv.org/pdf/2006.01084#page=25)). Nothing in that argument licenses swapping the parity. 
+The even-to-odd sparsity proof uses a no-generator assertion specific to that parity ([older proof, Lemma 4.4 and proof of Theorem 4.2](https://arxiv.org/pdf/2006.01084#page=25)). Nothing in that argument licenses swapping the parity.
+
+### Exact location of a first candidate that is not rank-closed (paper proof)
+
+In fact every weakly Mahlo δ above a rank Berkeley λ has the following dichotomy:
+
+* θ_δ = δ; or
+* there is an even e ≥ λ such that e+2 < δ and **θ_{e+1} < δ ≤ θ_{e+2}**.
+
+Here θ is the [supremum of all ordinal surjective images of lower ranks, Definition 1.2](https://arxiv.org/pdf/2006.01084#page=3). To see the dichotomy:
+
+1. θ_λ = λ. For β<λ choose an elementary self-embedding of a rank well above λ+ω with β<ν=crit(j)<λ. It fixes V_β pointwise. A surjection f from V_β onto ν would give j(f) from that identical domain onto j(ν), but j(f)(a)=j(f(a))=f(a)<ν at every a. Consequently V_β cannot surject onto λ (compose with the retraction of λ onto ν), nor onto any larger ordinal. The lower bound follows since every ordinal below the limit cardinal λ occurs in a low rank. Likewise θ_δ≥δ since δ is an infinite limit cardinal.
+2. Suppose θ_δ>δ. The θ sequence is nondecreasing and continuous at limit indices by its definition. There is a least ξ<δ with θ_ξ≥δ, and ξ>λ. It cannot be a limit: fewer than δ ordinals below the regular δ cannot be cofinal in δ. Write ξ=ε+1, where θ_ε<δ≤θ_{ε+1}.
+3. If ε were even, get j on V_{ε+1} by rank Berkeley, with ν=crit(j)<λ. By Corollary 8.4 there are fewer than ν regulars strictly between θ_ε and θ_{ε+1}. But the regulars strictly between θ_ε and δ are unbounded in δ by weak Mahloness; their increasing enumeration has order type δ by regularity. This contradicts the bound even when δ equals the upper endpoint. Thus ε is odd, so ε=e+1 for even e≥λ, as asserted.
+
+Hence an affirmative proof in T must, for the **least** witness, reach an odd-to-even band specifically. The argument neither excludes stationarily many regulars in such a band nor produces them. None of this last dichotomy is claimed as an already compiled Lean theorem.

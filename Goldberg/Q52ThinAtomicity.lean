@@ -2,6 +2,7 @@ import Goldberg.Q52FixedStratum
 import Goldberg.Q52WellorderedCollection
 import Goldberg.Q52KetonenReflection
 import YesMetaZFC.SetTheory.Ord.Arithmetic.Comparison
+import YesMetaZFC.SetTheory.Card.Cofinality.LimitLength
 
 /-! Ordinary club atomicity on general thin stationary sets. The
 pairwise separator pool is collected from an actual ordinal-square
@@ -170,5 +171,132 @@ theorem atomic_cover_of_small_measure_family_of_rankBerkeley
   exact ⟨Atoms,C,ZF.exists_compositionInjection z J mi ti,cl,cover,info,disjoint⟩
 
 #print axioms atomic_cover_of_small_measure_family_of_rankBerkeley
+
+
+/-- Accumulation points of an unbounded set are an ordinary club at
+uncountable cofinality, including singular carrier ordinals. -/
+theorem accumulation_club_of_unbounded_cf
+    {ω κ α W : M.Domain} (hw : M.IsOmega ω) (wκ : M.mem ω κ)
+    (cf : M.IsCofinality J κ α)
+    (sub : M.MemberSubset W α) (unbd : Oc_unbounded_d α W) :
+    ∃ D, Oc_club_d α D ∧ ∀ a, M.mem a D ↔ M.mem a α ∧ Oc_acc_d W a := by
+  obtainₛ D,dr := ⟪a ∈ α | Oc_acc_d(W,a)⟫
+  obtain ⟨f,fc⟩ := cf.hasCofinalSequence
+  have oa := fc.isLimitOrdinal.1
+  refine ⟨D,⟨⟨fun a aD => ((dr a).mp aD).1,?_⟩,?_⟩,dr⟩
+  · intro b ba acc
+    have co : ∀ t, M.mem t b → ∃ v, M.mem v b ∧ M.mem t v ∧ M.mem v W := by
+      intro t tb
+      obtain ⟨a,ab,ta,aD⟩ := acc.2 t tb
+      obtain ⟨v,va,tv,vW⟩ := ((dr a).mp aD).2.2 t ta
+      exact ⟨v,(oa.mem ba).transitive a ab v va,tv,vW⟩
+    obtain ⟨t,tb,_⟩ := acc.1
+    obtain ⟨v,vb,_,vW⟩ := co t tb
+    exact (dr b).mpr ⟨ba,⟨v,vb,vW⟩,co⟩
+  · intro a aa
+    obtain ⟨b,bα,ab,acc,_⟩ := oc_common_acc_l J z hw wκ cf sub sub unbd unbd aa
+    exact ⟨b,(dr b).mpr ⟨bα,acc⟩,ab⟩
+
+/-- A stationary cut consisting solely of limit ordinals cannot have
+cofinality ω: the choice-free short-cofinality club has no limit
+members in this case. This excludes the hidden cf-ω boundary in the
+usual one-line proof that a stationary set cannot fully reflect in itself. -/
+theorem limit_stationary_cut_uncountable_cf
+    {ω κ α T : M.Domain} (hw : M.IsOmega ω)
+    (cf : M.IsCofinality J κ α)
+    (limT : ∀ a, M.mem a T → M.IsLimitOrdinal a)
+    (st : StationaryCut T α) : M.mem ω κ := by
+  let K := ZF.modelsKP z
+  have rk := cf.isRegularCardinal z J
+  have wk := hw.subset_limitOrdinal K rk.isLimitOrdinal
+  have wo := hw.isOrdinal K
+  rcases KP.ordinal_trichotomy_l K wo rk.1.1 with eq | lt | gt
+  · have cfω := eq.symm ▸ cf
+    obtain ⟨f,fc⟩ := cfω.hasCofinalSequence
+    obtain ⟨b,bα⟩ := fc.isLimitOrdinal.2.1
+    obtain ⟨C,cc,short⟩ := club_of_short_cofinalities_above z cfω bα
+    obtain ⟨a,aC,aT⟩ := st C cc
+    obtain ⟨i,iw,g,gc⟩ := (short a aC).2 (limT a aT)
+    have il := gc.length_isLimitOrdinal z
+    exact (KP.mem_irrefl_d K i ((hw.subset_limitOrdinal K il) i iw)).elim
+  · exact lt
+  · exact (KP.mem_irrefl_d K κ (wk κ gt)).elim
+
+/-- Every stationary set on a regular uncountable δ has a thin stationary
+subset. Only the least member of T∩acc(T∩C) is selected. The local
+accumulation club is constructed below that member, after showing its
+cofinality is uncountable. -/
+theorem stationary_contains_thin_stationary
+    {ω δ T : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ) (st : Oc_stationary_d δ T) :
+    ∃ S, M.MemberSubset S T ∧ ThinStationary δ S := by
+  let K := ZF.modelsKP z
+  have oδ := reg.1.1
+  have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+  obtain ⟨L,lc,_,ll⟩ := club_accumulation z hw wδ reg dc
+  obtainₛ T₀,tr := ⟪a ∈ T | a ∈ L⟫
+  have subT : M.MemberSubset T₀ T := fun a h => ((tr a).mp h).1
+  have limits a (aT : M.mem a T₀) := ll a ((tr a).mp aT).2
+  have stat : Oc_stationary_d δ T₀ := by
+    refine ⟨fun a aT => st.1 a (subT a aT),fun C cc => ?_⟩
+    obtain ⟨D,dc,dr⟩ := oc_inter_club_l J z hw wδ reg cc lc
+    obtain ⟨a,aT,aD⟩ := st.2 D dc
+    exact ⟨a,(tr a).mpr ⟨aT,((dr a).mp aD).2⟩,((dr a).mp aD).1⟩
+  obtainₛ S,sr := ⟪a ∈ T₀ | ¬ StationaryCut(T₀,a)⟫
+  have sub : M.MemberSubset S T₀ := fun a aS => ((sr a).mp aS).1
+  have sstat : Oc_stationary_d δ S := by
+    classical
+    refine ⟨fun a aS => stat.1 a (sub a aS),fun C cc => ?_⟩
+    apply Classical.byContradiction
+    intro no
+    have reflect a (aT : M.mem a T₀) (aC : M.mem a C) : StationaryCut T₀ a := by
+      apply Classical.byContradiction
+      exact fun h => no ⟨a,(sr a).mpr ⟨aT,h⟩,aC⟩
+    obtainₛ W,wr := ⟪a ∈ T₀ | a ∈ C⟫
+    have wsub : M.MemberSubset W δ := fun a aW => stat.1 a ((wr a).mp aW).1
+    have wub : Oc_unbounded_d δ W := by
+      intro a aδ
+      obtain ⟨C₀,c₀,c₀r⟩ := oc_tail_club_l K reg.isLimitOrdinal aδ
+      obtain ⟨E,ec,er⟩ := oc_inter_club_l J z hw wδ reg cc c₀
+      obtain ⟨x,xT,xE⟩ := stat.2 E ec
+      exact ⟨x,(wr x).mpr ⟨xT,((er x).mp xE).1⟩,((c₀r x).mp ((er x).mp xE).2).2⟩
+    obtain ⟨D,dc,dr⟩ := accumulation_club_of_unbounded_cf z hw wδ reg wsub wub
+    have dC : M.MemberSubset D C := fun a aD =>
+      cc.1.2 a ((dr a).mp aD).1
+        (by obtain ⟨q,qa,qw⟩ := ((dr a).mp aD).2.1
+            exact ⟨⟨q,qa,((wr q).mp qw).2⟩,fun b ba => by
+              obtain ⟨v,va,bv,vw⟩ := ((dr a).mp aD).2.2 b ba
+              exact ⟨v,va,bv,((wr v).mp vw).2⟩⟩)
+    obtainₛ I,ir := ⟪a ∈ T₀ | a ∈ D⟫
+    obtain ⟨a,aT,aD⟩ := stat.2 D dc
+    obtain ⟨α,αI,least⟩ := oδ.least_eq_l z.1 (fun a ai => stat.1 a ((ir a).mp ai).1)
+      ⟨a,(ir a).mpr ⟨aT,aD⟩⟩
+    obtain ⟨αT,αD⟩ := (ir α).mp αI
+    have αδ := stat.1 α αT
+    have cut := reflect α αT (dC α αD)
+    obtain ⟨κ,cf⟩ := ZF.cofinality_exists_l J z (limits α αT)
+    have wκ := limit_stationary_cut_uncountable_cf z hw cf limits cut
+    obtainₛ W₀,w₀r := ⟪a ∈ α | a ∈ W⟫
+    have w₀ub : Oc_unbounded_d α W₀ := fun x xα => by
+      obtain ⟨y,yα,xy,yW⟩ := ((dr α).mp αD).2.2 x xα
+      exact ⟨y,(w₀r y).mpr ⟨yα,yW⟩,xy⟩
+    obtain ⟨D₀,d₀c,d₀r⟩ := accumulation_club_of_unbounded_cf z hw wκ cf
+      (fun x xW => ((w₀r x).mp xW).1) w₀ub
+    obtain ⟨β,βD₀,βT⟩ := cut D₀ d₀c
+    obtain ⟨βα,acc⟩ := (d₀r β).mp βD₀
+    have βD := (dr β).mpr ⟨oδ.transitive α αδ β βα,by
+      obtain ⟨q,qβ,qw⟩ := acc.1
+      exact ⟨⟨q,qβ,((w₀r q).mp qw).2⟩,fun x xβ => by
+        obtain ⟨v,vβ,xv,vw⟩ := acc.2 x xβ
+        exact ⟨v,vβ,xv,((w₀r v).mp vw).2⟩⟩⟩
+    rcases least β ((ir β).mpr ⟨βT,βD⟩) with eq | αβ
+    · exact KP.mem_irrefl_d K α (eq ▸ βα)
+    · exact KP.mem_irrefl_d K α ((oδ.mem αδ).transitive β βα α αβ)
+  refine ⟨S,fun a aS => subT a (sub a aS),sstat,δ,dc,fun a aS _ cut => ?_⟩
+  exact ((sr a).mp aS).2 (fun C cc => (cut C cc).imp fun x h => ⟨h.1,sub x h.2⟩)
+
+#print axioms accumulation_club_of_unbounded_cf
+#print axioms limit_stationary_cut_uncountable_cf
+#print axioms stationary_contains_thin_stationary
 
 end Goldberg.Internal

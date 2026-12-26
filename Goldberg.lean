@@ -30,6 +30,15 @@ import Goldberg.Q52KetonenWf
 import Goldberg.Q52MahloOrderType
 import Goldberg.Q52StratumColor
 import Goldberg.Q52StratumParameters
+import Goldberg.Q52ApplicationIterates
+import Goldberg.Q52CanonicalStratumPush
+import Goldberg.Q52EmbeddingAntichains
+import Goldberg.Q52KetonenEmbeddingOrder
+import Goldberg.Q52LeastOrdinalPair
+import Goldberg.Q52ReducedPower
+import Goldberg.Q52StratumCarrier
+import Goldberg.Q52StratumEndpoint
+import Goldberg.Q52WellorderedCollection
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
@@ -95,3 +104,15 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Internal.rankBerkeley_weaklyMahlo_orderType
 #check Goldberg.Internal.orbit_seed_selects_stratum_atom_of_homogeneous_color
 #check Goldberg.Internal.master_closed_nonregular_image
+
+-- Checked current literature and the unconditional stratum-seed results.
+#check Goldberg.Internal.wellordered_collection_of_rankBerkeley
+#check Goldberg.Internal.rankBerkeley_unbounded_weak_normal_atomic_stratum
+#check Goldberg.Internal.rankBerkeley_unbounded_measured_weak_normal_atomic_stratum
+#check Goldberg.Internal.canonical_stratum_ketonen_predecessor
+#check Goldberg.Internal.rankBerkeley_unbounded_canonical_Ketonen_strata
+#check Goldberg.Internal.sample_normal_seed_of_rankBerkeley
+#check Goldberg.Internal.rp_ordinal_reduced_power_bound
+#check Goldberg.Internal.rp_no_long_sparse_family_of_rankBerkeley
+#check Goldberg.Internal.ketonen_power_pullback_of_rank
+#check Goldberg.Internal.application_antichain_cardinal_bound

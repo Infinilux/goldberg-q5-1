@@ -61,3 +61,20 @@ import Goldberg
 #print axioms Goldberg.Internal.no_quotient_bad
 #print axioms Goldberg.Internal.quotientScott_tailClosed
 #print axioms Goldberg.Internal.quotient_common_theta
+
+-- The final actual frame, regular cardinal supply, and Question 5.1.
+#print axioms Goldberg.Internal.ordinary_of_rankBerkeley
+#print axioms Goldberg.Internal.no_onto_product_of_small_sections
+#print axioms Goldberg.Internal.asc_product_onto_of_short_cofinality
+#print axioms Goldberg.Internal.asc_successor_cofinality_bound
+#print axioms Goldberg.Internal.unbounded_regulars_of_rankBerkeley
+#print axioms Goldberg.Internal.direct_frame_from_smap
+#print axioms Goldberg.Internal.atomic_of_closed_smap
+#print axioms Goldberg.Internal.answer_of_closedRepresentative
+#print axioms Goldberg.Internal.eventual_of_uniform_closed
+#print axioms Goldberg.Internal.uniformClosed_of_rankBerkeley
+#print axioms Goldberg.Internal.eventual_answer_of_rankBerkeley
+#print axioms Goldberg.Internal.eventual_of_rankBerkeley
+#print axioms Goldberg.Internal.question_of_ordinary_rankBerkeley
+#print axioms Goldberg.Internal.question_of_rankBerkeley
+#print axioms Goldberg.Internal.question_5_1

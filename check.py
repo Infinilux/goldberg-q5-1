@@ -6,7 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 ALLOWED = {"propext", "Quot.sound"}
-# Only the internal club construction and its new wrappers inherit the pinned
+# The internal club construction and its wrappers inherit the pinned
 # library’s metatheoretic Classical.choice. All older endpoints remain unchanged.
 INTERNAL_CLUB_TARGETS = {
     "Goldberg.Internal.omegaClub_intersection",
@@ -33,6 +33,26 @@ SCOTT_QUOTIENT_TARGETS = {
 }
 
 
+# Endpoint-specific permission for the completed reflection and regularity proof.
+ANSWER_TARGETS = {
+    "Goldberg.Internal.ordinary_of_rankBerkeley",
+    "Goldberg.Internal.no_onto_product_of_small_sections",
+    "Goldberg.Internal.asc_product_onto_of_short_cofinality",
+    "Goldberg.Internal.asc_successor_cofinality_bound",
+    "Goldberg.Internal.unbounded_regulars_of_rankBerkeley",
+    "Goldberg.Internal.direct_frame_from_smap",
+    "Goldberg.Internal.atomic_of_closed_smap",
+    "Goldberg.Internal.answer_of_closedRepresentative",
+    "Goldberg.Internal.eventual_of_uniform_closed",
+    "Goldberg.Internal.uniformClosed_of_rankBerkeley",
+    "Goldberg.Internal.eventual_answer_of_rankBerkeley",
+    "Goldberg.Internal.eventual_of_rankBerkeley",
+    "Goldberg.Internal.question_of_ordinary_rankBerkeley",
+    "Goldberg.Internal.question_of_rankBerkeley",
+    "Goldberg.Internal.question_5_1",
+}
+
+
 def run(*cmd, capture=False):
     print("+", *cmd, flush=True)
     result = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE if capture else None,
@@ -53,7 +73,7 @@ def main():
     targets = re.findall(r"^#print axioms (\S+)$", (ROOT / "Audit.lean").read_text(
         encoding="utf-8"), flags=re.MULTILINE)
     required = {"Goldberg.Internal.question_of_data", "Goldberg.Internal.exactQuotient_exists"}
-    required |= SCOTT_QUOTIENT_TARGETS
+    required |= SCOTT_QUOTIENT_TARGETS | ANSWER_TARGETS
     if len(targets) != len(set(targets)) or not required.issubset(targets):
         raise SystemExit("Review the theorem list in Audit.lean")
     for f in [ROOT / "Goldberg.lean", *sorted((ROOT / "Goldberg").glob("*.lean"))]:
@@ -68,11 +88,11 @@ def main():
         report = re.search(rf"'{re.escape(name)}' depends on axioms:\s*\[([^\]]*)\]", reports)
         if not report:
             raise SystemExit(f"Missing audit for {name}")
-        allowed = ALLOWED | ({"Classical.choice"} if name in (INTERNAL_CLUB_TARGETS | SCOTT_QUOTIENT_TARGETS) else set())
+        allowed = ALLOWED | ({"Classical.choice"} if name in (INTERNAL_CLUB_TARGETS | SCOTT_QUOTIENT_TARGETS | ANSWER_TARGETS) else set())
         extra = {s.strip() for s in report[1].split(",")} - allowed
         if extra:
             raise SystemExit(f"Unexpected axioms for {name}: {extra}")
-    print(f"Audited {len(targets)} declarations. See the inputs to question_of_data.")
+    print(f"Audited {len(targets)} declarations. See the final question_5_1 and its internal rank Berkeley input.")
     if args.replay:
         run("lake", "env", "leanchecker", "--fresh", "Goldberg")
 

@@ -2,7 +2,7 @@
 
 本文给出 [Goldberg《Measurable cardinals and choiceless axioms》问题 5.1](https://arxiv.org/pdf/2106.05916#page=26) 的候选证明，供独立审阅。本文不主张文献优先权，也不判定 ZF 与莱茵哈特基数是否相容。
 
-**形式化范围**　[YesMetaZFC 版本](Goldberg/Reduction.lean) 在给定 `DataAt` 的条件下推出原子性。第 1 至 3 节从秩伯克利假设构造这些数据的论证仍需独立核查。[英文说明](Reduction.md) 给出了形式化使用的另一种末步证明。
+**形式化范围**　[Lean 主定理 `question_5_1`](Goldberg/Answer.lean) 已在任意 ZF 模型中从其内部秩伯克利假设推出原问题的存在性结论，同时验证所有充分大的正则基数的原子性及正则基数无界。形式化部分沿用统一 Scott 参数与共同 club 的路线，末步使用等价的代表截面反射论证，详见[英文说明](Reduction.md)。本文第 5 节的其他加强结论不在该主定理的形式化声明内。
 
 ## 命题
 

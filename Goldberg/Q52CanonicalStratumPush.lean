@@ -328,4 +328,84 @@ theorem canonical_limit_contains_clubs {ω γ μ X D U h W K : M.Domain}
 #print axioms canonical_limit_contains_clubs
 #print axioms canonical_limit_maximal
 
+private set_predicate StratumLimitRow / stratumLimitRow_m (X h f i A) in M :=
+  ⟪∃ B, rd_entry0_sat_l(i,B,f) ∧
+    ∀ a, a ∈ A ↔ a ∈ X ∧ StratumRowContains(h,a,B)⟫
+
+/-- A uniform lower completeness degree survives the genuine limit. The
+row membership sets are obtained by separation, not a choice of measure-
+one witnesses indexed by the length of a sequence. -/
+theorem stratum_limit_complete {μ X U h W K γ : M.Domain}
+    (uf : IsFilter_d (ℳ := M) μ U) (ux : M.mem X U)
+    (uc : OrdComplete z γ U) (hh : M.IsSetFunctionFromTo J h X K)
+    (rows : ∀ a V, M.PairMember J a V h → IsFilter_d (ℳ := M) μ V ∧ OrdComplete z γ V)
+    (wl : KetLimit (M := M) μ μ U h W) : OrdComplete z γ W := by
+  intro l f lg ff
+  have existsRow i (il : M.mem i l) : ∃ A, StratumLimitRow (M := M) X h f i A ∧ M.mem A U := by
+    obtain ⟨B,bw,iB⟩ := ff.2.2 i il
+    obtainₛ A,ar := ⟪a ∈ X | StratumRowContains(h,a,B)⟫
+    obtain ⟨_,S,su,yes⟩ := (wl B).mp bw
+    obtain ⟨T,tu,tx,ts⟩ := uf.2.2.2 X S ux su
+    exact ⟨A,⟨B,iB,ar⟩,uf.2.2.1 T A tu (fun a at' => (ar a).mpr ⟨tx a at',yes a (ts a at')⟩)
+      (fun a aA => uf.1 X ux a ((ar a).mp aA).1)⟩
+  obtainₛ g,gf,gr := ⟪i ∈ l ↦ A ∈ U | StratumLimitRow(X,h,f,i,A) ∧ A ∈ U⟫ using J
+  case unique =>
+    intro i _ A T a t
+    obtain ⟨⟨B,iB,ar⟩,_⟩ := a
+    obtain ⟨⟨Y,iY,tr⟩,_⟩ := t
+    obtain rfl := ff.1.2 i B Y iB iY
+    exact z.1.eq_of_same_members A T (fun a => (ar a).trans (tr a).symm)
+  obtain ⟨L,lu,lb⟩ := uc l g lg gf
+  obtain ⟨S,su,sx,sl⟩ := uf.2.2.2 X L ux lu
+  obtainₛ Z,zr := ⟪x ∈ μ | ∀ i ∈ l, ∀ B, rd_entry0_sat_l(i,B,f) → x ∈ B⟫
+  have zm x (xz : M.mem x Z) := ((zr x).mp xz).1
+  refine ⟨Z,(wl Z).mpr ⟨zm,S,su,fun a sa => ?_⟩,fun i B il iB x xz => ((zr x).mp xz).2 i il B iB⟩
+  obtain ⟨V,_,av⟩ := hh.2.2 a (sx a sa)
+  have fb i B (il : M.mem i l) (iB : M.PairMember J i B f) : M.mem B V := by
+    obtain ⟨A,_,iA⟩ := gf.2.2 i il
+    obtain ⟨_,⟨B',iB',ar⟩,_⟩ := (gr i A).mp iA
+    obtain rfl := ff.1.2 i B B' iB iB'
+    obtain ⟨T,aT,bT⟩ := ((ar a).mp (lb i A il iA a (sl a sa))).2
+    exact hh.1.2 a T V aT av ▸ bT
+  have fV : M.IsSetFunctionFromTo J f l V := ⟨ff.1,ff.2.1,fun i il => by
+    obtain ⟨B,_,iB⟩ := ff.2.2 i il; exact ⟨B,fb i B il iB,iB⟩⟩
+  obtain ⟨vf,vc⟩ := rows a V av
+  obtain ⟨Y,yv,small⟩ := vc l f lg fV
+  exact ⟨V,av,vf.2.2.1 Y Z yv (fun x xy => (zr x).mpr ⟨vf.1 Y yv x xy,
+    fun i il B iB => small i B il iB x xy⟩) zm⟩
+
+/-- Cofinality of a limit index is preserved by a normal ladder. -/
+theorem stratum_ladder_preserves_cofinality {γ α f i y τ : M.Domain}
+    (fc : M.IsCofinalOrdinalSequence J f γ α) (fn : M.IsContinuousOrdinalSequence J f γ)
+    (iy : M.PairMember J i y f) (ci : M.IsCofinality J τ i) : M.IsCofinality J τ y := by
+  obtain ⟨_,seq⟩ := ci.hasCofinalSequence
+  obtain ⟨F,_,_,_,pc⟩ := ZF.cf_normal_prefix_l J fc fn seq.isLimitOrdinal iy
+  have nd : M.IsCofinalNondecreasingOrdinalSequence J F i y :=
+    ⟨pc.1,⟨pc.2.1.1,fun a ha b hb ab v w av bw => .inr (pc.2.1.2 a ha b hb ab v w av bw)⟩,pc.2.2⟩
+  obtain ⟨r,cr⟩ := ZF.cofinality_exists_l J z pc.1
+  exact (nd.cofinality_eq_lengthCofinality z J ci cr).symm ▸ cr
+
+theorem stratum_limit_transfers_fixed_cofinality {γ μ X D U h W K τ T : M.Domain}
+    (om : M.IsOrdinal μ) (du : IsFilter_d (ℳ := M) γ D)
+    (uf : IsFilter_d (ℳ := M) μ U) (xu : M.mem X U)
+    (hh : M.IsSetFunctionFromTo J h X K) (rows : ∀ a V, M.PairMember J a V h → StratumLadderPush J γ μ D a V)
+    (td : M.mem T D) (ct : ∀ i, M.mem i T → M.IsCofinality J τ i)
+    (wl : KetLimit (M := M) μ μ U h W) :
+    ∃ Y, M.mem Y W ∧ ∀ y, M.mem y Y → M.IsCofinality J τ y := by
+  obtainₛ Y,yr := ⟪y ∈ μ | isCof(τ,y)⟫ using J
+  have ym y (yy : M.mem y Y) := ((yr y).mp yy).1
+  refine ⟨Y,(wl Y).mpr ⟨ym,X,xu,fun a ax => ?_⟩,fun y yy => ((yr y).mp yy).2⟩
+  obtain ⟨V,_,av⟩ := hh.2.2 a ax
+  obtain ⟨f,fc,fn,pv⟩ := rows a V av
+  have ff := fc.isSetFunctionFromTo.mono_target_l J (om.transitive a (uf.1 X xu a ax))
+  obtain ⟨B,br⟩ := YesMetaZFC.SetTheory.Combinatorics.fe_pull_exists_l J z ff Y
+  have tb i (it : M.mem i T) : M.mem i B := by
+    obtain ⟨y,ym',iy⟩ := ff.2.2 i (du.1 T td i it)
+    exact (br i).mpr ⟨y,(yr y).mpr ⟨ym',stratum_ladder_preserves_cofinality z fc fn iy (ct i it)⟩,iy⟩
+  exact ⟨V,av,(pv Y).mpr ⟨ym,B,du.2.2.1 T B td tb (fun i ib => by
+    obtain ⟨_,_,iy⟩ := (br i).mp ib; exact ff.input_mem_of_pairMember iy),br⟩⟩
+
+#print axioms stratum_limit_complete
+#print axioms stratum_limit_transfers_fixed_cofinality
+
 end Goldberg.Internal

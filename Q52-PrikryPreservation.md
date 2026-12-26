@@ -2,6 +2,37 @@
 
 **Status:** a source-based paper argument extending the positive/negative route audit. It does not resolve Question 5.2 under the original assumptions. The internal downward-absoluteness theorem is Lean-checked; the forcing arguments here are not yet transcribed into Lean.
 
+## 0. Stronger preservation: a single box-filter tree forcing, with no measures
+
+The finite-target argument below has a useful strengthening. Neither the Prikry property nor ultrafilter completeness was used in the lifting argument; what matters is a proper filter, finite-stem cone homogeneity, and a filter-large set of fixed points. Thus we can avoid both the availability of high measures and the symmetric-model support obstruction for a bounded target system of order type <λ.
+
+**Claim (paper proof).** Suppose V satisfies ZF and λ is rank Berkeley. Suppose Δ is a set of regular uncountable cardinals >λ that is definable from finitely many ordinal parameters (which may include λ), and its increasing order type τ is <λ. There is a set-forcing extension preserving this very λ as rank Berkeley, in which every δ∈Δ is singular (or collapsed) and no new weakly Mahlo cardinal appears. For the application take Δ to be exactly the weakly Mahlo cardinals in a bounded interval (λ,b], defined by λ,b; correctness of that definition in a large enough rank follows because all relevant clubs and ordinal function graphs have bounded rank.
+
+For each δ∈Δ put
+
+    Dδ = {A⊆δ : there is an ordinary club C⊆δ with C∩Eω(δ)⊆A}.
+
+This is a proper filter by regular uncountability of δ and stationarity of Eω(δ) in ZF: if C is a club, take successive least larger elements of C for ω steps; their supremum belongs to C and has cofinality ω. Finite club intersections are clubs without any form of Choice. Define X=∏_{δ∈Δ}δ and the box filter F on X by
+
+    A∈F iff A⊆X and ∃ sequence (Aδ)_{δ∈Δ}
+                 [ each Aδ∈Dδ and ∏_{δ∈Δ}Aδ ⊆ A ].
+
+Each box is nonempty: select the *least ordinal* in each Aδ, which makes an actual function by Replacement. Finite intersections use the pointwise intersection of their given witness sequences, so F is a proper filter. No wellordering of X, ultrafilter extending F, or choice of club witnesses across δ is used.
+
+Use the set forcing P(F) whose conditions have a finite stem in X and a tree of finite continuations with every successor set in F (ordered by stem extension and tree reduction). Future trees are coded relative to the end of the stem. This definition makes sense for arbitrary proper F. Its full tree with empty stem is a top condition. Intersecting finite many future trees is still a future tree. Replacing any finite stem by another of the same length while leaving its future tree unchanged gives the usual cone isomorphism. The generic branch s:ω→X is total (arbitrarily extend stems) and generates the generic filter: any ground condition through which s passes is compatible with every actual generic condition; the dense set deciding compatibility then puts it in the filter. For any A∈F it eventually belongs to A, since at every successor set one can intersect with A; the resulting subtree is a dense direct-extension requirement. For δ∈Δ and β<δ, the set {x∈X:x(δ)>β} is F-large. Thus the projected branch at each δ is an actual cofinal ω-sequence in δ. P(F) need not have the Prikry property; no such property is required.
+
+Fix the desired extension rank η and lower critical-point bound ξ. Take the reflecting ground rank α as in §1C, large enough also to compute Δ,X,F,P(F) correctly; there are only finitely many fixed first-order definitions. Choose a rank embedding j:V_α→V_α with max(ξ,τ)<crit(j)<λ by rank Berkeley, fixing η, λ and the finite ordinal parameters defining Δ. Then j(Δ)=Δ. Its increasing enumeration has length τ<crit(j), so j fixes every coordinate δ: applying j to that enumeration leaves the same domain and the same unique increasing enumeration, and j fixes every index. In particular j(X)=X, j(F)=F, and j(P(F))=P(F). This requires neither Ketonen ranks nor wellorderability of a family of measures.
+
+For each δ the closure-point club of j meets Eω(δ) only in fixed points, by the argument in §1B. The actual ground function δ↦Fix(j)∩δ exists by Replacement and all its values belong to Dδ. Its product is therefore an F-large box. Every x in that box, viewed as a function on Δ, satisfies j(x)=x: j fixes Δ pointwise and every ordinal value of x. Hence the componentwise image branch s'(m)=j(s(m)) equals s eventually. Exactly the same finite-stem cone argument and bounded names/satisfaction table in §§1B–C give an elementary self-embedding of the desired actual V_η in V[G], with the desired critical point and fixing λ. The last cardinal-preservation argument of §1C remains valid and does not use any Prikry property. The claim follows, and §2 gives the no-new-weak-Mahlo conclusion.
+
+Consequences:
+* No atom availability threshold is needed even to singularize a single regular cardinal >λ while preserving rank Berkeley.
+* If the entire class of weakly Mahlos strictly above λ has order type <λ, it is a set and definable by λ and an ordinal bound. This forcing singularizes **all** of them and preserves rank Berkeley. Thus that extra ground hypothesis gives a relative negative result for Q5.2 without any measure hypotheses.
+* In particular, if ZF + rank Berkeley proves a universally affirmative Q5.2, it must prove that every rank Berkeley λ has at least λ-many weakly Mahlo cardinals above it. Otherwise the preceding forcing provides another model of the same theory violating Q5.2. This is a necessary consequence of a hypothetical positive theorem, not a conclusion about the actual class of weak Mahlos under the bare assumptions.
+* The proof still requires an actual target system with order type <λ. Beyond that length rank Berkeley no longer guarantees a critical point above the order type, and a moved coordinate creates an obstruction even to putting the fixed-function set into the box filter (the box allows independent values). We have not constructed a preservation forcing for an arbitrary class of weak Mahlos.
+
+This strengthens §§1–2 and bypasses the small-coordinate symmetric-name gap discussed in §3. It is a paper argument using only elementary set-forcing machinery; this stronger forcing argument is not yet a Lean theorem.
+
 ## 1. A preservation lemma for finitely many coordinates
 
 Work in ZF with a rank Berkeley cardinal λ. Fix finitely many regular uncountable cardinals δ_i>λ. For each i, suppose U_i is a well-founded, countably complete uniform ultrafilter on δ_i extending its ordinary club filter and containing Eω(δ_i)={a<δ_i:cf(a)=ω}. These extra hypotheses are available for all sufficiently large regular δ_i by Goldberg, *Measurable cardinals and choiceless axioms*, Theorems 3.3 and 4.11–4.12 ([source](https://arxiv.org/pdf/2106.05916#page=21)): select an actual club-filter atom inside Eω, and choose the sufficiently-high threshold to ensure the required completeness. Only finite choice of the U_i is needed. This does not assert availability at every regular δ>λ.

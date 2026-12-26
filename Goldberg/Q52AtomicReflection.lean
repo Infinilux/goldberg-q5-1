@@ -237,6 +237,52 @@ theorem lower_row_reflects_fully_in_atom {δ θ τ I P T : M.Domain}
     exact ⟨D,d,fun α ht hd => (edge α).mp (Classical.byContradiction
       (fun h => nh ⟨α,ht,hd,h⟩)) |>.2⟩
 
+
+/-- The U-positive ordinary reflection levels, written without choosing sets
+or cofinal sequences. -/
+def StratumTracePositive (U θ : M.Domain) : Prop :=
+  ∀ X, M.mem X U → ∃ a, M.mem a X ∧
+    ∀ C, Oc_club_d a C → ∃ y, M.mem y C ∧ M.IsCofinality J θ y
+
+/-- Under a bad club, the FULL positive trace spectrum of each proper
+Fodor-normal filter extending the clubs is a single, bounded initial segment
+of the regular cardinals. The cutoff is the actual cofinality on a large set.
+There is no Łoś argument and no choice of any singular cofinal sequence. -/
+theorem normal_filter_trace_cutoff_of_bad_club {ω δ U C : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (fil : FilterZF.IsFilter_d (ℳ := M) δ U) (proper : FilterZF.Proper_d U)
+    (normal : OrdNormal z δ U) (contains : ∀ L, Oc_club_d δ L → M.mem L U)
+    (c : Oc_club_d δ C) (bad : ∀ a, M.mem a C → ¬ M.IsRegularCardinal J a) :
+    ∃ γ, M.mem γ δ ∧ M.IsRegularCardinal J γ ∧
+      ∀ θ, M.IsRegularCardinal J θ → (StratumTracePositive z U θ ↔ M.mem θ γ) := by
+  obtain ⟨γ,S,γδ,SU,_,cf⟩ := constant_cofinality_on_bad_club z hw wδ reg normal contains c bad
+  obtain ⟨b,bs⟩ := proper S SU
+  refine ⟨γ,γδ,((cf b bs).2.isRegularCardinal z J),fun θ rt => ⟨?_,?_⟩⟩
+  · intro pos
+    obtain ⟨a,aS,reflect⟩ := pos S SU
+    exact (cofinality_stratum_reflects_iff z rt (cf a aS).2).mp reflect
+  · intro lt X xU
+    obtain ⟨Y,yU,subX,subS⟩ := fil.2.2.2 X S xU SU
+    obtain ⟨a,ay⟩ := proper Y yU
+    exact ⟨a,subX a ay,(cofinality_stratum_reflects_iff z rt (cf a (subS a ay)).2).mpr lt⟩
+
+/-- A single Fodor-normal club extension seeing the trace of EVERY regular
+stratum below δ is sufficient. A narrow partial order of atoms does not
+supply such a common upper witness. -/
+theorem weaklyMahlo_of_all_regular_traces_positive {ω δ U : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (fil : FilterZF.IsFilter_d (ℳ := M) δ U) (proper : FilterZF.Proper_d U)
+    (normal : OrdNormal z δ U) (contains : ∀ L, Oc_club_d δ L → M.mem L U)
+    (allTraces : ∀ θ, M.mem θ δ → M.IsRegularCardinal J θ → StratumTracePositive z U θ) :
+    WeaklyMahlo z ω δ := by
+  refine ⟨wδ,reg,fun C hc => Classical.byContradiction fun no => ?_⟩
+  obtain ⟨γ,γδ,rg,cut⟩ := normal_filter_trace_cutoff_of_bad_club z hw wδ reg fil proper
+    normal contains hc (fun a ac ra => no ⟨a,ac,ra⟩)
+  exact KP.mem_irrefl_d (ZF.modelsKP z) γ ((cut γ rg).mp (allTraces γ γδ rg))
+
+#print axioms normal_filter_trace_cutoff_of_bad_club
+#print axioms weaklyMahlo_of_all_regular_traces_positive
+
 #print axioms stationary_row_of_cover
 #print axioms lower_row_reflects_fully_in_atom
 

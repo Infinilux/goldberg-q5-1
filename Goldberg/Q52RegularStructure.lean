@@ -96,8 +96,85 @@ theorem question52_iff_stationary_limit {ω lam : M.Domain} :
   · rintro ⟨δ,lδ,wδ,lm,hit⟩
     exact ⟨δ,lδ,wδ,regular_of_stationary_regulars z lm hit,hit⟩
 
+
+/-- Whether j indexes a strictly larger value in f than the i-th value of g.
+Taking the least such ordinal j needs no choice. -/
+private set_predicate LargerIndex / largerIndex_m (i j f g) in M :=
+  ⟪∃ x y, rd_entry0_sat_l(i,x,g) ∧ rd_entry0_sat_l(j,y,f) ∧ x ∈ y⟫
+
+private set_predicate FirstLargerIndex / firstLargerIndex_m (κ i j f g) in M :=
+  ⟪j ∈ κ ∧ LargerIndex(i,j,f,g) ∧ ∀ k ∈ j, ¬ LargerIndex(i,k,f,g)⟫
+
+/-- A strictly increasing cofinal sequence of regular ordinal length computes
+the target cofinality. This version replaces the ZFC witness selection in
+the library's cf_regular_length_l by least-index separation in ZF. -/
+theorem cofinality_of_regular_length_zf {κ α f : M.Domain}
+    (reg : M.IsRegularCardinal J κ) (fc : M.IsCofinalOrdinalSequence J f κ α) :
+    M.IsCofinality J κ α := by
+  let ko := reg.isCardinal.1
+  let ao := fc.isLimitOrdinal.1
+  let ff := fc.isSetFunctionFromTo
+  refine ⟨reg.isCardinal,⟨f,fc⟩,?_⟩
+  rintro μ ⟨g,gc⟩
+  rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) ko gc.isIncreasing.1.1.1 with eq | kμ | μk
+  · exact Or.inl eq
+  · exact Or.inr kμ
+  apply False.elim
+  let gf := gc.isSetFunctionFromTo
+  obtainₛ R,rr := ⟪ranₛ(f)⟫ via fc.isSetFunctionFromTo
+  obtainₛ S,sr := ⟪ranₛ(g)⟫ via gc.isSetFunctionFromTo
+  have ex (i : M.Domain) (hi : M.mem i μ) : ∃ j, FirstLargerIndex (M := M) κ i j f g := by
+    obtain ⟨x,xa,ix⟩ := gf.2.2 i hi
+    obtain ⟨y,yr,xy⟩ := ((fc.range_isCofinalSubset z.1 rr).2.2 x).mp xa
+    obtain ⟨j,jy⟩ := (rr y).mp yr
+    obtainₛ T,tt := ⟪k ∈ κ | LargerIndex(i,k,f,g)⟫
+    obtain ⟨l,lt,least⟩ := ko.least_eq_l z.1 (fun v hv => ((tt v).mp hv).1)
+      ⟨j,(tt j).mpr ⟨ff.input_mem_of_pairMember jy,x,y,ix,jy,xy⟩⟩
+    obtain ⟨lk,above⟩ := (tt l).mp lt
+    refine ⟨l,lk,above,fun k kl kth => ?_⟩
+    rcases least k ((tt k).mpr ⟨ko.transitive l lk k kl,kth⟩) with e | lk'
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) l (e ▸ kl)
+    · exact KP.mem_irrefl_d (ZF.modelsKP z) l ((ko.mem lk).transitive k kl l lk')
+  have uniq {i j k : M.Domain} (p : FirstLargerIndex (M := M) κ i j f g)
+      (q : FirstLargerIndex (M := M) κ i k f g) : j = k := by
+    rcases ko.compare_eq_l z.1 p.1 q.1 with eq | jk | kj
+    · exact eq
+    · exact (q.2.2 j jk p.2.1).elim
+    · exact (p.2.2 k kj q.2.1).elim
+  obtainₛ H,hh,read := ⟪i ∈ μ ↦ j ∈ κ | FirstLargerIndex(κ,i,j,f,g)⟫ using J
+  · intro i j _ p
+    exact p.1
+  obtain ⟨b,bk,bound⟩ := ZF.ord_range_bound_l J z reg μk
+    (ZF.exists_inclusionInjection z J (fun _ h => h)) hh
+  obtain ⟨v,va,bv⟩ := ff.2.2 b bk
+  obtain ⟨x,xs,vx⟩ := ((gc.range_isCofinalSubset z.1 sr).2.2 v).mp va
+  obtain ⟨i,ix⟩ := (sr x).mp xs
+  obtain ⟨j,jk,ij⟩ := hh.2.2 i (gf.input_mem_of_pairMember ix)
+  obtain ⟨x',y,ix',jy,xy⟩ := ((read i j).mp ij).2.2.1
+  obtain rfl := gf.1.2 i x x' ix ix'
+  have yv := fc.isIncreasing.2 j jk b bk (bound.output_mem_of_pairMember ij) y v jy bv
+  exact KP.mem_irrefl_d (ZF.modelsKP z) v ((ao.mem va).transitive x ((ao.mem va).transitive y yv x xy) v vx)
+
+/-- Every ordinary club of an arbitrary limit ordinal of cofinality κ meets
+every prescribed smaller regular cofinality, in the original ZF model.
+This proves stationarity of each fixed cofinality class, *not* stationarity
+of α satisfying cf(α)=α. -/
+theorem club_meets_prescribed_cofinality_zf {δ κ θ C : M.Domain}
+    (dc : M.IsCofinality J κ δ) (tr : M.IsRegularCardinal J θ) (small : M.mem θ κ)
+    (club : Oc_club_d δ C) :
+    ∃ a, M.mem a C ∧ M.IsCofinality J θ a := by
+  obtain ⟨f,fc,fnorm,sel⟩ := ZF.cf_normal_cofinal_l J z dc club.1.1 club.2
+  obtain ⟨a,_,ta⟩ := fc.isSetFunctionFromTo.2.2 θ small
+  obtain ⟨F,_,_,_,pc⟩ := ZF.cf_normal_prefix_l J fc fnorm tr.isLimitOrdinal ta
+  obtainₛ R,rr := ⟪ranₛ(f)⟫ via fc.isSetFunctionFromTo
+  exact ⟨a,oc_normal_range_subset_l J z fc fnorm rr club.1 sel a ((rr a).mpr ⟨θ,ta⟩),
+    cofinality_of_regular_length_zf z tr pc⟩
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.singular_limit_club_avoiding_regulars
 #print axioms Goldberg.Internal.regular_of_stationary_regulars
 #print axioms Goldberg.Internal.question52_iff_stationary_limit
+
+#print axioms Goldberg.Internal.cofinality_of_regular_length_zf
+#print axioms Goldberg.Internal.club_meets_prescribed_cofinality_zf

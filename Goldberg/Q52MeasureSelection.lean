@@ -1,4 +1,5 @@
 import Goldberg.Q52SampleMeasure
+import Goldberg.Q52ClubCompleteness
 import Goldberg.Q52WellorderedUltrafilters
 import Goldberg.ClosedParameterAnswer
 import YesMetaZFC.SetTheory.Ideal.ClubIntersection
@@ -11,7 +12,7 @@ set_option warningAsError true
 namespace Goldberg.Internal
 open YesMetaZFC YesMetaZFC.SetTheory YesMetaZFC.SetTheory.InnerModel
 open YesMetaZFC.SetTheory.Definitional.Project YesMetaZFC.SetTheory.Internal
-open YesMetaZFC.SetTheory.Ideal YesMetaZFC.SetTheory.FilterZF YesMetaZFC.SetTheory.LargeCardinal
+open YesMetaZFC.SetTheory.Ideal YesMetaZFC.SetTheory.FilterZF YesMetaZFC.SetTheory.LargeCardinal YesMetaZFC.SetTheory.Combinatorics
 universe u
 variable {M : Structure.{u}} (z : M.Models ZF)
 local notation "J" => kp_pair_l (ZF.modelsKP z)
@@ -422,6 +423,347 @@ theorem sample_atom_full_wellfounded_of_asc
     ex xx eξ oξ₀ eg trace
 
 #print axioms sample_atom_full_wellfounded_of_asc
+
+theorem source_bounded_mod_constant {D δ U b A f : M.Domain}
+    (ultra : Maximal_d (ℳ := M) D U) (complete : OrdComplete z δ U)
+    (fb : M.IsSetFunctionFromTo J f D δ) (bδ : M.mem b δ) (AU : M.mem A U)
+    (bound : ∀ x y, M.mem x A → M.PairMember J x y f → M.mem y b) :
+    ∃ y B, M.mem y b ∧ M.mem B U ∧ ∀ x, M.mem x B → M.PairMember J x y f := by
+  apply Classical.byContradiction
+  intro no
+  obtainₛ P,hP := ⟪𝒫(D)⟫
+  have existsE {y : M.Domain} (yb : M.mem y b) : ∃ E, M.mem E U ∧ FiberCompl D f y E := by
+    obtainₛ F,hF := ⟪x ∈ D | rd_entry0_sat_l(x,y,f)⟫ using J
+    obtainₛ E,hE := ⟪x ∈ D | x ∉ F⟫
+    rcases maximal_decides_d (ZF.modelsKP z) hP ultra (fun x hx => ((hF x).mp hx).1) hE with FU | EU
+    · exact (no ⟨y,F,yb,FU,fun x hx => ((hF x).mp hx).2⟩).elim
+    · exact ⟨E,EU,fun x => (hE x).trans ⟨fun ⟨xd,h⟩ => ⟨xd,fun xy => h ((hF x).mpr ⟨xd,xy⟩)⟩,
+        fun ⟨xd,h⟩ => ⟨xd,fun xf => h ((hF x).mp xf).2⟩⟩⟩
+  obtainₛ g,gg,hg := ⟪y ∈ b ↦ E ∈ U | FiberCompl(D,f,y,E) ∧ E ∈ U⟫ using J
+  · intro y hy
+    obtain ⟨E,EU,hE⟩ := existsE hy
+    exact ⟨E,hE,EU⟩
+  · intro y _ E E' h h'
+    exact z.1.eq_of_same_members E E' (fun x => (h.1 x).trans (h'.1 x).symm)
+  obtain ⟨X,XU,all⟩ := complete b g bδ gg
+  obtain ⟨Y,YU,yx,ya⟩ := ultra.1.2.2.2 X A XU AU
+  obtain ⟨x,xY⟩ := ultra.2.1 Y YU
+  obtain ⟨y,_,xy⟩ := fb.2.2 x (ultra.1.1 Y YU x xY)
+  have yb := bound x y (ya x xY) xy
+  obtain ⟨E,_,yE⟩ := gg.2.2 y yb
+  exact (((((hg y E).mp yE).2.1 x).mp (all y E yb yE x (yx x xY))).2 xy)
+
+
+/-- Failure of unboundedness of a source-valued map gives a strict
+bound by exactly the same complement argument on the source carrier. -/
+theorem source_not_unboundedMod_bounded {D δ U f : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (ultra : Maximal_d (ℳ := M) D U)
+    (ff : M.IsSetFunctionFromTo J f D δ) (nu : ¬ UnboundedMod δ U f) :
+    ∃ A b, M.mem A U ∧ M.mem b δ ∧ ∀ x y,
+      M.mem x A → M.PairMember J x y f → M.mem y b := by
+  have hb : ∃ b, M.mem b δ ∧ ¬ (∃ A, M.mem A U ∧ ∀ x, M.mem x A →
+      ∃ y, M.PairMember J x y f ∧ M.mem b y) := by
+    apply Classical.byContradiction
+    intro hn
+    apply nu
+    exact fun b bδ => Classical.byContradiction (fun h => hn ⟨b,bδ,h⟩)
+  obtain ⟨b,bδ,no⟩ := hb
+  obtainₛ P,hP := ⟪𝒫(D)⟫
+  obtainₛ S,hS := ⟪x ∈ D | ∃ y, rd_entry0_sat_l(x,y,f) ∧ b ∈ y⟫ using J
+  obtainₛ A,hA := ⟪x ∈ D | x ∉ S⟫
+  rcases maximal_decides_d (ZF.modelsKP z) hP ultra (fun x hx => ((hS x).mp hx).1) hA with SU | AU
+  · exact (no ⟨S,SU,fun x hx => ((hS x).mp hx).2⟩).elim
+  · obtain ⟨c,cδ,bc⟩ := reg.isLimitOrdinal.2.2 b bδ
+    refine ⟨A,c,AU,cδ,fun x y xa xy => ?_⟩
+    rcases reg.1.1.compare_eq_l z.1 (ff.output_mem_of_pairMember xy) bδ with eq | yb | by'
+    · exact eq.symm ▸ bc
+    · exact (reg.1.1.mem cδ).transitive b bc y yb
+    · exact (((hA x).mp xa).2 ((hS x).mpr ⟨ff.input_mem_of_pairMember xy,y,xy,by'⟩)).elim
+
+set_predicate SourceNonconstant / sourceNonconstant_m (D U γ) in M :=
+  ⟪∃ f, fn0_sat_l(D,γ,f) ∧ ¬ LargeConstant(U,f)⟫
+
+/-- Retaining the original source: μ is the FIRST ordinal admitting a
+nonconstant map on the given ultrafilter. The original source is proved
+μ-complete, not merely its ordinal pushforward. -/
+theorem least_nonconstant_source_range {ω κ D δ U f₀ : M.Domain}
+    (hw : M.IsOmega ω) (wκ : M.mem ω κ)
+    (ok : M.IsOrdinal κ) (od : M.IsOrdinal δ)
+    (ult : Maximal_d (ℳ := M) D U) (compl : OrdComplete z κ U)
+    (ff₀ : M.IsSetFunctionFromTo J f₀ D δ) (nc₀ : ¬ LargeConstant U f₀) :
+    ∃ μ f, M.MemberSubset κ μ ∧ M.IsRegularCardinal J μ ∧
+      OrdComplete z μ U ∧ M.IsSetFunctionFromTo J f D μ ∧ ¬ LargeConstant U f := by
+  let K := ZF.modelsKP z
+  obtainₛ s,hs := ⟪succₛ(δ)⟫
+  have os := KP.successor_isOrdinal K od hs
+  obtainₛ B,hB := ⟪γ ∈ s | SourceNonconstant(D,U,γ)⟫ using J
+  have haveB : M.mem δ B := (hB δ).mpr ⟨hs.predecessor_mem,f₀,fn0_of_function_l K ff₀,nc₀⟩
+  obtain ⟨μ,μB,least⟩ := os.least_eq_l z.1 (fun i iB => ((hB i).mp iB).1) ⟨δ,haveB⟩
+  obtain ⟨μs,f,f0,fnc⟩ := (hB μ).mp μB
+  have oμ := os.mem μs
+  have ff := fn0_function_l K f0
+  have sub : M.MemberSubset κ μ := by
+    rcases KP.ordinal_trichotomy_l K ok oμ with eq | lt | gt
+    · exact eq ▸ (fun _ h => h)
+    · exact oμ.transitive κ lt
+    · exact (fnc (large_constant_of_ordinal_complete z ult compl gt ff)).elim
+  have smaller (γ : M.Domain) (γμ : M.mem γ μ) :
+      ∀ g, M.IsSetFunctionFromTo J g D γ → LargeConstant (M := M) U g := by
+    intro g gg
+    apply Classical.byContradiction
+    intro no
+    have γB := (hB γ).mpr ⟨os.transitive μ μs γ γμ,g,fn0_of_function_l K gg,no⟩
+    rcases least γ γB with eq | lt
+    · exact KP.mem_irrefl_d K μ (eq ▸ γμ)
+    · exact KP.mem_irrefl_d K μ (oμ.transitive γ γμ μ lt)
+  have μcard : M.IsCardinal J μ := by
+    refine ⟨oμ,fun γ γμ ⟨h,hh⟩ => ?_⟩
+    obtain ⟨l,ll,lr⟩ := ZF.exists_inverseBijectionWithPairs z J hh
+    obtain ⟨g,gg,gr⟩ := ZF.exists_compositionFunction z J ff ll.1.1
+    obtain ⟨A,AU,i,read⟩ := smaller γ γμ g gg
+    obtain ⟨x,xA⟩ := ult.2.1 A AU
+    obtain ⟨_,a,xa,ai⟩ := (gr x i).mp (read x xA)
+    apply fnc
+    refine ⟨A,AU,a,fun y yA => ?_⟩
+    obtain ⟨_,b,yb,bi⟩ := (gr y i).mp (read y yA)
+    exact (ll.1.2 b a i bi ai) ▸ yb
+  have inf : M.IsInfiniteCardinal J ω μ :=
+    ⟨μcard,ZF.exists_inclusionInjection z J (oμ.transitive ω (sub ω wκ))⟩
+  have compμ := ordinal_complete_of_large_constants z oμ ult (fun γ g hγ hg => smaller γ hγ g hg)
+  obtain ⟨W,push,wult⟩ := fi_push_ultra_l J z ff ult
+  have free : Nonprincipal μ W := by
+    intro A b AW _ one
+    obtain ⟨_,L,LU,pre⟩ := (push A).mp AW
+    exact fnc ⟨L,LU,b,fun x hx => by
+      obtain ⟨y,yA,xy⟩ := (pre x).mp hx
+      exact one y yA ▸ xy⟩
+  exact ⟨μ,f,sub,complete_nonprincipal_regular z hw inf wult
+    (push_ordinal_complete z ff push ult.1 compμ) free,compμ,ff,fnc⟩
+
+/-- Find the least unbounded seed without losing the original domain.
+Every smaller actual source function is constant modulo the source
+ultrafilter, even when it does not factor through the normalized seed. -/
+theorem least_unbounded_full_source_seed {ω κ D δ U f₀ : M.Domain}
+    (hw : M.IsOmega ω) (wκ : M.mem ω κ) (ok : M.IsOrdinal κ) (od : M.IsOrdinal δ)
+    (ult : Maximal_d (ℳ := M) D U) (compl : OrdComplete z κ U)
+    (ff₀ : M.IsSetFunctionFromTo J f₀ D δ) (nc₀ : ¬ LargeConstant U f₀)
+    (wf : ∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z D ξ U) :
+    ∃ μ h, M.MemberSubset κ μ ∧ M.IsRegularCardinal J μ ∧ OrdComplete z μ U ∧
+      M.IsSetFunctionFromTo J h D μ ∧ UnboundedMod μ U h ∧
+      ∀ g, M.IsSetFunctionFromTo J g D μ → BelowMod U g h → LargeConstant U g := by
+  obtain ⟨μ,f,sub,reg,comp,ff,nc⟩ := least_nonconstant_source_range z hw wκ ok od ult compl ff₀ nc₀
+  have nonunbounded g (fg : M.IsSetFunctionFromTo J g D μ) (no : ¬ UnboundedMod μ U g) :
+      LargeConstant U g := by
+    obtain ⟨A,b,AU,bμ,bd⟩ := source_not_unboundedMod_bounded z reg ult fg no
+    obtain ⟨v,B,_,BU,br⟩ := source_bounded_mod_constant z ult comp fg bμ AU bd
+    exact ⟨B,BU,v,br⟩
+  obtain ⟨P,hP⟩ := ZF.exists_functionSpace z J D μ
+  obtainₛ S,sr := ⟪g ∈ P | UnboundedMod(μ,U,g)⟫
+  have fu : UnboundedMod μ U f := Classical.byContradiction (fun no => nc (nonunbounded f ff no))
+  have fS := (sr f).mpr ⟨(hP f).mpr ff,fu⟩
+  obtain ⟨h,hS,min⟩ := wf μ reg.1.1 S (fun g gS => (hP g).mp ((sr g).mp gS).1) ⟨f,fS⟩
+  refine ⟨μ,h,sub,reg,comp,(hP h).mp ((sr h).mp hS).1,((sr h).mp hS).2,fun g fg lt => ?_⟩
+  exact nonunbounded g fg (fun un => min g ((sr g).mpr ⟨(hP g).mpr fg,un⟩) lt)
+
+#print axioms source_bounded_mod_constant
+#print axioms source_not_unboundedMod_bounded
+#print axioms least_nonconstant_source_range
+#print axioms least_unbounded_full_source_seed
+
+
+set_predicate SampleSeedComp / sampleSeedComp_m (A f g d x y) in M :=
+  ⟪(x ∈ A ∧ ∃ w, rd_entry0_sat_l(x,w,f) ∧ rd_entry0_sat_l(w,y,g)) ∨ (x ∉ A ∧ y = d)⟫
+/-- Normalization retains the exact map h from the original source.
+The stronger source-regressive constancy property is already proved
+before pushing forward. -/
+theorem normal_measure_from_full_source_seed {D δ U f : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (ultra : Maximal_d (ℳ := M) D U)
+    (ff : M.IsSetFunctionFromTo J f D δ)
+    (unbd : UnboundedMod δ U f)
+    (min : ∀ g, M.IsSetFunctionFromTo J g D δ → BelowMod U g f → LargeConstant U g) :
+    ∃ V, Fi_push_d J δ f U V ∧ Maximal_d (ℳ := M) δ V ∧ OrdNormal z δ V ∧
+      (∀ C, Oc_club_d δ C → M.mem C V) := by
+  obtain ⟨V,push,vu⟩ := fi_push_ultra_l J z ff ultra
+  have uniform : ∀ X b, M.mem X V → M.mem b δ → ∃ a, M.mem a X ∧ M.mem b a := by
+    intro X b XV bδ
+    obtain ⟨_,A,AU,ar⟩ := (push X).mp XV
+    obtain ⟨B,BU,br⟩ := unbd b bδ
+    obtain ⟨Y,YU,ya,yb⟩ := ultra.1.2.2.2 A B AU BU
+    obtain ⟨x,hx⟩ := ultra.2.1 Y YU
+    obtain ⟨a,ax,xa⟩ := (ar x).mp (ya x hx)
+    obtain ⟨c,xc,bc⟩ := br x (yb x hx)
+    exact ⟨a,ax,(ff.1.2 x a c xa xc).symm ▸ bc⟩
+  have norm : OrdNormal z δ V := by
+    intro S g SV gg regressive
+    obtain ⟨_,A,AU,ar⟩ := (push S).mp SV
+    have subA : M.MemberSubset A D := ultra.1.1 A AU
+    obtain ⟨d₀,d₀δ⟩ := reg.isLimitOrdinal.2.1
+    obtainₛ h,hh,hr := ⟪x ∈ D ↦ y ∈ δ | SampleSeedComp(A,f,g,d₀,x,y)⟫ using J
+    · intro x xd
+      rcases Classical.em (M.mem x A) with xa | nx
+      · obtain ⟨w,ws,xw⟩ := (ar x).mp xa
+        obtain ⟨y,_,wy⟩ := gg.2.2 w ws
+        exact ⟨y,.inl ⟨xa,w,xw,wy⟩⟩
+      · exact ⟨d₀,.inr ⟨nx,fun _ => Iff.rfl⟩⟩
+    · intro x _ y v hy hv
+      rcases hy with ⟨xa,w,xw,wy⟩ | ⟨nx,eq⟩
+      · rcases hv with ⟨_,t,xt,tv⟩ | ⟨nx,_⟩
+        · obtain rfl := ff.1.2 x w t xw xt
+          exact gg.1.2 w y v wy tv
+        · exact (nx xa).elim
+      · rcases hv with ⟨xa,_,_,_⟩ | ⟨_,eq'⟩
+        · exact (nx xa).elim
+        · exact (z.1.eq_of_same_members y d₀ eq).trans (z.1.eq_of_same_members v d₀ eq').symm
+    · intro x y xd hy
+      rcases hy with ⟨_,_,_,wy⟩ | ⟨_,eq⟩
+      · exact gg.output_mem_of_pairMember wy
+      · exact (z.1.eq_of_same_members y d₀ eq).symm ▸ d₀δ
+    have lt : BelowMod U h f := by
+      refine ⟨A,AU,fun x xa => ?_⟩
+      obtain ⟨w,ws,xw⟩ := (ar x).mp xa
+      obtain ⟨y,_,wy⟩ := gg.2.2 w ws
+      exact ⟨y,w,(hr x y).mpr ⟨subA x xa,.inl ⟨xa,w,xw,wy⟩⟩,xw,regressive w y ws wy⟩
+    obtain ⟨K,KU,k,kread⟩ := min h hh lt
+    obtain ⟨x,xK⟩ := ultra.2.1 K KU
+    have kδ := hh.output_mem_of_pairMember (kread x xK)
+    obtainₛ E,hE := ⟪w ∈ S | rd_entry0_sat_l(w,k,g)⟫ using J
+    obtain ⟨L,lpre⟩ := fe_pull_exists_l J z ff E
+    have LU : M.mem L U := by
+      obtain ⟨Y,YU,ya,yk⟩ := ultra.1.2.2.2 A K AU KU
+      refine ultra.1.2.2.1 Y L YU (fun x hx => ?_)
+        (fun x hx => ((lpre x).mp hx).elim fun _ hw => ff.input_mem_of_pairMember hw.2)
+      obtain ⟨w,ws,xw⟩ := (ar x).mp (ya x hx)
+      obtain ⟨v,_,wv⟩ := gg.2.2 w ws
+      have xv := (hr x v).mpr ⟨subA x (ya x hx),.inl ⟨ya x hx,w,xw,wv⟩⟩
+      have eq := hh.1.2 x k v (kread x (yk x hx)) xv
+      exact (lpre x).mpr ⟨w,(hE w).mpr ⟨ws,eq.symm ▸ wv⟩,xw⟩
+    exact ⟨k,E,kδ,(push E).mpr ⟨fun x hx => vu.1.1 S SV x ((hE x).mp hx).1,L,LU,lpre⟩,
+      fun x hx => (hE x).mp hx⟩
+  exact ⟨V,push,vu,norm,normal_uniform_ultra_contains_clubs z reg vu norm uniform⟩
+
+#print axioms normal_measure_from_full_source_seed
+
+
+private set_predicate ActualSampleMinimum / actualSampleMinimum_m (x y) in M :=
+  ⟪y ∈ x ∧ ∀ t ∈ y, t ∉ x⟫
+
+/-- The minimum map on actual countable samples is unbounded modulo any
+proper filter extending the original ω-club sample filter. -/
+theorem sample_min_unbounded_source
+    {ω δ X S F G : M.Domain} (hw : M.IsOmega ω)
+    (reg : M.IsRegularCardinal J δ) (p : Presentation J ω δ X S F)
+    (ultra : Maximal_d (ℳ := M) X G) (gen : M.MemberSubset F G) :
+    ∃ f, M.IsSetFunctionFromTo J f X δ ∧ UnboundedMod δ G f ∧ ¬ LargeConstant G f := by
+  let K := ZF.modelsKP z
+  have od := reg.1.1
+  have lim := reg.isLimitOrdinal
+  have mins (x : M.Domain) (xX : M.mem x X) : ∃ y, ActualSampleMinimum x y := by
+    obtain ⟨sub,eq⟩ := (p.space x).mp xX
+    obtain ⟨e,_,ew⟩ := hw.1.1
+    obtain ⟨g,gg⟩ := eq.symm z J
+    obtain ⟨a,ax,_⟩ := gg.1.1.2.2 e ew
+    obtain ⟨y,yx,min⟩ := od.least_eq_l z.1 sub ⟨a,ax⟩
+    refine ⟨y,yx,fun t ty tx => ?_⟩
+    rcases min t tx with eq | yt
+    · exact KP.mem_irrefl_d K y (eq ▸ ty)
+    · exact KP.mem_irrefl_d K y ((od.mem (sub y yx)).transitive t ty y yt)
+  obtainₛ f,ff,hf := ⟪x ∈ X ↦ y ∈ δ | ActualSampleMinimum(x,y)⟫ using J
+  case unique =>
+    intro x hx y v hy hv
+    have xd := ((p.space x).mp hx).1
+    rcases od.compare_eq_l z.1 (xd y hy.1) (xd v hv.1) with eq | yv | vy
+    · exact eq
+    · exact (hv.2 y yv hy.1).elim
+    · exact (hy.2 v vy hv.1).elim
+  case bound =>
+    intro x y hx hy
+    exact ((p.space x).mp hx).1 y hy.1
+  have unbd : UnboundedMod δ G f := by
+    intro b bd
+    obtainₛ C,hC := ⟪y ∈ δ | b ∈ y⟫
+    have clubC : OmegaClub J ω δ C := by
+      refine ⟨fun y hy => ((hC y).mp hy).1,?_,?_⟩
+      · intro y yd
+        rcases od.compare_eq_l z.1 yd bd with eq | yb | by'
+        · obtain ⟨t,td,bt⟩ := lim.2.2 b bd
+          exact ⟨t,(hC t).mpr ⟨td,bt⟩,eq.symm ▸ bt⟩
+        · obtain ⟨t,td,bt⟩ := lim.2.2 b bd
+          exact ⟨t,(hC t).mpr ⟨td,bt⟩,(od.mem td).transitive b bt y yb⟩
+        · obtain ⟨t,td,yt⟩ := lim.2.2 y yd
+          exact ⟨t,(hC t).mpr ⟨td,(od.mem td).transitive y yt b by'⟩,yt⟩
+      · intro t td cof acc
+        obtain ⟨g,hg⟩ := cof
+        obtain ⟨q,qt⟩ := hg.isLimitOrdinal.2.1
+        obtain ⟨y,yt,_,yC⟩ := acc q qt
+        exact (hC t).mpr ⟨td,(od.mem td).transitive y yt b ((hC y).mp yC).2⟩
+    obtainₛ L,hL := ⟪x ∈ X | x ⊆ C⟫
+    refine ⟨L,gen L (p.contains L ((p.base L).mpr ⟨C,clubC,hL⟩)),fun x xl => ?_⟩
+    obtain ⟨a,_,xa⟩ := ff.2.2 x ((hL x).mp xl).1
+    exact ⟨a,xa,((hC a).mp (((hL x).mp xl).2 a ((hf x a).mp xa).2.1)).2⟩
+  refine ⟨f,ff,unbd,?_⟩
+  rintro ⟨B,BG,k,br⟩
+  obtain ⟨x,xb⟩ := ultra.2.1 B BG
+  obtain ⟨L,LG,lr⟩ := unbd k (ff.output_mem_of_pairMember (br x xb))
+  obtain ⟨T,TG,tb,tl⟩ := ultra.1.2.2.2 B L BG LG
+  obtain ⟨y,yt⟩ := ultra.2.1 T TG
+  obtain ⟨v,yv,kv⟩ := lr y (tl y yt)
+  exact KP.mem_irrefl_d K k (((ff.1.2 y k v (br y (tb y yt)) yv).symm ▸ kv))
+
+/-- A high sample atom can be normalized *directly at the sample source*.
+Unlike minimum-push normalization, this provides the stronger constancy
+for all actual functions of the full samples lying below the seed. -/
+theorem sample_normal_seed_of_rankBerkeley
+    {ω lam b : M.Domain} (hw : M.IsOmega ω)
+    (rb : OrdinaryRankBerkeley J ω lam) (ob : M.IsOrdinal b) :
+    ∃ δ X S F A G μ h U, M.mem b μ ∧ M.mem lam μ ∧ M.IsRegularCardinal J δ ∧
+      Presentation J ω δ X S F ∧ M.mem A G ∧ Maximal_d (ℳ := M) X G ∧
+      (∀ B, M.mem B G ↔ M.MemberSubset B X ∧
+        ∃ V, M.mem V F ∧ ∀ x, M.mem x V → M.mem x A → M.mem x B) ∧
+      M.IsRegularCardinal J μ ∧ OrdComplete z μ G ∧ M.IsSetFunctionFromTo J h X μ ∧
+      UnboundedMod μ G h ∧
+      (∀ g, M.IsSetFunctionFromTo J g X μ → BelowMod G g h → LargeConstant G g) ∧
+      Fi_push_d J μ h G U ∧ Maximal_d (ℳ := M) μ U ∧ OrdNormal z μ U ∧
+      (∀ C, Oc_club_d μ C → M.mem C U) := by
+  obtainₛ P,pP := ⟪{ω,lam}⟫
+  obtain ⟨c,oc,bc,up⟩ := ordinal_member_bound z ob P
+  have wc := up ω ((pP ω).mpr (.inl rfl)) (hw.isOrdinal (ZF.modelsKP z))
+  have lc := up lam ((pP lam).mpr (.inr rfl)) rb.1
+  obtain ⟨θ,cθ,oθ,asc⟩ := asc_unbounded_of_ordinary z hw rb oc
+  have wθ := oθ.transitive c cθ ω wc
+  have lθ := oθ.transitive c cθ lam lc
+  have bθ := oθ.transitive c cθ b bc
+  obtain ⟨Vθ,rθ⟩ := ZF.v_exists_l J z oθ
+  obtainₛ Pθ,pθ := ⟪𝒫(Vθ)⟫
+  obtain ⟨κ,hκ⟩ := ZF.exists_hartogsNumber z J Pθ
+  obtain ⟨d,od,atomic⟩ := eventual_answer_of_rankBerkeley z hw rb
+  obtainₛ Q,hQ := ⟪{κ,d}⟫
+  obtain ⟨e,oe,θe,upper⟩ := ordinal_member_bound z oθ Q
+  have κe := upper κ ((hQ κ).mpr (.inl rfl)) hκ.1
+  have de := upper d ((hQ d).mpr (.inr rfl)) od
+  obtain ⟨δ,eδ,reg⟩ := unbounded_regulars_of_rankBerkeley z hw rb e oe
+  have oδ := reg.1.1
+  have κδ := oδ.transitive e eδ κ κe
+  have θδ := oδ.transitive e eδ θ θe
+  have dδ := oδ.transitive e eδ d de
+  obtain ⟨wδ,X,S,F,p,proper,atom⟩ := atomic δ dδ reg
+  obtain ⟨A,aX,_,G,ultra,generated⟩ := atom X (fun _ h => h) (fun B BF =>
+    (proper B BF).imp fun x xB => ⟨xB,p.filter.1 B BF x xB⟩)
+  have aG := (generated A).mpr ⟨aX,X,p.filter.2.1,fun _ _ h => h⟩
+  have gen : M.MemberSubset F G := fun B BF => (generated B).mpr
+    ⟨p.filter.1 B BF,B,BF,fun _ h _ => h⟩
+  have comp := atom_extension_complete z p.filter
+    (sampleFilter_etaComplete_of_asc z hw wδ oθ asc reg (oδ.transitive θ θδ) p) generated
+  have wf ξ (oξ : M.IsOrdinal ξ) := sample_atom_full_wellfounded_of_asc z hw wθ asc rθ pθ hκ κδ
+    wδ reg p ultra aG generated oξ
+  obtain ⟨f,ff,_,nc⟩ := sample_min_unbounded_source z hw reg p ultra gen
+  obtain ⟨μ,h,sub,rμ,compμ,hf,unbd,strong⟩ := least_unbounded_full_source_seed z hw wθ oθ oδ
+    ultra comp ff nc wf
+  obtain ⟨U,push,uult,norm,clubs⟩ := normal_measure_from_full_source_seed z rμ ultra hf unbd strong
+  exact ⟨δ,X,S,F,A,G,μ,h,U,sub b bθ,sub lam lθ,reg,p,aG,ultra,generated,
+    rμ,compμ,hf,unbd,strong,push,uult,norm,clubs⟩
+
+#print axioms sample_min_unbounded_source
+#print axioms sample_normal_seed_of_rankBerkeley
 
 #print axioms actual_successor_compression_carrier_not_atomic
 

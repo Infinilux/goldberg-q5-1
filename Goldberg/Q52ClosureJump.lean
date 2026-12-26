@@ -1,5 +1,6 @@
 import Goldberg.MahloEmbedding
 import Goldberg.AscCover
+import Goldberg.Q52Alternative
 import Goldberg.MarkedRank
 import YesMetaZFC.SetTheory.Ord.CardinalTail
 
@@ -303,5 +304,125 @@ theorem regular_jump_not_first_above_fixed_marker_of_lower_crit
     (room'.2.2.2 i (imgμ i iμ) k kν y yν y yν ik iy' ky)
 
 #print axioms regular_jump_not_first_above_fixed_marker_of_lower_crit
+
+
+/-- Ordinary rank Berkeley gives one uniform small source-height bound
+for *all* high regular target ordinals, including a prescribed target
+inside a prescribed limit rank. This is not a closure assertion. -/
+theorem rankBerkeley_uniform_small_sources_of_prescribed_regular
+    {ω lam b : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ob : M.IsOrdinal b) :
+    ∃ η, M.mem b η ∧ M.IsOrdinal η ∧ ∀ ν β W, M.MemberSubset η ν →
+      M.IsRegularCardinal J ν → V_d J β W → M.IsLimitOrdinal β → M.mem ν W →
+      ∃ α V c d R T g μ, M.mem α η ∧ V_d J α V ∧ M.IsLimitOrdinal α ∧
+        Smem_d J c V R ∧ Smem_d J d W T ∧ Smap_d J ω c d V W g ∧
+        Rd_entry_d b b g ∧ M.mem b μ ∧ M.mem μ α ∧ M.IsRegularCardinal J μ ∧
+        Rd_entry_d μ ν g := by
+  obtain ⟨η,bη,oη,asc⟩ := asc_unbounded_of_ordinary z hw rb ob
+  refine ⟨η,bη,oη,fun ν β W hsub rν hW lW νW => ?_⟩
+  have νβ := ZF.v_ordinal_height_l z hW rν.1.1 νW
+  have ηβ := ordinal_down_l (ZF.modelsKP z) oη lW.1 hsub νβ
+  obtain ⟨α,V,c,d,R,T,g,μ,αη,hV,lV,src,dst,map,eb,eμ⟩ :=
+    asc b β W ν bη ηβ hW lW νW
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  let vn : Nonempty {x : M.Domain // M.mem x V} := ⟨⟨μ,μV⟩⟩
+  let wn : Nonempty {x : M.Domain // M.mem x W} := ⟨⟨ν,νW⟩⟩
+  let ρ : Env (rt_model_l V vn) 1 := ⟨fun _ => ⟨μ,μV⟩,fun _ => ⟨μ,μV⟩⟩
+  let τ : Env (rt_model_l W wn) 1 := ⟨fun _ => ⟨ν,νW⟩,fun _ => ⟨ν,νW⟩⟩
+  obtainₛ e,he := ⟪∅[M]⟫
+  have transfer := spred_source_l J z hw
+    ⟨c,R,d,T,src.empty_pred_l J he,dst.empty_pred_l J he,map⟩ vn wn
+    (altRegular_m (.bound 0)) (by decide) ρ τ (fun _ => eμ)
+  rw [altRegular_sat_l (rt_model_ext_l z.1 tv vn),altRegular_sat_l (rt_model_ext_l z.1 tw wn)] at transfer
+  have rμ := (altRegular_limitRank_iff z hV lV vn ⟨μ,μV⟩).mp
+    (transfer.mpr ((altRegular_limitRank_iff z hW lW wn ⟨ν,νW⟩).mpr rν))
+  exact ⟨α,V,c,d,R,T,g,μ,αη,hV,lV,src,dst,map,eb,
+    (map.member_l J z hw src dst eb eμ).mpr (hsub b bη),
+    ZF.v_ordinal_height_l z hV rμ.1.1 μV,rμ,eμ⟩
+
+/-- At a moved regular μ above a fixed marker, either μ is weakly Mahlo
+or there is a *single* strict bound below μ on the images before the
+least earlier crossing. The crossing itself is a limit above the marker.
+The displayed bound uses the model-internal restriction of the actual graph,
+not a choice of ordinal values outside the model. -/
+theorem moved_regular_or_first_bounded_image_gap
+    {ω μ ν b α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lV : M.IsLimitOrdinal α)
+    (hW : V_d J β W) (lW : M.IsLimitOrdinal β)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (wμ : M.mem ω μ) (reg : M.IsRegularCardinal J μ)
+    (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν) (bμ : M.mem b μ) (eb : Rd_entry_d b b g) :
+    WeaklyMahlo z ω μ ∨
+      ∃ a a' v, M.mem b a ∧ M.mem a μ ∧ M.IsLimitOrdinal a ∧ Rd_entry_d a a' g ∧
+        (μ = a' ∨ M.mem μ a') ∧ M.mem v μ ∧
+        ∀ p u, M.mem p a → Rd_entry_d p u g → M.mem u v := by
+  classical
+  have oμ := reg.1.1
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  obtainₛ A,hA := ⟪a ∈ μ | ∃ u, rd_entry0_sat_l(a,u,g) ∧ ¬ u ∈ μ⟫
+  by_cases ne : ∃ a, M.mem a A
+  · obtain ⟨a,aA,least⟩ := oμ.least_eq_l z.1 (fun p hp => ((hA p).mp hp).1) ne
+    obtain ⟨aμ,a',ea,high⟩ := (hA a).mp aA
+    have oa := oμ.mem aμ
+    have oa' := map.ordinal_l z hw tv tw src dst ea oa
+    have ba : M.mem b a := by
+      rcases oμ.compare_eq_l z.1 bμ aμ with eq | lt | gt
+      · subst a
+        exact (high ((map.1.1.1.2 b a' b ea eb).symm ▸ bμ)).elim
+      · exact lt
+      · exact (high (oμ.transitive b bμ a' ((map.member_l J z hw src dst ea eb).mp gt))).elim
+    have upper (p u : M.Domain) (pa : M.mem p a) (eu : Rd_entry_d p u g) : M.mem u μ := by
+      apply Classical.byContradiction
+      intro big
+      have pA := (hA p).mpr ⟨oμ.transitive a aμ p pa,u,eu,big⟩
+      rcases least p pA with eq | gt
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) a (eq.symm ▸ pa)
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) a (oa.transitive p pa a gt)
+    obtainₛ f,hf := ⟪g ↾ a⟫ using J
+    have aV := tv μ μV a aμ
+    have fn₀ := hf.isSetFunctionFromTo map.1.1 (tv a aV)
+    have fn : M.IsSetFunctionFromTo J f a μ := ⟨fn₀.1,fn₀.2.1,fun p pa => by
+      obtain ⟨u,_,pu⟩ := fn₀.2.2 p pa
+      exact ⟨u,upper p u pa ((hf.2 p u).mp pu).2,pu⟩⟩
+    obtain ⟨v,vμ,bounded⟩ := ZF.ord_range_bound_l J z reg aμ
+      (ZF.exists_inclusionInjection z J (fun _ h => h)) fn
+    have ge : μ = a' ∨ M.mem μ a' := by
+      rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) oμ oa' with eq | lt | gt
+      · exact .inl eq
+      · exact .inr lt
+      · exact (high gt).elim
+    refine .inr ⟨a,a',v,ba,aμ,⟨oa,⟨b,ba⟩,?_⟩,ea,ge,vμ,fun p u pa eu =>
+      bounded.output_mem_of_pairMember ((hf.2 p u).mpr ⟨pa,eu⟩)⟩
+    intro p pa
+    obtainₛ s,hs := ⟪succₛ(p)⟫
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) (KP.successor_isOrdinal (ZF.modelsKP z) (oa.mem pa) hs) oa
+      with eq | lt | gt
+    · subst s
+      obtain ⟨u,_,ep⟩ := map.1.1.2.2 p (tv a aV p pa)
+      have uμ := upper p u pa ep
+      have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+      have move := bd (KP.succ0_m (.bound 0 : Term 2) (.bound 1)) (KP.succ0_delta_l ..) (by decide)
+        (⟨Fin.cases a (fun _ => p),fun _ => p⟩ : Env M 2)
+        (⟨Fin.cases a' (fun _ => u),fun _ => u⟩ : Env M 2) (Fin.cases ea (fun _ => ep))
+      rw [KP.succ0_sat_l z.1,KP.succ0_sat_l z.1] at move
+      have succ := move.mp hs
+      obtain ⟨t,tμ,ut⟩ := reg.isLimitOrdinal.2.2 u uμ
+      have ta' : M.mem t a' := ge.elim (fun eq => eq ▸ tμ) (fun gt => oa'.transitive μ gt t tμ)
+      rcases (succ t).mp ta' with tu | tu
+      · exact (KP.mem_irrefl_d (ZF.modelsKP z) t ((oμ.mem tμ).transitive u ut t tu)).elim
+      · exact (KP.mem_irrefl_d (ZF.modelsKP z) u ((z.1.eq_of_same_members t u tu) ▸ ut)).elim
+    · exact ⟨s,lt,hs.predecessor_mem⟩
+    · rcases (hs a).mp gt with ap | ap
+      · exact (KP.mem_irrefl_d (ZF.modelsKP z) a (oa.transitive p pa a ap)).elim
+      · exact (KP.mem_irrefl_d (ZF.modelsKP z) p ((z.1.eq_of_same_members a p ap) ▸ pa)).elim
+  · exact .inl (weaklyMahlo_of_regular_closure_jump z hw wμ reg hV lV hW lW src dst map eμ jump
+      (fun a u aμ eu => Classical.byContradiction (fun big => ne ⟨a,(hA a).mpr ⟨aμ,u,eu,big⟩⟩)))
+
+#print axioms rankBerkeley_uniform_small_sources_of_prescribed_regular
+#print axioms moved_regular_or_first_bounded_image_gap
 
 end Goldberg.Internal

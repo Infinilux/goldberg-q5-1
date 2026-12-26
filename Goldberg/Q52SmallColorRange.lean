@@ -1,4 +1,5 @@
 import Goldberg.Q52SparseSampleCompleteness
+import YesMetaZFC.SetTheory.Ord.SubsetRank
 
 /-! Tail-closed actual quotients have Hartogs number below λ, a stronger
 bound than below a common rank. At the fully complete sample filter this
@@ -95,6 +96,131 @@ theorem omegaClubJonsson_above_rankBerkeley {ω lam δ : M.Domain}
   rintro ⟨g,gi⟩
   obtain ⟨i,ii⟩ := ZF.exists_inclusionInjection z J (reg.1.1.transitive h (ld h hl))
   exact hart.not_cardinalLessOrEqual (ZF.modelsKP z) (ZF.exists_compositionInjection z J ii gi)
+
+private set_predicate SamplePositiveColor / samplePositiveColor_m (F f i) in M :=
+  ⟪∀ K ∈ F, ∃ x ∈ K, rd_entry0_sat_l(x,i,f)⟫
+private set_predicate SampleFiberClass / sampleFiberClass_m (X P F f i q) in M :=
+  ⟪∃ A ∈ P, (∀ x, x ∈ A ↔ x ∈ X ∧ rd_entry0_sat_l(x,i,f)) ∧ ClassOf(P,F,A,q)⟫
+
+/-- All non-null color fibers give an injective *actual* family of
+quotient classes. This works for any color ordinal. -/
+theorem positive_sample_colors_inject_into_quotient
+    {X F P Q η f : M.Domain} (fil : IsFilter_d (ℳ := M) X F)
+    (pow : M.IsPowerSetOf P X) (quot : FilterQuotient (M := M) P F Q)
+    (fn : M.IsSetFunctionFromTo J f X η) :
+    ∃ T g, (∀ i, M.mem i T ↔ M.mem i η ∧ SamplePositiveColor (M := M) F f i) ∧
+      M.IsSetInjectionFromTo J g T Q := by
+  obtainₛ T,hT := ⟪i ∈ η | SamplePositiveColor(F,f,i)⟫ using J
+  obtainₛ g,gf,hr := ⟪i ∈ T ↦ q ∈ Q | q ∈ Q ∧ SampleFiberClass(X,P,F,f,i,q)⟫ using J
+  · intro i _
+    obtainₛ A,hA := ⟪x ∈ X | rd_entry0_sat_l(x,i,f)⟫ using J
+    have AP := (pow A).mpr (fun x xa => ((hA x).mp xa).1)
+    obtainₛ q,hq := ⟪B ∈ P | Equivalent(F,A,B)⟫
+    exact ⟨q,(quot q).mpr ⟨A,AP,hq⟩,A,AP,hA,hq⟩
+  · intro i _ q r hq hr
+    obtain ⟨_,A,_,ha,qa⟩ := hq
+    obtain ⟨_,B,_,hb,rb⟩ := hr
+    obtain rfl := z.1.eq_of_same_members A B (fun x => (ha x).trans (hb x).symm)
+    exact z.1.eq_of_same_members q r (fun x => (qa x).trans (rb x).symm)
+  refine ⟨T,g,hT,gf,fun i j q iq jq => ?_⟩
+  obtain ⟨_,A,AP,ha,qa⟩ := ((hr i q).mp iq).2
+  obtain ⟨_,B,_,hb,qb⟩ := ((hr j q).mp jq).2
+  have aq := (qa A).mpr ⟨AP,X,fil.2.1,fun _ _ => Iff.rfl⟩
+  obtain ⟨L,LF,agree⟩ := ((qb A).mp aq).2
+  obtain ⟨x,xL,xi⟩ := ((hT i).mp (gf.input_mem_of_pairMember iq)).2 L LF
+  have xa := (ha x).mpr ⟨fil.1 L LF x xL,xi⟩
+  have xb := (agree x xL).mpr xa
+  exact fn.1.2 x i j xi ((hb x).mp xb).2
+
+/-- The true increasing order type of the positive color set is below
+any Hartogs bound of the quotient. No selection of representatives is
+needed in the proof. -/
+theorem positive_sample_colors_orderType_below_hartogs
+    {X F P Q η f H : M.Domain} (fil : IsFilter_d (ℳ := M) X F)
+    (pow : M.IsPowerSetOf P X) (quot : FilterQuotient (M := M) P F Q)
+    (oη : M.IsOrdinal η) (fn : M.IsSetFunctionFromTo J f X η)
+    (hart : M.IsHartogsNumber J H Q) :
+    ∃ T τ, M.mem τ H ∧ M.IsOrdinal τ ∧ M.Equinumerous J T τ ∧
+      ∀ i, M.mem i T ↔ M.mem i η ∧ SamplePositiveColor (M := M) F f i := by
+  obtain ⟨T,g,spec,gi⟩ := positive_sample_colors_inject_into_quotient z fil pow quot fn
+  have sub : M.MemberSubset T η := fun x xt => ((spec x).mp xt).1
+  obtain ⟨τ,r,rank⟩ := or_subset_rank_l J z oη sub
+  have eq : M.Equinumerous J T τ := ⟨r,rank.2.1⟩
+  obtain ⟨r',rb⟩ := ZF.exists_inverseBijection z J rank.2.1
+  obtain ⟨s,si⟩ := ZF.exists_compositionInjection z J rb.1 gi
+  exact ⟨T,τ,(hart.2 τ rank.1).mpr ⟨s,si⟩,rank.1,eq,spec⟩
+
+private set_predicate SafeSampleColor / safeSampleColor_m (X T f i B) in M :=
+  ⟪∀ x, x ∈ B ↔ x ∈ X ∧ (i ∈ T ∨ ¬ rd_entry0_sat_l(x,i,f))⟫
+
+/-- At a fully complete sample filter, all null color fibers of an
+actual coloring into a smaller ordinal can be eliminated by one actual
+ω-club. The set of remaining colors has a cardinal bound strictly below
+λ, and is itself an actual subset of the given color ordinal. -/
+theorem small_color_range_of_complete_sample_filter
+    {ω lam μ X S F η f : M.Domain} (hw : M.IsOmega ω)
+    (rb : OrdinaryRankBerkeley J ω lam) (wμ : M.mem ω μ)
+    (reg : M.IsRegularCardinal J μ) (p : Presentation J ω μ X S F)
+    (full : OrdComplete z μ F) (ημ : M.mem η μ)
+    (fn : M.IsSetFunctionFromTo J f X η) :
+    ∃ τ T C, M.mem τ lam ∧ M.MemberSubset T η ∧ M.Equinumerous J T τ ∧ OmegaClub J ω μ C ∧
+      ∀ x i, M.mem x X → M.MemberSubset x C → M.PairMember J x i f → M.mem i T := by
+  obtainₛ P,pow := ⟪𝒫(X)⟫
+  obtain ⟨Q,hq⟩ := filterQuotient_exists z P F
+  obtain ⟨H,hart,Hl⟩ := quotient_hartogs_below_rankBerkeley z hw rb wμ reg
+    ⟨X,S,(presented_iff J).mpr p,pow,hq⟩
+  obtain ⟨T,τ,τH,oτ,eq,spec⟩ := positive_sample_colors_orderType_below_hartogs
+    z p.filter pow hq (reg.1.1.mem ημ) fn hart
+  have tη : M.MemberSubset T η := fun i hi => ((spec i).mp hi).1
+  have safe (i : M.Domain) (iη : M.mem i η) : ∃ B, SafeSampleColor (M := M) X T f i B ∧ M.mem B F := by
+    obtainₛ B,hB := ⟪x ∈ X | i ∈ T ∨ ¬ rd_entry0_sat_l(x,i,f)⟫ using J
+    refine ⟨B,hB,?_⟩
+    have bX : M.MemberSubset B X := fun x hx => ((hB x).mp hx).1
+    by_cases it : M.mem i T
+    · exact p.filter.2.2.1 X B p.filter.2.1 (fun x xx => (hB x).mpr ⟨xx,.inl it⟩) bX
+    · have notpos : ¬ SamplePositiveColor (M := M) F f i := fun q => it ((spec i).mpr ⟨iη,q⟩)
+      have failure : ∃ L, M.mem L F ∧ ¬ ∃ x, M.mem x L ∧ M.PairMember J x i f := by
+        apply Classical.byContradiction
+        intro no
+        apply notpos
+        intro L LF
+        apply Classical.byContradiction
+        exact fun bad => no ⟨L,LF,bad⟩
+      obtain ⟨L,LF,no⟩ := failure
+      exact p.filter.2.2.1 L B LF (fun x xl => (hB x).mpr
+        ⟨p.filter.1 L LF x xl,.inr (fun xi => no ⟨x,xl,xi⟩)⟩) bX
+  obtainₛ g,gf,gr := ⟪i ∈ η ↦ B ∈ F | B ∈ F ∧ SafeSampleColor(X,T,f,i,B)⟫ using J
+  · intro i iη
+    obtain ⟨B,hB,BF⟩ := safe i iη
+    exact ⟨B,BF,hB⟩
+  · intro i _ A B hA hB
+    exact z.1.eq_of_same_members A B (fun x => (hA.2 x).trans (hB.2 x).symm)
+  obtain ⟨L,LF,all⟩ := full η g ημ gf
+  obtain ⟨C,hc,into⟩ := presentation_basis_cofinal z hw wμ reg p LF
+  refine ⟨τ,T,C,rb.1.transitive H Hl τ τH,tη,eq,hc,fun x i xX xC xi => ?_⟩
+  have iη := fn.output_mem_of_pairMember xi
+  obtain ⟨B,_,iB⟩ := gf.2.2 i iη
+  have xB := all i B iη iB x (into x xX xC)
+  exact ((((gr i B).mp iB).2.2 x).mp xB).2.resolve_right (fun bad => bad xi)
+
+/-- For unboundedly many high regular μ, every actual coloring of its
+countably infinite subsets into any ordinal smaller than μ has a range
+of cardinality strictly below λ on one actual ω-club. -/
+theorem rankBerkeley_unbounded_small_omegaClub_color_ranges
+    {ω lam b : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ob : M.IsOrdinal b) :
+    ∃ μ X S F, M.mem b μ ∧ M.mem lam μ ∧ M.IsRegularCardinal J μ ∧ Presentation J ω μ X S F ∧
+      ∀ η f, M.mem η μ → M.IsSetFunctionFromTo J f X η →
+        ∃ τ T C, M.mem τ lam ∧ M.MemberSubset T η ∧ M.Equinumerous J T τ ∧ OmegaClub J ω μ C ∧
+          ∀ x i, M.mem x X → M.MemberSubset x C → M.PairMember J x i f → M.mem i T := by
+  obtain ⟨μ,X,S,F,bμ,lμ,wμ,reg,p,_,_,_,full⟩ := rankBerkeley_unbounded_complete_sample_filter z hw rb ob
+  exact ⟨μ,X,S,F,bμ,lμ,reg,p,fun η f h hf =>
+    small_color_range_of_complete_sample_filter z hw rb wμ reg p full h hf⟩
+
+#print axioms positive_sample_colors_inject_into_quotient
+#print axioms positive_sample_colors_orderType_below_hartogs
+#print axioms small_color_range_of_complete_sample_filter
+#print axioms rankBerkeley_unbounded_small_omegaClub_color_ranges
 
 #print axioms tailClosed_no_injection_from_some_below
 #print axioms tailClosed_hartogs_below

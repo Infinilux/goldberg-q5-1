@@ -1,0 +1,53 @@
+"""Check the pinned Lean build, theorem reports and optionally a fresh kernel replay."""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parent
+ALLOWED = {"propext", "Quot.sound"}
+
+
+def run(*cmd, capture=False):
+    print("+", *cmd, flush=True)
+    result = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE if capture else None,
+                            stderr=subprocess.STDOUT, encoding="utf-8", check=False)
+    if capture:
+        print(result.stdout, end="")
+    result.check_returncode()
+    return result.stdout
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--replay", action="store_true", help="run leanchecker --fresh")
+    args = parser.parse_args()
+    version = (ROOT / "lean-toolchain").read_text().strip().split(":v")[-1]
+    if "version " + version + "," not in run("lean", "--version", capture=True):
+        raise SystemExit("Wrong Lean version")
+    targets = re.findall(r"^#print axioms (\S+)$", (ROOT / "Audit.lean").read_text(
+        encoding="utf-8"), flags=re.MULTILINE)
+    if len(targets) != len(set(targets)) or "Goldberg.Internal.question_of_data" not in targets:
+        raise SystemExit("Review the theorem list in Audit.lean")
+    for f in [ROOT / "Goldberg.lean", *sorted((ROOT / "Goldberg").glob("*.lean"))]:
+        if re.search(r"\b(sorry|admit|axiom|native_decide|unsafe)\b",
+                     f.read_text(encoding="utf-8")):
+            raise SystemExit(f"Review proof source {f.name}")
+    run("lake", "build")
+    reports = run("lake", "env", "lean", "-DwarningAsError=true", "Audit.lean", capture=True)
+    for name in targets:
+        if f"'{name}' does not depend on any axioms" in reports:
+            continue
+        report = re.search(rf"'{re.escape(name)}' depends on axioms:\s*\[([^\]]*)\]", reports)
+        if not report:
+            raise SystemExit(f"Missing audit for {name}")
+        extra = {s.strip() for s in report[1].split(",")} - ALLOWED
+        if extra:
+            raise SystemExit(f"Unexpected axioms for {name}: {extra}")
+    print(f"Audited {len(targets)} declarations. See the inputs to question_of_data.")
+    if args.replay:
+        run("lake", "env", "leanchecker", "--fresh", "Goldberg")
+
+
+if __name__ == "__main__":
+    main()

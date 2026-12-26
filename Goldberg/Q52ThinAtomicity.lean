@@ -1,6 +1,6 @@
 import Goldberg.Q52FixedStratum
 import Goldberg.Q52WellorderedCollection
-import Goldberg.Q52KetonenReflection
+import Goldberg.Q52EmbeddingAntichainBound
 import YesMetaZFC.SetTheory.Ord.Arithmetic.Comparison
 import YesMetaZFC.SetTheory.Card.Cofinality.LimitLength
 
@@ -298,5 +298,152 @@ theorem stationary_contains_thin_stationary
 #print axioms accumulation_club_of_unbounded_cf
 #print axioms limit_stationary_cut_uncountable_cf
 #print axioms stationary_contains_thin_stationary
+
+
+/-- Goldberg 4.11: every sufficiently high thin stationary set admits
+a pairwise-disjoint set of at most λ actual ordinary club atoms, covering
+the given stationary set modulo the ordinary club filter. -/
+theorem thin_stationary_atomic_cover_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∀ Z, ThinStationary (M := M) δ Z →
+        ∃ Atoms C, M.CardinalLessOrEqual J Atoms lam ∧ Oc_club_d δ C ∧
+          (∀ x, M.mem x Z → M.mem x C → ∃ A, M.mem A Atoms ∧ M.mem x A) ∧
+          (∀ A, M.mem A Atoms → M.MemberSubset A Z ∧ Oc_stationary_d δ A ∧
+            ∀ T, M.MemberSubset T δ → ¬ Oc_splits_d δ A T) ∧
+          (∀ A B x, M.mem A Atoms → M.mem B Atoms →
+            M.mem x A → M.mem x B → A = B) := by
+  obtain ⟨b,ob,lb,full⟩ := wellordered_full_stationary_measures_of_rankBerkeley z hw rb
+  obtain ⟨c,oc,_,cover⟩ := atomic_cover_of_small_measure_family_of_rankBerkeley z hw rb
+  obtainₛ P,hP := ⟪{c,c}⟫
+  obtain ⟨d,od,bd,upper⟩ := ordinal_member_bound z ob P
+  have cd := upper c ((hP c).mpr (.inl rfl)) oc
+  have ld := od.transitive b bd lam lb
+  refine ⟨d,od,ld,fun δ reg dδ Z thin => ?_⟩
+  have oδ := reg.1.1
+  have wδ := oδ.transitive d dδ ω (od.transitive lam ld ω rb.2.1)
+  obtain ⟨L,r,_,ν,ordL,_,_,_,members,hitL⟩ := full δ reg (oδ.transitive d dδ b bd)
+  obtainₛ S,sr := ⟪U ∈ L | Z ∈ U⟫
+  have sL : M.MemberSubset S L := fun U US => ((sr U).mp US).1
+  obtainₛ rS,rr,hr := ⟪U,V ∈ S | rd_entry0_sat_l(U,V,r)⟫ using J
+  have ordS : M.IsSetCodedWellOrder J rS S := by
+    refine ⟨⟨rr.1,⟨fun U US e => ordL.irrefl (sL U US) ((hr U U).mp e).2.2,?_⟩,?_⟩,?_⟩
+    · intro A AS B BS C CS ab bc
+      exact (hr A C).mpr ⟨AS,CS,ordL.trans (sL A AS) (sL B BS) (sL C CS)
+        ((hr A B).mp ab).2.2 ((hr B C).mp bc).2.2⟩
+    · intro A AS B BS
+      rcases ordL.compare (sL A AS) (sL B BS) with eq | lt | gt
+      · exact .inl eq
+      · exact .inr (.inl ((hr A B).mpr ⟨AS,BS,lt⟩))
+      · exact .inr (.inr ((hr B A).mpr ⟨BS,AS,gt⟩))
+    · intro T tS ne
+      obtain ⟨U,UT,min⟩ := ordL.least T (fun x hx => sL x (tS x hx)) ne
+      exact ⟨U,UT,fun V VT => (min V VT).elim Or.inl
+        (fun r => .inr ((hr U V).mpr ⟨tS U UT,tS V VT,r⟩))⟩
+  have family U (US : M.mem U S) :
+      KetWfFilter (M := M) δ U ∧ Maximal_d (ℳ := M) δ U ∧ M.mem Z U ∧
+      ∀ C, Oc_club_d δ C → M.mem C U := by
+    obtain ⟨ult,_,wf,clubs⟩ := members U (sL U US)
+    exact ⟨⟨ult.1,ult.2.1,fun ξ oξ => (ketReducedWf_iff z).mpr (wf ξ oξ)⟩,
+      ult,((sr U).mp US).2,clubs⟩
+  have anti := thin_stationary_ultrafilter_antichain z hw wδ reg thin family
+  have index := ketonen_embedding_antichain_bound z hw rb oδ anti ordS
+  have hits B (bz : M.MemberSubset B Z) (st : Oc_stationary_d δ B) :
+      ∃ U, M.mem U S ∧ M.mem B U := by
+    obtain ⟨U,UL,BU⟩ := hitL B st
+    have ZU := (members U UL).1.1.2.2.1 B Z BU bz thin.1.1
+    exact ⟨U,(sr U).mpr ⟨UL,ZU⟩,BU⟩
+  exact cover δ reg (oδ.transitive d dδ c cd) Z S thin.1.1 (fun U US => (family U US).2.1) hits index
+
+/-- Goldberg 4.12 as a stationary-set assertion: the ordinary club ideal
+has a stationary atom below every internally stationary set. -/
+theorem ordinary_stationary_atomic_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∀ T, Oc_stationary_d δ T →
+        ∃ A, M.MemberSubset A T ∧ Oc_stationary_d δ A ∧
+          ∀ B, M.MemberSubset B δ → ¬ Oc_splits_d δ A B := by
+  obtain ⟨bound,ob,lb,cover⟩ := thin_stationary_atomic_cover_of_rankBerkeley z hw rb
+  refine ⟨bound,ob,lb,fun δ reg bd T st => ?_⟩
+  have oδ := reg.1.1
+  have wδ := oδ.transitive bound bd ω (ob.transitive lam lb ω rb.2.1)
+  obtain ⟨S,stT,thin⟩ := stationary_contains_thin_stationary z hw wδ reg st
+  obtain ⟨Atoms,C,_,cl,covers,info,_⟩ := cover δ reg bd S thin
+  obtain ⟨x,xS,xC⟩ := thin.1.2 C cl
+  obtain ⟨A,aa,_⟩ := covers x xS xC
+  obtain ⟨aS,ast,atm⟩ := info A aa
+  exact ⟨A,fun x xa => stT x (aS x xa),ast,atm⟩
+
+/-- Ordinary club slice on a stationary atom is a genuine maximal proper
+filter in internal ZF. Its decisions are supplied by non-splitting, not
+by a choice-based ultrafilter lemma. -/
+theorem stationary_atom_slice_maximal
+    {ω δ A U : M.Domain} (hw : M.IsOmega ω) (wδ : M.mem ω δ)
+    (reg : M.IsRegularCardinal J δ)
+    (stat : Oc_stationary_d δ A)
+    (atom : ∀ B, M.MemberSubset B δ → ¬ Oc_splits_d δ A B)
+    (slice : Oc_slice_d δ A U) :
+    Maximal_d (ℳ := M) δ U := by
+  let K := ZF.modelsKP z
+  have dc : Oc_club_d δ δ := ⟨⟨fun _ h => h,fun _ h _ => h⟩,reg.isLimitOrdinal.2.2⟩
+  have fil : IsFilter_d (ℳ := M) δ U := by
+    refine ⟨fun B BU => ((slice B).mp BU).1,
+      (slice δ).mpr ⟨fun _ h => h,δ,dc,fun _ _ h => h⟩,?_,?_⟩
+    · intro B D BU BD DD
+      obtain ⟨_,C,cc,sub⟩ := (slice B).mp BU
+      exact (slice D).mpr ⟨DD,C,cc,fun x xa xc => BD x (sub x xa xc)⟩
+    · intro B D BU DU
+      obtain ⟨bd,C,cc,subB⟩ := (slice B).mp BU
+      obtain ⟨dd,E,ec,subD⟩ := (slice D).mp DU
+      obtain ⟨L,lc,lr⟩ := oc_inter_club_l J z hw wδ reg cc ec
+      obtainₛ X,xr := ⟪x ∈ B | x ∈ D⟫
+      exact ⟨X,(slice X).mpr ⟨fun x xx => bd x ((xr x).mp xx).1,L,lc,
+        fun x xa xl => (xr x).mpr ⟨subB x xa ((lr x).mp xl).1,subD x xa ((lr x).mp xl).2⟩⟩,
+        fun x xx => ((xr x).mp xx).1,fun x xx => ((xr x).mp xx).2⟩
+  have proper : Proper_d U := by
+    intro B BU
+    obtain ⟨_,C,cc,sub⟩ := (slice B).mp BU
+    obtain ⟨x,xa,xc⟩ := stat.2 C cc
+    exact ⟨x,sub x xa xc⟩
+  apply maximal_of_decides_d K fil proper
+  intro B D bd comp
+  rcases Oc_slice_d.decide_l slice bd (atom B bd) with BU | ⟨C,cc,avoid⟩
+  · exact .inl BU
+  · exact .inr ((slice D).mpr ⟨fun x xd => ((comp x).mp xd).1,
+      C,cc,fun x xa xc => (comp x).mpr ⟨stat.1 x xa,avoid x xa xc⟩⟩)
+
+/-- Goldberg 4.12 in the same literal Atomic interface used by Q5.1,
+now on the ordinal and ordinary generated club filter itself. -/
+theorem ordinary_club_filter_atomic_of_rankBerkeley
+    {ω lam : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam) :
+    ∃ bound, M.IsOrdinal bound ∧ M.mem lam bound ∧
+      ∀ δ, M.IsRegularCardinal J δ → M.mem bound δ →
+      ∀ F, Oc_club_filter_d δ F → Atomic M δ F := by
+  obtain ⟨bound,ob,lb,atoms⟩ := ordinary_stationary_atomic_of_rankBerkeley z hw rb
+  refine ⟨bound,ob,lb,fun δ reg bd F read T td pos => ?_⟩
+  have wδ := reg.1.1.transitive bound bd ω (ob.transitive lam lb ω rb.2.1)
+  have stat : Oc_stationary_d δ T := ⟨td,fun C cc =>
+    (pos C ((read C).mpr ⟨cc.1.1,C,cc,fun _ h => h⟩)).imp fun x h => ⟨h.2,h.1⟩⟩
+  obtain ⟨A,sub,st,atm⟩ := atoms δ reg bd T stat
+  have ap : Pos M F A := by
+    intro B BF
+    obtain ⟨_,C,cc,cb⟩ := (read B).mp BF
+    obtain ⟨x,xa,xc⟩ := st.2 C cc
+    exact ⟨x,cb x xc,xa⟩
+  obtain ⟨U,slice⟩ := oc_slice_exists_l z δ A
+  have ult := stationary_atom_slice_maximal z hw wδ reg st atm slice
+  refine ⟨A,sub,ap,U,ult,fun B => ?_⟩
+  refine ⟨fun BU => ?_,fun ⟨bs,C,CF,cut⟩ => ?_⟩
+  · obtain ⟨bs,C,cc,cut⟩ := (slice B).mp BU
+    exact ⟨bs,C,(read C).mpr ⟨cc.1.1,C,cc,fun _ h => h⟩,fun x xc xa => cut x xa xc⟩
+  · obtain ⟨_,D,dc,dcC⟩ := (read C).mp CF
+    exact (slice B).mpr ⟨bs,D,dc,fun x xa xd => cut x (dcC x xd) xa⟩
+
+#print axioms thin_stationary_atomic_cover_of_rankBerkeley
+#print axioms ordinary_stationary_atomic_of_rankBerkeley
+#print axioms stationary_atom_slice_maximal
+#print axioms ordinary_club_filter_atomic_of_rankBerkeley
 
 end Goldberg.Internal

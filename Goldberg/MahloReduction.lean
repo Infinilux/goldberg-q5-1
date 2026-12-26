@@ -1,6 +1,7 @@
 import Goldberg.UnboundedRegulars
 import YesMetaZFC.SetTheory.Ideal.ClubLimits
 import YesMetaZFC.SetTheory.Card.Cofinality.RangeBound
+import YesMetaZFC.SetTheory.Filter.Extension
 
 /-! First reductions toward Goldberg Question 5.2. The final question is
 not proved here: unbounded regulars do not establish stationarity. -/
@@ -222,6 +223,96 @@ theorem weaklyMahlo_of_cofinality_uniformization {ω δ U : M.Domain}
   obtain ⟨S',D,T,S'U,_,prod,table,below,cofinal⟩ := chooseRows γ S γδ SU cf
   exact no_uniform_cofinal_table z reg γδ fil proper normal complete uniform S'U prod table below cofinal
 
+/-- Uniformity follows from containing the clubs, with no external choice. -/
+theorem uniform_of_contains_clubs {δ U : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (fil : IsFilter_d (ℳ := M) δ U)
+    (proper : Proper_d U) (contains : ∀ C, Oc_club_d δ C → M.mem C U) :
+    ∀ X b, M.mem X U → M.mem b δ → ∃ a, M.mem a X ∧ M.mem b a := by
+  intro X b XU bδ
+  obtain ⟨C,cc,hr⟩ := oc_tail_club_l (ZF.modelsKP z) reg.isLimitOrdinal bδ
+  obtain ⟨Y,YU,yx,yc⟩ := fil.2.2.2 X C XU (contains C cc)
+  obtain ⟨a,ha⟩ := proper Y YU
+  exact ⟨a,yx a ha,((hr a).mp (yc a ha)).2⟩
+
+section NormalCompleteness
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate MissingIndex / missingIndex_m[𝒞] (g a i) in M using I :=
+  ⟪∃ A, rd_entry0_sat_l(i,A,g) ∧ a ∉ A⟫
+set_predicate FirstMissing / firstMissing_m[𝒞] (g a i γ) in M using I :=
+  ⟪i ∈ γ ∧ MissingIndex(g,a,i) ∧ ∀ j ∈ i, ¬ MissingIndex(g,a,j)⟫
+end NormalCompleteness
+
+/-- Normality of a genuine ultrafilter containing all internal clubs
+implies ordinal-indexed completeness in ZF. Use the least failing index,
+not a chosen family of complement witnesses. -/
+theorem normal_ultra_complete {δ U : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (ultra : Maximal_d (ℳ := M) δ U)
+    (normal : OrdNormal z δ U) (contains : ∀ C, Oc_club_d δ C → M.mem C U) :
+    OrdComplete z δ U := by
+  intro γ g γδ gg
+  obtainₛ X,hX := ⟪a ∈ δ | ∀ i ∈ γ, ∀ A, rd_entry0_sat_l(i,A,g) → a ∈ A⟫ using J
+  obtainₛ P,hP := ⟪𝒫(δ)⟫
+  obtainₛ B,hB := ⟪a ∈ δ | a ∉ X⟫
+  rcases maximal_decides_d (ZF.modelsKP z) hP ultra (fun a ha => ((hX a).mp ha).1) hB with XU | BU
+  · exact ⟨X,XU,fun i A hi iA a ha => ((hX a).mp ha).2 i hi A iA⟩
+  · obtain ⟨C,cl,hC⟩ := oc_tail_club_l (ZF.modelsKP z) reg.isLimitOrdinal γδ
+    obtainₛ S,hS := ⟪a ∈ B | a ∈ C⟫
+    have SU := inter_mem_d ultra.1 BU (contains C cl) hS
+    have og := reg.1.1.mem γδ
+    have has {a : M.Domain} (ha : M.mem a S) : ∃ i, FirstMissing g a i γ := by
+      have bad := ((hB a).mp ((hS a).mp ha).1).2
+      have aδ := ((hB a).mp ((hS a).mp ha).1).1
+      have ex : ∃ i, M.mem i γ ∧ MissingIndex g a i := by
+        apply Classical.byContradiction
+        intro hn
+        apply bad
+        exact (hX a).mpr ⟨aδ,fun i hi A iA => Classical.byContradiction
+          (fun haA => hn ⟨i,hi,A,iA,haA⟩)⟩
+      obtainₛ V,hV := ⟪i ∈ γ | MissingIndex(g,a,i)⟫ using J
+      obtain ⟨i,hi,least⟩ := og.least_eq_l z.1 (fun i hi => ((hV i).mp hi).1)
+        (by obtain ⟨i,hi,miss⟩ := ex; exact ⟨i,(hV i).mpr ⟨hi,miss⟩⟩)
+      obtain ⟨iγ,miss⟩ := (hV i).mp hi
+      refine ⟨i,iγ,miss,fun j ji jm => ?_⟩
+      rcases least j ((hV j).mpr ⟨og.transitive i iγ j ji,jm⟩) with eq | ij
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) j (eq ▸ ji)
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) i ((og.mem iγ).transitive j ji i ij)
+    have uniq {a i j : M.Domain} (h : FirstMissing g a i γ) (h' : FirstMissing g a j γ) : i = j := by
+      rcases og.compare_eq_l z.1 h.1 h'.1 with eq | ij | ji
+      · exact eq
+      · exact (h'.2.2 i ij h.2.1).elim
+      · exact (h.2.2 j ji h'.2.1).elim
+    obtainₛ f,ff,hf := ⟪a ∈ S ↦ i ∈ δ | FirstMissing(g,a,i,γ)⟫ using J
+    · intro a i _ h
+      exact reg.1.1.transitive γ γδ i h.1
+    obtain ⟨i,A,iδ,AU,read⟩ := normal S f SU ff (fun a j ha aj =>
+      (reg.1.1.mem (ultra.1.1 S SU a ha)).transitive γ ((hC a).mp ((hS a).mp ha).2).2 j
+        ((hf a j).mp aj).2.1)
+    obtain ⟨a,ha⟩ := ultra.2.1 A AU
+    have iγ := ((hf a i).mp (read a ha).2).2.1
+    obtain ⟨D,DU,iD⟩ := gg.2.2 i iγ
+    obtain ⟨R,RU,ra,rd⟩ := ultra.1.2.2.2 A D AU DU
+    obtain ⟨b,br⟩ := ultra.2.1 R RU
+    obtain ⟨E,iE,bE⟩ := ((hf b i).mp (read b (ra b br)).2).2.2.1
+    exact (bE ((gg.1.2 i D E iD iE) ▸ rd b br)).elim
+
+/-- Sufficient condition with normal ultrafilter and actual cofinal uniformization.
+No separate completeness or uniformity premise is necessary. -/
+theorem weaklyMahlo_of_normal_ultra_uniformization {ω δ U : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (ultra : Maximal_d (ℳ := M) δ U) (normal : OrdNormal z δ U)
+    (contains : ∀ C, Oc_club_d δ C → M.mem C U)
+    (chooseRows : ∀ γ S, M.mem γ δ → M.mem S U →
+      (∀ a, M.mem a S → M.mem γ a ∧ M.IsCofinality J γ a) →
+      ∃ S' D T, M.mem S' U ∧ M.MemberSubset S' S ∧
+        M.IsCartesianProduct J D S' γ ∧ M.IsSetFunctionFromTo J T D δ ∧
+        (∀ a i b, M.mem a S' → M.mem i γ → ProductValue J a i b T → M.mem b a) ∧
+        (∀ a b, M.mem a S' → M.mem b a →
+          ∃ i v, M.mem i γ ∧ M.mem b v ∧ ProductValue J a i v T)) :
+    WeaklyMahlo z ω δ :=
+  weaklyMahlo_of_cofinality_uniformization z hw wδ reg ultra.1 ultra.2.1 normal
+    (normal_ultra_complete z reg ultra normal contains) contains
+    (uniform_of_contains_clubs z reg ultra.1 ultra.2.1 contains) chooseRows
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.asc_regular_or_successor_regular
@@ -230,3 +321,6 @@ end Goldberg.Internal
 
 #print axioms Goldberg.Internal.constant_cofinality_on_bad_club
 #print axioms Goldberg.Internal.weaklyMahlo_of_cofinality_uniformization
+
+#print axioms Goldberg.Internal.normal_ultra_complete
+#print axioms Goldberg.Internal.weaklyMahlo_of_normal_ultra_uniformization

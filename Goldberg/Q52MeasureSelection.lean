@@ -987,6 +987,103 @@ theorem sample_seed_values_fixed
 #print axioms strongSourceSeedCode_iff
 #print axioms sample_seed_values_fixed
 
+
+/-- Full-source form of the cofinal-witness obstruction. The table can
+depend on the *whole original sample*, not just the value h(x). Thus
+normalization has not silently thrown away this potential information. -/
+theorem no_source_uniform_cofinal_table
+    {μ X G h γ S D T : M.Domain}
+    (reg : M.IsRegularCardinal J μ) (short : M.mem γ μ)
+    (ult : Maximal_d (ℳ := M) X G)
+    (complete : OrdComplete z μ G) (hf : M.IsSetFunctionFromTo J h X μ)
+    (unbd : UnboundedMod μ G h)
+    (strong : ∀ g, M.IsSetFunctionFromTo J g X μ → BelowMod G g h → LargeConstant G g)
+    (large : M.mem S G) (prod : M.IsCartesianProduct J D S γ)
+    (table : M.IsSetFunctionFromTo J T D μ)
+    (below : ∀ x i y v, M.mem x S → M.mem i γ → ProductValue J x i y T →
+      M.PairMember J x v h → M.mem y v)
+    (cofinal : ∀ x v b, M.mem x S → M.PairMember J x v h → M.mem b v →
+      ∃ i y, M.mem i γ ∧ M.mem b y ∧ ProductValue J x i y T) : False := by
+  let K := ZF.modelsKP z
+  have sub : M.MemberSubset S X := ult.1.1 S large
+  have row {i : M.Domain} (hi : M.mem i γ) :
+      ∃ b, M.mem b μ ∧ LargeTableFiber J S i b T G := by
+    have iμ := reg.1.1.transitive γ short i hi
+    obtainₛ f,ff,fr := ⟪x ∈ X ↦ y ∈ μ |
+      (x ∈ S ∧ ProductValue(x,i,y,T)) ∨ (x ∉ S ∧ y = i)⟫ using J
+    · intro x _
+      by_cases xs : M.mem x S
+      · obtain ⟨y,_,h⟩ := productValue_of_pair z prod table xs hi
+        exact ⟨y,.inl ⟨xs,h⟩⟩
+      · exact ⟨i,.inr ⟨xs,rfl⟩⟩
+    · intro x _ y v yy vv
+      rcases yy with ⟨xs,y⟩ | ⟨nx,eq⟩ <;> rcases vv with ⟨xs',vv⟩ | ⟨nx',eq'⟩
+      · exact productValue_unique z table y vv
+      · exact (nx' xs).elim
+      · exact (nx xs').elim
+      · exact eq.trans eq'.symm
+    · intro x y _ q
+      rcases q with ⟨_,p,_,edge⟩ | ⟨_,eq⟩
+      · exact table.output_mem_of_pairMember edge
+      · exact eq.symm ▸ iμ
+    have lt : BelowMod G f h := by
+      refine ⟨S,large,fun x xs => ?_⟩
+      obtain ⟨v,_,xv⟩ := hf.2.2 x (sub x xs)
+      obtain ⟨y,_,yt⟩ := productValue_of_pair z prod table xs hi
+      exact ⟨y,v,(fr x y).mpr ⟨sub x xs,.inl ⟨xs,yt⟩⟩,xv,below x i y v xs hi yt xv⟩
+    obtain ⟨A,AG,b,ar⟩ := strong f ff lt
+    obtain ⟨x,xA⟩ := ult.2.1 A AG
+    have bμ := ff.output_mem_of_pairMember (ar x xA)
+    obtainₛ B,br := ⟪x ∈ S | ProductValue(x,i,b,T)⟫ using J
+    obtain ⟨Y,YG,ya,ys⟩ := ult.1.2.2.2 A S AG large
+    have BG := ult.1.2.2.1 Y B YG (fun x xy => by
+      rcases ((fr x b).mp (ar x (ya x xy))).2 with good | bad
+      · exact (br x).mpr good
+      · exact (bad.1 (ys x xy)).elim) (fun x xb => sub x ((br x).mp xb).1)
+    exact ⟨b,bμ,B,BG,br⟩
+  have unique {i b c : M.Domain} (h : LargeTableFiber J S i b T G)
+      (h' : LargeTableFiber J S i c T G) : b = c := by
+    obtain ⟨A,AU,ar⟩ := h
+    obtain ⟨B,BU,br⟩ := h'
+    obtain ⟨Z,ZU,za,zb⟩ := ult.1.2.2.2 A B AU BU
+    obtain ⟨x,xz⟩ := ult.2.1 Z ZU
+    exact productValue_unique z table ((ar x).mp (za x xz)).2 ((br x).mp (zb x xz)).2
+  obtainₛ f,ff,fr := ⟪i ∈ γ ↦ b ∈ μ | LargeTableFiber(S,i,b,T,G)⟫ using J
+  · intro i b hi h
+    obtain ⟨c,cμ,hc⟩ := row hi
+    exact (unique h hc).symm ▸ cμ
+  obtain ⟨b,bμ,fb⟩ := ZF.ord_range_bound_l J z reg short
+    (ZF.exists_inclusionInjection z J (fun _ h => h)) ff
+  obtainₛ g,gg,gr := ⟪i ∈ γ ↦ A ∈ G |
+    ∃ v, rd_entry0_sat_l(i,v,f) ∧ TableFiber(S,i,v,T,A) ∧ A ∈ G⟫ using J
+  · intro i hi
+    obtain ⟨v,_,iv⟩ := ff.2.2 i hi
+    obtain ⟨A,AG,ar⟩ := ((fr i v).mp iv).2
+    exact ⟨A,v,iv,ar,AG⟩
+  · intro i _ A B a b
+    obtain ⟨v,iv,ar,_⟩ := a
+    obtain ⟨w,iw,br,_⟩ := b
+    obtain rfl := ff.1.2 i v w iv iw
+    exact z.1.eq_of_same_members A B (fun x => (ar x).trans (br x).symm)
+  · intro i A _ h
+    obtain ⟨_,_,_,AG⟩ := h
+    exact AG
+  obtain ⟨Y,YG,all⟩ := complete γ g short gg
+  obtain ⟨B,BG,br⟩ := unbd b bμ
+  obtain ⟨Z,ZG,zy,zB⟩ := ult.1.2.2.2 Y B YG BG
+  obtain ⟨Q,QG,qz,qs⟩ := ult.1.2.2.2 Z S ZG large
+  obtain ⟨x,xq⟩ := ult.2.1 Q QG
+  obtain ⟨v,xv,bv⟩ := br x (zB x (qz x xq))
+  obtain ⟨i,y,hi,by',xy⟩ := cofinal x v b (qs x xq) xv bv
+  obtain ⟨A,_,iA⟩ := gg.2.2 i hi
+  obtain ⟨w,iw,ar,_⟩ := ((gr i A).mp iA).2
+  have xw := ((ar x).mp (all i A hi iA x (zy x (qz x xq)))).2
+  have eq := productValue_unique z table xy xw
+  have wb := fb.output_mem_of_pairMember iw
+  exact KP.mem_irrefl_d K b ((reg.1.1.mem bμ).transitive w wb b (eq ▸ by'))
+
+#print axioms no_source_uniform_cofinal_table
+
 #print axioms actual_successor_compression_carrier_not_atomic
 
 #print axioms compression_lift_complete

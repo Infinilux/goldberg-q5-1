@@ -244,6 +244,59 @@ theorem seed_contains_exact_cofinality_of_image
   exact ⟨X,(memU X).mpr ⟨sX,Y,eX,tr.mp sx t θν ((exactSeedCof_abs z hW lW wn _ t).mpr ht)⟩,fun x => (hX x).trans (and_congr_right (fun _ => exactSeedCof_iff z ob))⟩
 
 
+
+private set_predicate SeedIntersection / seedIntersection_m (m l P f X) in M :=
+  ⟪∀ x ∈ m, (∀ i ∈ l, ∃ A ∈ P, rd_entry0_sat_l(i,A,f) ∧ x ∈ A) → x ∈ X⟫
+
+/-- Actual completeness of the derived ultrafilter below the critical point
+of the same rank map. The input is a model-internal sequence, and the output
+is its literal intersection on the carrier. -/
+theorem exact_seed_complete_at_critical_point
+    {ω μ ν θ U k α V c R g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (lim : M.IsLimitOrdinal α)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V g)
+    (eμ : Rd_entry_d μ ν g) (θν : M.mem θ ν) (ok : M.IsOrdinal k)
+    (fixed : ∀ i, M.mem i k → Rd_entry_d i i g)
+    (memU : ∀ X, M.mem X U ↔ M.MemberSubset X μ ∧ ∃ Y, Rd_entry_d X Y g ∧ M.mem θ Y) :
+    OrdComplete z k U := by
+  intro l f lk fn
+  have tv := v_transitive_l J hV
+  have eL := fixed l lk
+  have lV := map.1.1.input_mem_of_pairMember eL
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  obtainₛ P,hP := ⟪𝒫(μ)⟫
+  have PV := v_power_mem_l J hV lim μV hP
+  obtain ⟨P',_,eP⟩ := map.1.1.2.2 P PV
+  obtain ⟨Z,ZV,lZ,PZ⟩ := v_joint_bound_l J hV lV PV
+  have fV : M.mem f V := v_relation_mem_l J hV lim ZV (fun q hq => by
+    obtain ⟨i,A,pr⟩ := fn.1.1 q hq
+    have iA : M.PairMember J i A f := ⟨q,pr,hq⟩
+    exact ⟨i,lZ i (fn.input_mem_of_pairMember iA),A,PZ A ((hP A).mpr
+      (((memU A).mp (fn.output_mem_of_pairMember iA)).1)),pr⟩)
+  obtain ⟨f',_,ef⟩ := map.1.1.2.2 f fV
+  obtainₛ X,hX := ⟪x ∈ μ | ∀ i ∈ l, ∃ A ∈ P, rd_entry0_sat_l(i,A,f) ∧ x ∈ A⟫
+  have sub : M.MemberSubset X μ := fun x hx => ((hX x).mp hx).1
+  obtain ⟨X',_,eX⟩ := map.1.1.2.2 X (v_subset_mem_l J hV μV sub)
+  let five (a b c d e : M.Domain) : Env M 5 :=
+    ⟨Fin.cases a (Fin.cases b (Fin.cases c (Fin.cases d (fun _ => e)))),fun _ => a⟩
+  have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tv src src map
+  have push := bd (seedIntersection_m (.bound 0 : Term 5) (.bound 1) (.bound 2) (.bound 3) (.bound 4))
+    (.forallMem _ (.imp (.forallMem _ (.existsMem _ (.conj (rd_entry0_delta_l ..) (.mem ..)))) (.mem ..))) (by decide)
+    (five μ l P f X) (five ν l P' f' X')
+    (Fin.cases eμ (Fin.cases eL (Fin.cases eP (Fin.cases ef (Fin.cases eX (fun i => Fin.elim0 i))))))
+  rw [seedIntersection_sat_l z.1,seedIntersection_sat_l z.1] at push
+  have row : SeedIntersection (M := M) μ l P f X := fun x xm good => (hX x).mpr ⟨xm,good⟩
+  refine ⟨X,(memU X).mpr ⟨sub,X',eX,push.mp row θ θν (fun i il => ?_)⟩,?_⟩
+  · obtain ⟨A,AU,iA⟩ := fn.2.2 i il
+    obtain ⟨sA,A',eA,hit⟩ := (memU A).mp AU
+    exact ⟨A',(map.member_l J z hw src src eA eP).mp ((hP A).mpr sA),
+      (map.entry_l z hw tv tv src src (fixed i (ok.transitive l lk i il)) eA ef).mp iA,hit⟩
+  · intro i A il iA x hx
+    obtain ⟨B,_,iB,xb⟩ := ((hX x).mp hx).2 i il
+    exact (fn.1.2 i B A iB iA) ▸ xb
+
+#print axioms exact_seed_complete_at_critical_point
+
 /-- Positive departure from the first-jump obstruction: at unbounded true regulars
 the native supremum seed concentrates on one real source cofinality stratum,
 with that cofinality itself above the prescribed bound. -/
@@ -258,13 +311,13 @@ theorem rankBerkeley_unbounded_single_stratum_weak_normal_seed
       M.mem θ ν ∧ M.IsCofinality J μ θ ∧
       (∀ X, M.mem X U ↔ M.MemberSubset X μ ∧ ∃ Y, Rd_entry_d X Y g ∧ M.mem θ Y) ∧
       Maximal_d (ℳ := M) μ U ∧ (∀ C, Oc_club_d μ C → M.mem C U) ∧ SeedWeakNormal z μ U ∧
-      M.mem S U ∧ (∀ x, M.mem x S ↔ M.mem x μ ∧ M.IsCofinality J γ x) := by
+      OrdComplete z k U ∧ M.mem S U ∧ (∀ x, M.mem x S ↔ M.mem x μ ∧ M.IsCofinality J γ x) := by
   obtain ⟨α,V,c,R,g,k,k',γ,μ,ν,rk,lim,src,map,tk,kl,ek,kk,ok,fixed,bγ,rγ,eγ,γμ,rμ,eμ,μν,rν⟩ :=
     rankBerkeley_iterable_high_regular z hw rb ob tl
   obtain ⟨θ,U,θν,cf,memU,maxU,clubs,wn⟩ :=
     regular_image_weakly_normal_seed z hw rk lim rk src src map rμ rν eμ μν
   obtain ⟨S,SU,spec⟩ := seed_contains_exact_cofinality_of_image z hw rk lim rk lim src src map eμ eγ θν cf rγ.1.1 rfl memU
-  exact ⟨α,V,c,R,g,k,k',γ,μ,ν,θ,U,S,rk,lim,src,map,tk,kl,ek,kk,ok,fixed,bγ,rγ,eγ,γμ,rμ,eμ,μν,rν,θν,cf,memU,maxU,clubs,wn,SU,spec⟩
+  exact ⟨α,V,c,R,g,k,k',γ,μ,ν,θ,U,S,rk,lim,src,map,tk,kl,ek,kk,ok,fixed,bγ,rγ,eγ,γμ,rμ,eμ,μν,rν,θν,cf,memU,maxU,clubs,wn,exact_seed_complete_at_critical_point z hw rk lim src map eμ θν ok fixed memU,SU,spec⟩
 
 #print axioms rankBerkeley_unbounded_single_stratum_weak_normal_seed
 

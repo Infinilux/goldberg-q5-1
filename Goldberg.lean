@@ -46,6 +46,13 @@ import Goldberg.Q52OmegaJonsson
 import Goldberg.Q52SampleReducedPower
 import Goldberg.Q52SparseNormalStratum
 import Goldberg.Q52ThinAtomicity
+import Goldberg.Q52TraceExtension
+import Goldberg.Q52InvariantFilter
+import Goldberg.Q52LiveAtomOrbit
+import Goldberg.Q52NormalKetonenStrata
+import Goldberg.Q52SparseClubCompleteness
+import Goldberg.Q52SparseSampleCompleteness
+import Goldberg.Q52SparseSuccessor
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/

@@ -486,6 +486,558 @@ theorem rp_weak_chart_surjection {D γ W S R r η T q β e : M.Domain}
   have pP := (pr pair).mpr ⟨i,t,ib,(hF t).mpr tf,hpair⟩
   exact ⟨pair,pP,(hr pair a).mpr ⟨pP,i,t,f,g,hpair,fS,gS,fi,min,cmp,ga⟩⟩
 
+/-- The weak chart is canonical, despite having many possible relation
+encodings and many representatives at any given ordinal. -/
+theorem rp_weak_chart_unique {D γ W S R r η T q β T' q' β' : M.Domain}
+    (c : RpReducedChart J D γ W S R r η) (fil : IsFilter_d (ℳ := M) D W)
+    (wc : RpWeakChart J W S r T q β) (wc' : RpWeakChart J W S r T' q' β') :
+    q = q' ∧ β = β' := by
+  let kp := ZF.modelsKP z
+  have rr f g : Rd_entry_d f g T ↔ Rd_entry_d f g T' := (wc.1 f g).trans (wc'.1 f g).symm
+  have wfT : Wf_rel_d S T := by
+    intro Q sub ne
+    obtainₛ H,hH := ⟪a ∈ η | ∃ f ∈ Q, RpWeakFloor(W,S,r,f,a)⟫
+    obtain ⟨f,fQ⟩ := ne
+    obtain ⟨a,aη,fa⟩ := rp_weak_floor_exists z c fil (sub f fQ)
+    obtain ⟨b,bH,min⟩ := c.2.2.1.least_eq_l z.1 (fun a aH => ((hH a).mp aH).1)
+      ⟨a,(hH a).mpr ⟨aη,f,fQ,fa⟩⟩
+    obtain ⟨bη,g,gQ,gb⟩ := (hH b).mp bH
+    refine ⟨g,gQ,fun h hQ hg => ?_⟩
+    obtain ⟨_,_,p,q,hp,gq,pq⟩ := (wc.1 h g).mp hg
+    have e := rp_weak_floor_unique z c gq gb
+    subst q
+    have floor := hp
+    obtain ⟨t,_,_,tp,_⟩ := hp
+    have pη := (fn0_function_l kp c.2.2.2.1).output_mem_of_pairMember tp
+    rcases min p ((hH p).mpr ⟨pη,h,hQ,floor⟩) with eq | bp
+    · exact KP.mem_irrefl_d kp b (eq ▸ pq)
+    · exact KP.mem_irrefl_d kp b ((c.2.2.1.mem bη).transitive p pq b bp)
+  have w := wc'.2.2.2.2
+  have wr' : Wr_d J S T q' := ⟨w.1,w.2.1,fun f a fa => by
+    obtain ⟨oa,h⟩ := w.2.2 f a fa
+    refine ⟨oa,fun i => (h i).trans ?_⟩
+    constructor
+    · rintro ⟨g,b,gS,gf,gb,ib⟩; exact ⟨g,b,gS,(rr g f).mpr gf,gb,ib⟩
+    · rintro ⟨g,b,gS,gf,gb,ib⟩; exact ⟨g,b,gS,(rr g f).mp gf,gb,ib⟩⟩
+  obtain rfl := wr_unique_l J z wfT wc.2.2.2.2 wr'
+  exact ⟨rfl,z.1.eq_of_same_members β β' (fun a => ⟨fun h => by
+    obtain ⟨f,_,fa⟩ := wc.2.2.2.1 a h
+    exact (fn0_function_l kp wc'.2.2.1).output_mem_of_pairMember fa,
+    fun h => by
+      obtain ⟨f,_,fa⟩ := wc'.2.2.2.1 a h
+      exact (fn0_function_l kp wc.2.2.1).output_mem_of_pairMember fa⟩)⟩
+
+/-- Pointwise-large fixed domains make every map weakly equivalent to its
+image, even when the actual values move. The argument uses only equality
+of images of ordinal values, not a choice of any preimage. -/
+theorem rp_map_weak_eq {ω α V c R j D γ W f g A : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J α V)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (fil : IsFilter_d (ℳ := M) D W)
+    (ff : M.IsSetFunctionFromTo J f D γ)
+    (gf : M.IsSetFunctionFromTo J g D γ)
+    (γV : M.mem γ V) (fg : Rd_entry_d f g j)
+    (AW : M.mem A W) (fp : ∀ x, M.mem x A → Rd_entry_d x x j) :
+    RpWeakEq (M := M) W f g := by
+  have tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  have read {x u u' : M.Domain} (xu : M.PairMember J x u f)
+      (xx : Rd_entry_d x x j) (uu' : Rd_entry_d u u' j) : M.PairMember J x u' g := by
+    have t := bd (rd_entry0_m (.bound 0 : Term 3) (.bound 1) (.bound 2))
+      (rd_entry0_delta_l ..) (by decide) (triple M x u f) (triple M x u' g)
+      (Fin.cases xx (Fin.cases uu' (Fin.cases fg (fun i => Fin.elim0 i))))
+    rw [rd_entry0_sat_l z.1,rd_entry0_sat_l z.1] at t
+    exact t.mp xu
+  refine ⟨A,AW,fun x xA y yA => ?_⟩
+  obtain ⟨u,uγ,xu⟩ := ff.2.2 x (fil.1 A AW x xA)
+  obtain ⟨v,vγ,yv⟩ := ff.2.2 y (fil.1 A AW y yA)
+  obtain ⟨u',_,ue⟩ := map.1.1.2.2 u (tr γ γV u uγ)
+  obtain ⟨v',_,ve⟩ := map.1.1.2.2 v (tr γ γV v vγ)
+  have xu' := read xu (fp x xA) ue
+  have yv' := read yv (fp y yA) ve
+  constructor
+  · rintro ⟨b,xb,yb⟩
+    have e := (ff.1.2 x u b xu xb).trans (ff.1.2 y v b yv yb).symm
+    have uv := map.1.1.1.2 u u' v' ue (e.symm ▸ ve)
+    exact ⟨u',xu',uv.symm ▸ yv'⟩
+  · rintro ⟨b,xb,yb⟩
+    have e := (gf.1.2 x u' b xu' xb).trans (gf.1.2 y v' b yv' yb).symm
+    have uv := map.1.2 u v u' ue (e.symm ▸ ve)
+    exact ⟨u,xu,uv.symm ▸ yv⟩
+
+/-- The weak rank ordinal is below the first moved point of a self-map
+fixing the weak chart and with a genuinely large fixed-point locus. -/
+theorem rp_weak_rank_below_crit {ω α V c R j D γ W S Z r η T q β A k k' : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J α V)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (γV : M.mem γ V)
+    (ch : RpReducedChart J D γ W S Z r η) (wc : RpWeakChart J W S r T q β)
+    (ult : Maximal_d (ℳ := M) D W)
+    (Se : Rd_entry_d S S j) (qe : Rd_entry_d q q j) (be : Rd_entry_d β β j)
+    (AW : M.mem A W) (fp : ∀ x, M.mem x A → Rd_entry_d x x j)
+    (ok : M.IsOrdinal k) (ke : Rd_entry_d k k' j) (moved : M.mem k k') : M.mem β k := by
+  let kp := ZF.modelsKP z
+  have tr := v_transitive_l J rk
+  have bV := map.1.1.input_mem_of_pairMember be
+  have sV := map.1.1.input_mem_of_pairMember Se
+  have fixed (a : M.Domain) (ab : M.mem a β) : Rd_entry_d a a j := by
+    obtain ⟨f,fS,fa⟩ := wc.2.2.2.1 a ab
+    obtain ⟨g,_,fg⟩ := map.1.1.2.2 f (tr S sV f fS)
+    obtain ⟨a',_,ae⟩ := map.1.1.2.2 a (tr β bV a ab)
+    have gS := (map.member_l J z hw src src fg Se).mp fS
+    have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+    have t := bd (rd_entry0_m (.bound 0 : Term 3) (.bound 1) (.bound 2))
+      (rd_entry0_delta_l ..) (by decide) (triple M f a q) (triple M g a' q)
+      (Fin.cases fg (Fin.cases ae (Fin.cases qe (fun i => Fin.elim0 i))))
+    rw [rd_entry0_sat_l z.1,rd_entry0_sat_l z.1] at t
+    have ga' := t.mp fa
+    have weak := rp_map_weak_eq z hw rk src map ult.1
+      (fn0_function_l kp ((ch.1 f).mp fS)) (fn0_function_l kp ((ch.1 g).mp gS)) γV fg AW fp
+    have eq := rp_weak_chart_eq_of_weakeq z wc ult.1 fa ga' weak
+    exact eq.symm ▸ ae
+  rcases KP.ordinal_trichotomy_l kp wc.2.1 ok with eq | lt | gt
+  · have e := map.1.1.1.2 k k' k ke (eq ▸ be)
+    exact (KP.mem_irrefl_d kp k (e ▸ moved)).elim
+  · exact lt
+  · have e := map.1.1.1.2 k k' k ke (fixed k gt)
+    exact (KP.mem_irrefl_d kp k (e ▸ moved)).elim
+
+/-- Goldberg 4.6 with the actual large fixed-point set in the conclusion.
+The positive moved-point branch would give the reflexive Ketonen edge,
+contrary to internal well-foundedness. -/
+theorem rp_fixed_locus_large {ω α V c R j δ ξ U : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J α V) (lim : M.IsLimitOrdinal α)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (od : M.IsOrdinal δ) (δfix : Rd_entry_d δ δ j)
+    (oξ : M.IsOrdinal ξ) (ξV : M.mem ξ V)
+    (test : ∀ W, (∀ A, M.mem A W → M.MemberSubset A δ) →
+      ReducedWellFoundedOn z δ ξ W → ∀ η, M.IsOrdinal η → ReducedWellFoundedOn z δ η W)
+    (ufix : Rd_entry_d U U j) (ult : Maximal_d (ℳ := M) δ U)
+    (uwf : ∀ η, M.IsOrdinal η → ReducedWellFoundedOn z δ η U) :
+    ∃ B, M.mem B U ∧ ∀ i, M.mem i B ↔ M.mem i δ ∧ Rd_entry_d i i j := by
+  let kp := ZF.modelsKP z
+  have tr := v_transitive_l J rk
+  have δV := map.1.1.input_mem_of_pairMember δfix
+  obtain ⟨K,rel,allK,wf,read⟩ := ketonen_wellfounded z od
+  have UK := (allK U).mpr ⟨ult.1,ult.2.1,fun η oη => (ketReducedWf_iff z).mpr (uwf η oη)⟩
+  obtainₛ P,hP := ⟪𝒫(δ)⟫
+  have pV := v_power_mem_l J rk lim δV hP
+  obtain ⟨ξ',_,ξe⟩ := map.1.1.2.2 ξ ξV
+  obtainₛ e,he := ⟪∅[M]⟫
+  let emb := (show Spred_emb_d J ω V e V e j from
+    ⟨c,R,c,R,src.empty_pred_l J he,src.empty_pred_l J he,map⟩)
+  obtainₛ A,hA := ⟪i ∈ δ | ∃ t, rd_entry0_sat_l(i,t,j) ∧ i ∈ t⟫ using J
+  obtainₛ B,hB := ⟪i ∈ δ | i ∉ A⟫
+  rcases maximal_decides_d kp hP ult (fun i ia => ((hA i).mp ia).1) hB with AG | BG
+  · have rows (i : M.Domain) (iA : M.mem i A) :
+        ∃ W, M.mem W K ∧ Ed_filter_d J j i δ W := by
+      obtain ⟨id',t,it,ile⟩ := (hA i).mp iA
+      obtain ⟨W,wtrace,wult⟩ := ed_ultrafilter_l J z hw emb tr tr hP pV δfix id'
+      have wf := derived_filter_reduced_wellfounded z hw rk lim tr src src map δfix id' ξe oξ wtrace
+      exact ⟨W,(allK W).mpr ⟨wult.1,wult.2.1,fun η oη =>
+        (ketReducedWf_iff z).mpr (test W wult.1.1 wf η oη)⟩,wtrace⟩
+    obtainₛ h,hf,hread := ⟪i ∈ A ↦ W ∈ K | Ed_filter_d(j,i,δ,W) ∧ W ∈ K⟫ using J
+    case total =>
+      intro i iA
+      obtain ⟨W,WK,wt⟩ := rows i iA
+      exact ⟨W,wt,WK⟩
+    case unique =>
+      intro i _ W W' wt wt'
+      exact ed_filter_unique_l J z.1 wt.1 wt'.1
+    have lt : KetLt (M := M) K U U := by
+      refine ⟨A,h,AG,fn0_of_function_l kp hf,?_,?_⟩
+      · intro i iA W WK iW
+        obtain ⟨id',t,it,ilt⟩ := (hA i).mp iA
+        exact (ed_filter_member_l J map.1.1.1 ((hread i W).mp iW).2.1
+          (od.transitive i id') it).mpr ilt
+      · intro T TU
+        have sub := ult.1.1 T TU
+        obtain ⟨T',_,TE⟩ := map.1.1.2.2 T (v_subset_mem_l J rk δV sub)
+        have TG := (map.member_l J z hw src src TE ufix).mp TU
+        obtain ⟨C,CG,cA,cT⟩ := ult.1.2.2.2 A T' AG TG
+        refine ⟨C,CG,fun i iC => ?_⟩
+        obtain ⟨W,WK,iW⟩ := hf.2.2 i (cA i iC)
+        exact ⟨W,iW,(ed_filter_member_l J map.1.1.1 ((hread i W).mp iW).2.1 sub TE).mpr (cT i iC)⟩
+    obtainₛ H,hH := ⟪{U,U}⟫
+    have subH : M.MemberSubset H K := fun x xH => ((hH x).mp xH).elim (fun e => e.symm ▸ UK) (fun e => e.symm ▸ UK)
+    obtain ⟨G,GH,min⟩ := wf H subH ⟨U,(hH U).mpr (.inl rfl)⟩
+    have e := ((hH G).mp GH).elim id id
+    subst G
+    exact (min U ((hH U).mpr (.inl rfl)) ((read U U).mpr ⟨UK,UK,lt⟩)).elim
+  · refine ⟨B,BG,fun i => ?_⟩
+    constructor
+    · intro iB
+      obtain ⟨id',notA⟩ := (hB i).mp iB
+      obtain ⟨t,_,it⟩ := map.1.1.2.2 i (tr δ δV i id')
+      have oι := od.mem id'
+      have ot := map.ordinal_l z hw tr tr src src it oι
+      have subset := map.ordinal_le_l z hw tr tr src src it oι
+      refine ⟨id',?_⟩
+      rcases KP.ordinal_trichotomy_l kp oι ot with eq | lt | gt
+      · exact eq.symm ▸ it
+      · exact (notA ((hA i).mpr ⟨id',t,it,lt⟩)).elim
+      · exact (KP.mem_irrefl_d kp t (subset t gt)).elim
+    · rintro ⟨id',ie⟩
+      refine (hB i).mpr ⟨id',fun h => ?_⟩
+      obtain ⟨_,t,it,ilt⟩ := (hA i).mp h
+      have eq := map.1.1.1.2 i t i it ie
+      exact KP.mem_irrefl_d kp i (eq ▸ ilt)
+
+section ReflectChart
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate RpTwoChart / rpTwoChart_m[𝒞] (D γ W S r η q β) in M using I :=
+  ⟪∃ R T, RpReducedChart(D,γ,W,S,R,r,η) ∧ RpWeakChart(W,S,r,T,q,β)⟫
+
+set_predicate RpLargeWeakBad / rpLargeWeakBad_m[𝒞] (ω lam δ γ a) in M using I :=
+  ⟪OrdinaryRankBerkeley(ω,lam) ∧ 
+    Formula.satisfies_isOrdinal_iff(δ) ∧ Formula.satisfies_isOrdinal_iff(γ) ∧
+    Formula.satisfies_isOrdinal_iff(a) ∧
+    ∃ L U S r η q β, KetRankLayer(δ,a,L) ∧ U ∈ L ∧ RpTwoChart(δ,γ,U,S,r,η,q,β) ∧
+      (lam ∈ β ∨ lam = β)⟫
+
+set_predicate RpLeastLargeWeakBad / rpLeastLargeWeakBad_m[𝒞] (ω lam δ γ a) in M using I :=
+  ⟪RpLargeWeakBad(ω,lam,δ,γ,a) ∧
+    (∀ l ∈ lam, ¬ ∃ d g b, RpLargeWeakBad(ω,l,d,g,b)) ∧
+    (∀ d ∈ δ, ¬ ∃ g b, RpLargeWeakBad(ω,lam,d,g,b)) ∧
+    (∀ g ∈ γ, ¬ ∃ b, RpLargeWeakBad(ω,lam,δ,g,b)) ∧
+      ∀ b ∈ a, ¬ RpLargeWeakBad(ω,lam,δ,γ,b)⟫
+end ReflectChart
+
+theorem rp_two_chart_unique {D γ W S S' r r' η η' q q' β β' : M.Domain}
+    (wf : ReducedWellFoundedOn z D γ W) (fil : IsFilter_d (ℳ := M) D W)
+    (a : RpTwoChart J D γ W S r η q β) (b : RpTwoChart J D γ W S' r' η' q' β') :
+    S = S' ∧ r = r' ∧ η = η' ∧ q = q' ∧ β = β' := by
+  obtain ⟨R,T,c,wc⟩ := a
+  obtain ⟨R',T',c',wc'⟩ := b
+  obtain ⟨rfl,rfl,rfl⟩ := rp_reduced_chart_unique z wf c c'
+  obtain ⟨eq,eq'⟩ := rp_weak_chart_unique z c fil wc wc'
+  exact ⟨rfl,rfl,rfl,eq,eq'⟩
+
+include z in
+private theorem rp_least_bounded {p : M.Domain → Prop} {a : M.Domain}
+    (oa : M.IsOrdinal a) (pa : p a)
+    (sep : ∀ u, ∃ S, ∀ x, M.mem x S ↔ M.mem x u ∧ p x) :
+    ∃ b, p b ∧ ∀ x, M.mem x b → ¬ p x := by
+  obtainₛ u,hu := ⟪succₛ(a)⟫
+  have ou := KP.successor_isOrdinal (ZF.modelsKP z) oa hu
+  obtain ⟨S,hS⟩ := sep u
+  obtain ⟨b,hb,min⟩ := ou.least_eq_l z.1 (fun x hx => ((hS x).mp hx).1)
+    ⟨a,(hS a).mpr ⟨hu.predecessor_mem,pa⟩⟩
+  obtain ⟨bu,pb⟩ := (hS b).mp hb
+  refine ⟨b,pb,fun x xb px => ?_⟩
+  rcases min x ((hS x).mpr ⟨ou.transitive b bu x xb,px⟩) with eq | bx
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) b (eq.symm ▸ xb)
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) b ((ou.mem bu).transitive x xb b bx)
+
+theorem rp_least_bad_exists {ω : M.Domain} (h : ∃ l d g a, RpLargeWeakBad J ω l d g a) :
+    ∃ l d g a, RpLeastLargeWeakBad J ω l d g a := by
+  obtain ⟨l₀,d₀,g₀,a₀,h₀⟩ := h
+  obtain ⟨l,⟨d₁,g₁,a₁,h₁⟩,ml⟩ := rp_least_bounded z h₀.1.1
+    (show ∃ d g a, RpLargeWeakBad J ω l₀ d g a from ⟨d₀,g₀,a₀,h₀⟩) (fun u => by
+      obtainₛ S,hS := ⟪l ∈ u | ∃ d g a, RpLargeWeakBad(ω,l,d,g,a)⟫ using J
+      exact ⟨S,hS⟩)
+  obtain ⟨d,⟨g₂,a₂,h₂⟩,md⟩ := rp_least_bounded z h₁.2.1
+    (show ∃ g a, RpLargeWeakBad J ω l d₁ g a from ⟨g₁,a₁,h₁⟩) (fun u => by
+      obtainₛ S,hS := ⟪d ∈ u | ∃ g a, RpLargeWeakBad(ω,l,d,g,a)⟫ using J
+      exact ⟨S,hS⟩)
+  obtain ⟨g,⟨a₃,h₃⟩,mg⟩ := rp_least_bounded z h₂.2.2.1
+    (show ∃ a, RpLargeWeakBad J ω l d g₂ a from ⟨a₂,h₂⟩) (fun u => by
+      obtainₛ S,hS := ⟪g ∈ u | ∃ a, RpLargeWeakBad(ω,l,d,g,a)⟫ using J
+      exact ⟨S,hS⟩)
+  obtain ⟨a,h,ma⟩ := rp_least_bounded z h₃.2.2.2.1 h₃ (fun u => by
+    obtainₛ S,hS := ⟪a ∈ u | RpLargeWeakBad(ω,l,d,g,a)⟫ using J
+    exact ⟨S,hS⟩)
+  exact ⟨l,d,g,a,h,ml,md,mg,ma⟩
+
+include z in
+private theorem rp_minima_equal {p : M.Domain → Prop} {a b : M.Domain}
+    (oa : M.IsOrdinal a) (ob : M.IsOrdinal b) (pa : p a) (pb : p b)
+    (ma : ∀ x, M.mem x a → ¬ p x) (mb : ∀ x, M.mem x b → ¬ p x) : a = b := by
+  rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) oa ob with e | ab | ba
+  · exact e
+  · exact (mb a ab pa).elim
+  · exact (ma b ba pb).elim
+
+theorem rp_least_bad_unique {ω l d g a L D G A : M.Domain}
+    (h : RpLeastLargeWeakBad J ω l d g a) (t : RpLeastLargeWeakBad J ω L D G A) :
+    l = L ∧ d = D ∧ g = G ∧ a = A := by
+  obtain ⟨h,ml,md,mg,ma⟩ := h
+  obtain ⟨t,mL,mD,mG,mA⟩ := t
+  obtain rfl := rp_minima_equal z h.1.1 t.1.1 ⟨d,g,a,h⟩ ⟨D,G,A,t⟩ ml mL
+  obtain rfl := rp_minima_equal z h.2.1 t.2.1 ⟨g,a,h⟩ ⟨G,A,t⟩ md mD
+  obtain rfl := rp_minima_equal z h.2.2.1 t.2.2.1 ⟨a,h⟩ ⟨A,t⟩ mg mG
+  exact ⟨rfl,rfl,rfl,rp_minima_equal z h.2.2.2.1 t.2.2.2.1 h t ma mA⟩
+
+include z in
+private theorem rp_pack_parameters (w : M.Domain) (xs : List M.Domain) :
+    ∃ p, ∀ H, M.TransitiveSet H → M.mem p H → ∀ x ∈ xs, M.mem x H := by
+  induction xs with
+  | nil => exact ⟨w,fun _ _ _ _ h => by cases h⟩
+  | cons x xs ih =>
+    obtain ⟨p,hp⟩ := ih
+    obtainₛ t,ht := ⟪{x,p}⟫
+    refine ⟨t,fun H tr tH y hy => ?_⟩
+    rcases List.mem_cons.mp hy with rfl | h
+    · exact tr t tH y ((ht y).mpr (.inl rfl))
+    · exact hp H tr (tr t tH p ((ht p).mpr (.inr rfl))) y h
+
+noncomputable abbrev rpLeastLargeWeakBadFormula : Formula 1 5 :=
+  rpLeastLargeWeakBad_m (𝒞 := kpair_convention_l) (.bound 0) (.bound 1) (.bound 2) (.bound 3) (.bound 4)
+
+private theorem rpLeastLargeWeakBad_closed : rpLeastLargeWeakBadFormula.FreeClosed :=
+  rpLeastLargeWeakBad_m_freeClosed kpair_convention_l (.bound 0) (.bound 1) (.bound 2) (.bound 3) (.bound 4)
+    rfl rfl rfl rfl rfl
+
+noncomputable abbrev rpTwoChartFormula : Formula 1 8 :=
+  rpTwoChart_m (𝒞 := kpair_convention_l) (.bound 0) (.bound 1) (.bound 2) (.bound 3)
+    (.bound 4) (.bound 5) (.bound 6) (.bound 7)
+
+private theorem rpTwoChart_closed : rpTwoChartFormula.FreeClosed :=
+  rpTwoChart_m_freeClosed kpair_convention_l (.bound 0) (.bound 1) (.bound 2) (.bound 3)
+    (.bound 4) (.bound 5) (.bound 6) (.bound 7) rfl rfl rfl rfl rfl rfl rfl rfl
+
+/-- Adkisson--Ben Neria's weak-class bound from ordinary rank Berkeley,
+with all parameter-fixing requirements discharged. We fix the
+lexicographically first bad ordinal tuple, use the actual Ketonen
+rank layer to fix its ultrafilter, then reflect the canonical chart. -/
+theorem rp_no_large_weak_class {ω : M.Domain} (hw : M.IsOmega ω) :
+    ¬ ∃ l d g a, RpLargeWeakBad J ω l d g a := by
+  intro bad
+  obtain ⟨l,d,g,a,least⟩ := rp_least_bad_exists z bad
+  obtain ⟨rb,od,og,oa,L,U,S,r,η,q,β,layer,UL,charts,large⟩ := least.1
+  obtain ⟨R,T,ch,wc⟩ := charts
+  obtain ⟨K,rel,rank,rankData,read⟩ := layer
+  obtain ⟨UK,ult,ua⟩ := (read U).mp UL
+  have uf : Maximal_d (ℳ := M) d U := ult
+  obtain ⟨_,_,ufwf⟩ := (rankData.1 U).mp UK
+  have wf : ∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z d ξ U :=
+    fun ξ oξ => (ketReducedWf_iff z).mp (ufwf ξ oξ)
+  have layer' : KetRankLayer J d a L := ⟨K,rel,rank,rankData,read⟩
+  have least' : RpLeastLargeWeakBad J ω l d g a := least
+  obtain ⟨ξ,oξ,_,test⟩ := uniform_reduced_wellfounded_test_bound z od
+  let ps : List M.Domain := [l,d,g,a,L,U,S,r,η,q,β,ξ]
+  obtain ⟨p,hp⟩ := rp_pack_parameters z ω ps
+  let ql : Lr_formula := ⟨3,ketRankLayerFormula,by decide⟩
+  let qb : Lr_formula := ⟨5,rpLeastLargeWeakBadFormula,rpLeastLargeWeakBad_closed⟩
+  let qc : Lr_formula := ⟨8,rpTwoChartFormula,rpTwoChart_closed⟩
+  obtain ⟨α,V,rk,lim,pV,ref⟩ := ZF.lr_finite_l J z [ql,qb,qc] p
+  have tr := v_transitive_l J rk
+  have loc := hp V tr pV
+  have lV : M.mem l V := loc l (by simp [ps])
+  have dV : M.mem d V := loc d (by simp [ps])
+  have gV : M.mem g V := loc g (by simp [ps])
+  have aV : M.mem a V := loc a (by simp [ps])
+  have LV : M.mem L V := loc L (by simp [ps])
+  have SV : M.mem S V := loc S (by simp [ps])
+  have rV : M.mem r V := loc r (by simp [ps])
+  have ηV : M.mem η V := loc η (by simp [ps])
+  have qV : M.mem q V := loc q (by simp [ps])
+  have βV : M.mem β V := loc β (by simp [ps])
+  have ξV : M.mem ξ V := loc ξ (by simp [ps])
+  have lα := ZF.v_ordinal_height_l z rk rb.1 lV
+  obtain ⟨c,R0,j,k,k',src,map,wk,kl,ke,moved,ok,fixed⟩ := rb.2.2 ω rb.2.1 α V lα rk
+  obtain ⟨l',_,le⟩ := map.1.1.2.2 l lV
+  obtain ⟨d',_,de⟩ := map.1.1.2.2 d dV
+  obtain ⟨g',_,ge⟩ := map.1.1.2.2 g gV
+  obtain ⟨a',_,ae⟩ := map.1.1.2.2 a aV
+  let env (ll dd gg aa : M.Domain) : Env M 5 := 
+    ⟨Fin.cases ω (Fin.cases ll (Fin.cases dd (Fin.cases gg (fun _ => aa)))),fun _ => ω⟩
+  have transfer := graph_reflected_transfer z hw tr src map rpLeastLargeWeakBadFormula
+    rpLeastLargeWeakBad_closed (ref qb (by simp)) (env l d g a) (env l' d' g' a')
+    (Fin.cases (fixed ω wk) (Fin.cases le (Fin.cases de (Fin.cases ge (fun _ => ae)))))
+  rw [rpLeastLargeWeakBad_sat_l J z.1,rpLeastLargeWeakBad_sat_l J z.1] at transfer
+  obtain ⟨el,ed,eg,ea⟩ := rp_least_bad_unique z least' (transfer.mp least')
+  have df : Rd_entry_d d d j := ed.symm ▸ de
+  have gf : Rd_entry_d g g j := eg.symm ▸ ge
+  have af : Rd_entry_d a a j := ea.symm ▸ ae
+  obtain ⟨_,points⟩ := ketonen_rank_layer_reflected_fixed z hw rk lim src map od df af oξ ξV test
+    layer' LV (ref ql (by simp))
+  have uf' := points U UL
+  obtain ⟨S',_,Se⟩ := map.1.1.2.2 S SV
+  obtain ⟨r',_,re⟩ := map.1.1.2.2 r rV
+  obtain ⟨η',_,ηe⟩ := map.1.1.2.2 η ηV
+  obtain ⟨q',_,qe⟩ := map.1.1.2.2 q qV
+  obtain ⟨β',_,be⟩ := map.1.1.2.2 β βV
+  let envC (SS rr ee qq bb : M.Domain) : Env M 8 :=
+    ⟨Fin.cases d (Fin.cases g (Fin.cases U (Fin.cases SS (Fin.cases rr (Fin.cases ee
+      (Fin.cases qq (fun _ => bb))))))),fun _ => d⟩
+  have ctrans := graph_reflected_transfer z hw tr src map rpTwoChartFormula rpTwoChart_closed
+    (ref qc (by simp)) (envC S r η q β) (envC S' r' η' q' β')
+    (Fin.cases df (Fin.cases gf (Fin.cases uf' (Fin.cases Se (Fin.cases re (Fin.cases ηe
+      (Fin.cases qe (fun _ => be))))))))
+  rw [rpTwoChart_sat_l J z.1,rpTwoChart_sat_l J z.1] at ctrans
+  obtain ⟨eS,er,eη,eq,eb⟩ := rp_two_chart_unique z (wf g og) uf.1
+    ⟨R,T,ch,wc⟩ (ctrans.mp ⟨R,T,ch,wc⟩)
+  obtain ⟨B,BU,readB⟩ := rp_fixed_locus_large z hw rk lim src map od df oξ ξV test uf' uf wf
+  have βk := rp_weak_rank_below_crit z hw rk src map gV ch wc uf (eS.symm ▸ Se)
+    (eq.symm ▸ qe) (eb.symm ▸ be) BU (fun x xB => ((readB x).mp xB).2) ok ke moved
+  have βl := rb.1.transitive k kl β βk
+  exact large.elim (fun lb => KP.mem_irrefl_d (ZF.modelsKP z) l (rb.1.transitive β βl l lb))
+    (fun e => KP.mem_irrefl_d (ZF.modelsKP z) l ((z.1.eq_of_same_members l β e).symm ▸ βl))
+
+/-- The size of the actual weak ordinal code is strictly below a rank
+Berkeley cardinal, not just below some arbitrary external bound. -/
+theorem rp_weak_class_bound_of_rankBerkeley {ω lam D γ W S R r η T q β : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (od : M.IsOrdinal D) (og : M.IsOrdinal γ)
+    (ult : Maximal_d (ℳ := M) D W)
+    (wf : ∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z D ξ W)
+    (ch : RpReducedChart J D γ W S R r η) (wc : RpWeakChart J W S r T q β) :
+    M.mem β lam := by
+  rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) wc.2.1 rb.1 with e | lt | gt
+  · exfalso
+    obtain ⟨K,G,ν,h,allK,read,wfK,on,fh,onto,wr⟩ := ketonen_rank_graph z od
+    have WK := (allK W).mpr ⟨ult.1,ult.2.1,fun ξ oξ => (ketReducedWf_iff z).mpr (wf ξ oξ)⟩
+    obtain ⟨a,aν,wa⟩ := fh.2.2 W WK
+    obtainₛ L,hL := ⟪U ∈ K | KetMaximal(D,U) ∧ rd_entry0_sat_l(U,a,h)⟫ using J
+    have layer : KetRankLayer J D a L := ⟨K,G,h,⟨allK,read,wr⟩,fun _ => Iff.rfl.trans (hL _)⟩
+    exact rp_no_large_weak_class z hw ⟨lam,D,γ,a,rb,od,og,on.mem aν,L,W,S,r,η,q,β,layer,
+      (hL W).mpr ⟨WK,ult,wa⟩,⟨R,T,ch,wc⟩,.inr (e ▸ fun _ => Iff.rfl)⟩
+  · exact lt
+  · exfalso
+    obtain ⟨K,G,ν,h,allK,read,wfK,on,fh,onto,wr⟩ := ketonen_rank_graph z od
+    have WK := (allK W).mpr ⟨ult.1,ult.2.1,fun ξ oξ => (ketReducedWf_iff z).mpr (wf ξ oξ)⟩
+    obtain ⟨a,aν,wa⟩ := fh.2.2 W WK
+    obtainₛ L,hL := ⟪U ∈ K | KetMaximal(D,U) ∧ rd_entry0_sat_l(U,a,h)⟫ using J
+    have layer : KetRankLayer J D a L := ⟨K,G,h,⟨allK,read,wr⟩,fun U => hL U⟩
+    exact rp_no_large_weak_class z hw ⟨lam,D,γ,a,rb,od,og,on.mem aν,L,W,S,r,η,q,β,layer,
+      (hL W).mpr ⟨WK,ult,wa⟩,⟨R,T,ch,wc⟩,.inl gt⟩
+
+set_predicate RpTagEncoding / rpTagEncoding_m (γ I i t s) in M :=
+  ⟪∀ x ∈ γ, ∃ a b p, rd_entry0_sat_l(x,a,t) ∧ kpair0_sat_l(p,i,a) ∧
+      rd_entry0_sat_l(p,b,I) ∧ rd_entry0_sat_l(x,b,s)⟫
+
+set_predicate RpTagDecode / rpTagDecode_m (γ I P h s a) in M :=
+  ⟪∃ p ∈ P, ∃ i t, kpair0_sat_l(p,i,t) ∧ RpTagEncoding(γ,I,i,t,s) ∧ rd_entry0_sat_l(p,a,h)⟫
+
+/-- Absorb the small weak index into the ordinal-valued function,
+using a single ZF infinite-cardinal product injection. -/
+theorem rp_absorb_weak_index {ω γ β F P h η e : M.Domain}
+    (hw : M.IsOmega ω) (inf : M.IsInfiniteCardinal J ω γ)
+    (sub : M.MemberSubset β γ) (xγ : M.mem e γ)
+    (space : M.IsFunctionSpace J F γ γ)
+    (prod : ∀ p, M.mem p P ↔ ∃ i t, M.mem i β ∧ M.mem t F ∧ KPair_d M p i t)
+    (hf : M.IsSetFunctionFromTo J h P η) (onto : M.IsSetSurjectiveOnto J h P η)
+    (a₀ : M.Domain) (a₀η : M.mem a₀ η) :
+    ∃ H, M.IsSetFunctionFromTo J H F η ∧ M.IsSetSurjectiveOnto J H F η := by
+  let kp := ZF.modelsKP z
+  obtainₛ Q,hQ := ⟪γ × γ⟫ using J
+  obtain ⟨id,hid⟩ := ZF.exists_inclusionInjection z J (show M.MemberSubset γ γ from fun _ x => x)
+  obtain ⟨I,jI⟩ := ZF.infinite_product_l J z hw inf ⟨id,hid⟩ ⟨id,hid⟩ hQ
+  have jf := jI.1
+  have encode (i t : M.Domain) (iβ : M.mem i β) (tF : M.mem t F) :
+      ∃ s, M.mem s F ∧ RpTagEncoding (M := M) γ I i t s := by
+    have tf := (space t).mp tF
+    obtainₛ s,sf,rs := ⟪x ∈ γ ↦ b ∈ γ |
+      ∃ a p, rd_entry0_sat_l(x,a,t) ∧ kpair0_sat_l(p,i,a) ∧ rd_entry0_sat_l(p,b,I)⟫ using J
+    case total =>
+      intro x xγ
+      obtain ⟨a,aγ,xa⟩ := tf.2.2 x xγ
+      obtain ⟨p,pi⟩ := (kp_pair_l kp).total i a
+      obtain ⟨b,_,pb⟩ := jf.2.2 p ((hQ p).mpr ⟨i,sub i iβ,a,aγ,pi⟩)
+      exact ⟨b,a,p,xa,pi,pb⟩
+    case unique =>
+      intro x _ b c hb hc
+      obtain ⟨a,p,xa,pi,pb⟩ := hb
+      obtain ⟨d,q,xd,qi,qc⟩ := hc
+      obtain rfl := tf.1.2 x a d xa xd
+      obtain rfl := kpair_unique_l M z.1 pi qi
+      exact jf.1.2 p b c pb qc
+    case bound =>
+      intro _ _ _ h
+      exact jf.output_mem_of_pairMember h.choose_spec.choose_spec.2.2
+    refine ⟨s,(space s).mpr sf,fun x xγ => ?_⟩
+    obtain ⟨b,_,xb⟩ := sf.2.2 x xγ
+    obtain ⟨_,a,p,xa,pi,pb⟩ := (rs x b).mp xb
+    exact ⟨a,b,p,xa,pi,pb,xb⟩
+  have decode_unique (s i j t u : M.Domain)
+      (tF : M.mem t F) (uF : M.mem u F) (sF : M.mem s F)
+      (a : RpTagEncoding (M := M) γ I i t s) (b : RpTagEncoding (M := M) γ I j u s) :
+      i = j ∧ t = u := by
+    have sf := (space s).mp sF
+    have tf := (space t).mp tF
+    have uf := (space u).mp uF
+    have row (x : M.Domain) (xγ : M.mem x γ) : i = j ∧ ∀ c d, M.PairMember J x c t → M.PairMember J x d u → c = d := by
+      obtain ⟨v,w,p,xv,piv,pw,xw⟩ := a x xγ
+      obtain ⟨v',w',p',xv',pjv',p'w',xw'⟩ := b x xγ
+      obtain rfl := sf.1.2 x w w' xw xw'
+      obtain rfl := jI.2 p p' w pw p'w'
+      obtain ⟨e,ev⟩ := kpair_injective_l M piv pjv'
+      exact ⟨e,fun c d xc xd => (tf.1.2 x c v xc xv).trans
+        (ev.trans (uf.1.2 x d v' xd xv').symm)⟩
+    refine ⟨(row e xγ).1,tf.1.1.eq_of_pairMember_iff z.1 uf.1.1 (fun x v => ?_)⟩
+    constructor
+    · intro xv
+      have xγ := tf.input_mem_of_pairMember xv
+      obtain ⟨w,_,xw⟩ := uf.2.2 x xγ
+      exact ((row x xγ).2 v w xv xw).symm ▸ xw
+    · intro xv
+      have xγ := uf.input_mem_of_pairMember xv
+      obtain ⟨w,_,xw⟩ := tf.2.2 x xγ
+      exact ((row x xγ).2 w v xw xv) ▸ xw
+  obtainₛ H,Hf,hread := ⟪s ∈ F ↦ a ∈ η |
+    RpTagDecode(γ,I,P,h,s,a) ∨ (a = a₀ ∧ ∀ b, ¬ RpTagDecode(γ,I,P,h,s,b))⟫ using J
+  case total =>
+    intro s sF
+    by_cases e : ∃ a, RpTagDecode (M := M) γ I P h s a
+    · obtain ⟨a,dec⟩ := e
+      exact ⟨a,.inl dec⟩
+    · exact ⟨a₀,.inr ⟨rfl,fun b d => e ⟨b,d⟩⟩⟩
+  case unique =>
+    intro s sF a b ha hb
+    rcases ha with ha | ⟨rfl,ha⟩
+    · rcases hb with hb | ⟨rfl,hb⟩
+      · obtain ⟨p,pP,i,t,pit,da,pa⟩ := ha
+        obtain ⟨p',p'P,j,u,p'ju,db,p'b⟩ := hb
+        obtain ⟨i',t',_,t'F,pit'⟩ := (prod p).mp pP
+        obtain ⟨j',u',_,u'F,p'ju'⟩ := (prod p').mp p'P
+        obtain ⟨rfl,rfl⟩ := kpair_injective_l M pit pit'
+        obtain ⟨rfl,rfl⟩ := kpair_injective_l M p'ju p'ju'
+        obtain ⟨rfl,rfl⟩ := decode_unique s i j t u t'F u'F sF da db
+        obtain rfl := kpair_unique_l M z.1 pit p'ju
+        exact hf.1.2 p a b pa p'b
+      · exact (hb a ha).elim
+    · rcases hb with hb | ⟨rfl,_⟩
+      · exact (ha b hb).elim
+      · rfl
+  case bound =>
+    intro s a _ h'
+    rcases h' with ⟨p,_,_,_,_,_,pa⟩ | ⟨rfl,_⟩
+    · exact hf.output_mem_of_pairMember pa
+    · exact a₀η
+  refine ⟨H,Hf,fun a aη => ?_⟩
+  obtain ⟨p,pP,pa⟩ := onto a aη
+  obtain ⟨i,t,iβ,tF,pit⟩ := (prod p).mp pP
+  obtain ⟨s,sF,enc⟩ := encode i t iβ tF
+  exact ⟨s,sF,(hread s a).mpr ⟨sF,.inl ⟨p,pP,i,t,pit,enc,pa⟩⟩⟩
+
+/-- Adkisson--Ben Neria, Theorem 2, for an actual ordinal carrier in
+a model of ZF with a rank Berkeley cardinal: the internal ordinary
+reduced order type is a surjective image of the internal γ→γ space.
+No well-foundedness of the model in the metatheory is required. -/
+theorem rp_ordinal_reduced_power_bound {ω lam δ γ : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (od : M.IsOrdinal δ) (ig : M.IsInfiniteCardinal J ω γ) (lg : M.mem lam γ)
+    {W : M.Domain} (ult : Maximal_d (ℳ := M) δ W)
+    (wf : ∀ ξ, M.IsOrdinal ξ → ReducedWellFoundedOn z δ ξ W) :
+    ∃ S R r η F h, RpReducedChart J δ γ W S R r η ∧
+      M.IsFunctionSpace J F γ γ ∧ M.IsSetFunctionFromTo J h F η ∧
+      M.IsSetSurjectiveOnto J h F η := by
+  let kp := ZF.modelsKP z
+  have og := ig.1.1
+  obtain ⟨S,R,r,η,ch⟩ := rp_reduced_chart_exists z (wf γ og)
+  obtain ⟨T,q,β,wc⟩ := rp_weak_chart_exists z ch ult.1
+  have bLam := rp_weak_class_bound_of_rankBerkeley z hw rb od og ult wf ch wc
+  have bγ := og.transitive lam lg β bLam
+  have eγ := og.transitive lam lg ω rb.2.1
+  obtain ⟨F,P,h,space,prod,hf,onto⟩ := rp_weak_chart_surjection z ch wc og eγ ult
+  obtainₛ (point) constMap,cf,read :=  ⟪x ∈ δ ↦ a ∈ γ | a = ω⟫ using J
+  have cS := (ch.1 constMap).mpr (fn0_of_function_l kp cf)
+  obtain ⟨v,vη,cv⟩ := (fn0_function_l kp ch.2.2.2.1).2.2 constMap cS
+  obtain ⟨H,Hf,Hon⟩ := rp_absorb_weak_index z hw ig (og.transitive β bγ) eγ
+    space prod hf onto v vη
+  exact ⟨S,R,r,η,F,H,ch,space,Hf,Hon⟩
+
 #print axioms rp_reduced_chart_exists
 #print axioms rp_reduced_chart_unique
 #print axioms rp_chart_rank_eq_iff
@@ -493,4 +1045,12 @@ theorem rp_weak_chart_surjection {D γ W S R r η T q β e : M.Domain}
 #print axioms rp_weak_chart_eq_iff
 #print axioms rp_weakeq_composition_exists
 #print axioms rp_weak_chart_surjection
+#print axioms rp_weak_chart_unique
+#print axioms rp_map_weak_eq
+#print axioms rp_fixed_locus_large
+#print axioms rp_weak_rank_below_crit
+#print axioms rp_no_large_weak_class
+#print axioms rp_weak_class_bound_of_rankBerkeley
+#print axioms rp_absorb_weak_index
+#print axioms rp_ordinal_reduced_power_bound
 end Goldberg.Internal

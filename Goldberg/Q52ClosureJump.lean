@@ -425,4 +425,96 @@ theorem moved_regular_or_first_bounded_image_gap
 #print axioms rankBerkeley_uniform_small_sources_of_prescribed_regular
 #print axioms moved_regular_or_first_bounded_image_gap
 
+
+open YesMetaZFC.SetTheory.Ideal
+
+/-- The canonical seed θ = sup(j″μ) is an internal limit ordinal in jμ,
+of cofinality *exactly* μ, and lies in every image club on μ. Thus declaring
+this seed regular would be equivalent to the missing closure, not a way to
+remove that hypothesis. -/
+theorem regular_image_supremum_seed
+    {ω μ ν α β V W c d R T g : M.Domain}
+    (hw : M.IsOmega ω) (hV : V_d J α V) (hW : V_d J β W)
+    (src : Smem_d J c V R) (dst : Smem_d J d W T) (map : Smap_d J ω c d V W g)
+    (rμ : M.IsRegularCardinal J μ) (rν : M.IsRegularCardinal J ν)
+    (eμ : Rd_entry_d μ ν g) (jump : M.mem μ ν) :
+    ∃ θ, M.mem θ ν ∧ M.IsCofinality J μ θ ∧
+      (∀ x, M.mem x θ ↔ ∃ i u, M.mem i μ ∧ Rd_entry_d i u g ∧ M.mem x u) ∧
+      (∀ C C', Oc_club_d μ C → Rd_entry_d C C' g → M.mem θ C') ∧
+      (M.IsRegularCardinal J θ ↔ θ = μ) ∧
+      (θ = μ ↔ ∀ i u, M.mem i μ → Rd_entry_d i u g → M.mem u μ) := by
+  have tv := v_transitive_l J hV
+  have tw := v_transitive_l J hW
+  have μV := map.1.1.input_mem_of_pairMember eμ
+  obtainₛ f,hf := ⟪g ↾ μ⟫ using J
+  have fn₀ := hf.isSetFunctionFromTo map.1.1 (tv μ μV)
+  have fn : M.IsSetFunctionFromTo J f μ ν := ⟨fn₀.1,fn₀.2.1,fun i hi => by
+    obtain ⟨u,_,iu⟩ := fn₀.2.2 i hi
+    exact ⟨u,(map.member_l J z hw src dst ((hf.2 i u).mp iu).2 eμ).mp hi,iu⟩⟩
+  obtainₛ B,hB := ⟪ranₛ(f)⟫ using J
+  obtainₛ θ,hθ := ⟪⋃B⟫
+  have oθ := Structure.IsOrdinal.of_union (ZF.modelsKP z) hθ (fun u hu => by
+    obtain ⟨i,iu⟩ := (hB u).mp hu
+    exact rν.1.1.mem (fn.output_mem_of_pairMember iu))
+  have cut (x : M.Domain) : M.mem x θ ↔ ∃ i u, M.mem i μ ∧ Rd_entry_d i u g ∧ M.mem x u := by
+    constructor
+    · intro hx
+      obtain ⟨u,hu,xu⟩ := (hθ x).mp hx
+      obtain ⟨i,iu⟩ := (hB u).mp hu
+      exact ⟨i,u,fn.input_mem_of_pairMember iu,((hf.2 i u).mp iu).2,xu⟩
+    · rintro ⟨i,u,hi,eu,xu⟩
+      exact (hθ x).mpr ⟨u,(hB u).mpr ⟨i,(hf.2 i u).mpr ⟨hi,eu⟩⟩,xu⟩
+  have below (i u : M.Domain) (hi : M.mem i μ) (eu : Rd_entry_d i u g) : M.mem u θ := by
+    obtain ⟨k,hk,ik⟩ := rμ.isLimitOrdinal.2.2 i hi
+    obtain ⟨v,_,ev⟩ := map.1.1.2.2 k (tv μ μV k hk)
+    exact (cut u).mpr ⟨k,v,hk,ev,(map.member_l J z hw src dst eu ev).mp ik⟩
+  obtain ⟨v,vν,bnd⟩ := ZF.ord_range_bound_l J z rν jump
+    (ZF.exists_inclusionInjection z J (fun _ h => h)) fn
+  have θν := ordinal_down_l (ZF.modelsKP z) oθ rν.1.1 (fun x hx => by
+    obtain ⟨i,u,hi,eu,xu⟩ := (cut x).mp hx
+    exact (rν.1.1.mem vν).transitive u
+      (bnd.output_mem_of_pairMember ((hf.2 i u).mpr ⟨hi,eu⟩)) x xu) vν
+  have μθ (i : M.Domain) (hi : M.mem i μ) : M.mem i θ := by
+    obtain ⟨k,hk,ik⟩ := rμ.isLimitOrdinal.2.2 i hi
+    obtain ⟨u,_,eu⟩ := map.1.1.2.2 k (tv μ μV k hk)
+    exact (cut i).mpr ⟨k,u,hk,eu,map.ordinal_le_l z hw tv tw src dst eu (rμ.1.1.mem hk) i ik⟩
+  have lθ : M.IsLimitOrdinal θ := ⟨oθ,rμ.isLimitOrdinal.2.1.imp (fun i hi => μθ i hi),
+    fun x hx => by
+      obtain ⟨i,u,hi,eu,xu⟩ := (cut x).mp hx
+      exact ⟨u,below i u hi eu,xu⟩⟩
+  have val : M.IsOrdinalValuedSequence J f μ := ⟨⟨rμ.1.1,fn.1,fn.2.1⟩,fun _ _ u iu =>
+    rν.1.1.mem (fn.output_mem_of_pairMember iu)⟩
+  have inc : M.IsCofinalNondecreasingOrdinalSequence J f μ θ :=
+    ⟨lθ,⟨val,fun i _ k _ ik u v iu kv => .inr
+      ((map.member_l J z hw src dst ((hf.2 i u).mp iu).2 ((hf.2 k v).mp kv).2).mp ik)⟩,
+      ⟨oθ,val,B,hB,hθ⟩,fun i hi u iu => below i u hi ((hf.2 i u).mp iu).2⟩
+  obtain ⟨k,cf⟩ := ZF.cofinality_exists_l J z lθ
+  have cfθ : M.IsCofinality J μ θ := (inc.cofinality_eq_lengthCofinality z J rμ cf).symm ▸ cf
+  refine ⟨θ,θν,cfθ,cut,?_,?_,?_⟩
+  · intro C C' club eC
+    have bd : GraphDelta0 g := graphDelta0_of_smap z hw tv tw src dst map
+    have t := bd (oc_club_m (.bound 0 : Term 2) (.bound 1)) (oc_club_delta_l ..) (by decide)
+      (⟨Fin.cases μ (fun _ => C),fun _ => μ⟩ : Env M 2)
+      (⟨Fin.cases ν (fun _ => C'),fun _ => ν⟩ : Env M 2) (Fin.cases eμ (fun _ => eC))
+    rw [oc_club_sat_l,oc_club_sat_l] at t
+    apply (t.mp club).mem_of_limit_subset_l lθ θν
+    intro x hx
+    obtain ⟨i,u,hi,eu,xu⟩ := (cut x).mp hx
+    obtain ⟨k,kC,ik⟩ := club.2 i hi
+    have hk := club.1.1 k kC
+    obtain ⟨v,_,ev⟩ := map.1.1.2.2 k (tv μ μV k hk)
+    have vt := below k v hk ev
+    exact ⟨v,vt,(oθ.mem vt).transitive u ((map.member_l J z hw src dst eu ev).mp ik) x xu,
+      (map.member_l J z hw src dst ev eC).mp kC⟩
+  · refine ⟨fun reg => ?_,fun eq => eq.symm ▸ rμ⟩
+    exact (inc.cofinality_eq_lengthCofinality z J rμ reg).symm
+  · refine ⟨fun eq i u hi eu => eq ▸ below i u hi eu,fun closed => ?_⟩
+    apply z.1.eq_of_same_members
+    intro x
+    refine ⟨fun hx => ?_,μθ x⟩
+    obtain ⟨i,u,hi,eu,xu⟩ := (cut x).mp hx
+    exact rμ.1.1.transitive u (closed i u hi eu) x xu
+
+#print axioms regular_image_supremum_seed
+
 end Goldberg.Internal

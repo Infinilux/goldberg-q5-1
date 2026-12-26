@@ -22,6 +22,14 @@ import Goldberg.Q52Ketonen
 import Goldberg.Q52MeasureSelection
 import Goldberg.Q52SVC
 import Goldberg.Q52WellorderedUltrafilters
+import Goldberg.Q52ClubMaster
+import Goldberg.Q52Homogeneous
+import Goldberg.Q52KetonenFixed
+import Goldberg.Q52KetonenReflection
+import Goldberg.Q52KetonenWf
+import Goldberg.Q52MahloOrderType
+import Goldberg.Q52StratumColor
+import Goldberg.Q52StratumParameters
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
@@ -76,3 +84,14 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Internal.actual_successor_compression_carrier_not_atomic
 #check Goldberg.Internal.smap_fixed_stratum_on_ordinary_club
 #check Goldberg.Internal.normal_ultra_sees_small_family_regular
+
+-- Source formalization and fixed-stratum refinements.
+#check Goldberg.Internal.ketonen_wellfounded
+#check Goldberg.Internal.ketonen_rank_graph
+#check Goldberg.Internal.ketonen_rank_layer_tailClosed
+#check Goldberg.Internal.fixed_stratum_atomic_cover_of_rankBerkeley
+#check Goldberg.Internal.normal_measures_atomic_or_weaklyMahlo_of_rankBerkeley
+#check Goldberg.Internal.er_homogeneous_threshold_exists
+#check Goldberg.Internal.rankBerkeley_weaklyMahlo_orderType
+#check Goldberg.Internal.orbit_seed_selects_stratum_atom_of_homogeneous_color
+#check Goldberg.Internal.master_closed_nonregular_image

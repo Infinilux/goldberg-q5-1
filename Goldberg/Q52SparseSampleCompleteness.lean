@@ -122,6 +122,85 @@ theorem rankBerkeley_unbounded_complete_sample_filter
   exact ⟨μ,X,S,F,rm.1.1.transitive q qμ b bq,rm.1.1.transitive γ γμ lam
     (rg.1.1.transitive c cγ lam lc),wμ,rm,p,proper,aat,each,complete⟩
 
+/-- Every point of an actual ω-club belongs to an actual countably infinite
+sample from it. This construction uses one sample and a singleton, not a
+family of externally chosen enumerations. -/
+theorem omegaClub_sample_cover_point {ω δ C y : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (oδ : M.IsOrdinal δ)
+    (hc : OmegaClub J ω δ C) (yC : M.mem y C) :
+    ∃ A, M.mem y A ∧ M.MemberSubset A C ∧ M.Equinumerous J A ω := by
+  obtain ⟨R,rC,⟨f,fb⟩⟩ := omegaClub_sample J z hw wd oδ hc
+  obtainₛ T,hT := ⟪{y}⟫
+  obtain ⟨n,nω⟩ := (hw.isLimitOrdinal (ZF.modelsKP z)).2.1
+  obtainₛ g,gg,hg := ⟪x ∈ T ↦ v ∈ ω | v = n⟫ using J
+  have tω : M.CardinalLessOrEqual J T ω := ⟨g,gg,fun a b v av bv =>
+    ((hT a).mp (gg.input_mem_of_pairMember av)).trans ((hT b).mp (gg.input_mem_of_pairMember bv)).symm⟩
+  obtainₛ A,hA := ⟪x ∈ C | x ∈ R ∨ x ∈ T⟫
+  have union : M.IsUnionOfTwo A R T := fun x =>
+    ⟨fun hx => ((hA x).mp hx).2,fun ht => (hA x).mpr
+      ⟨ht.elim (rC x) (fun xt => ((hT x).mp xt).symm ▸ yC),ht⟩⟩
+  have aω := ZF.countable_union_two_l J z hw ⟨f,fb.1⟩ tω union
+  obtain ⟨k,kb⟩ := ZF.exists_inverseBijection z J fb
+  obtain ⟨l,li⟩ := ZF.exists_inclusionInjection z J (source := R) (target := A)
+    (fun x xr => (union x).mpr (.inl xr))
+  exact ⟨A,(union y).mpr (.inr ((hT y).mpr rfl)),fun x xa => ((hA x).mp xa).1,
+    ZF.equinumerous_of_cardinalLessOrEqual z J aω (ZF.exists_compositionInjection z J kb.1 li)⟩
+
+private set_predicate CompleteClubSampleRow / completeClubSampleRow_m (X g i B) in M :=
+  ⟪∃ C, rd_entry0_sat_l(i,C,g) ∧ ∀ x, x ∈ B ↔ x ∈ X ∧ x ⊆ C⟫
+
+/-- If the generated sample filter is δ-complete, then the actual
+ω-club basis on δ is closed under intersections of every ordinal-indexed
+family of length below δ. No selection of one club for each filter-set
+is taken; only the already supplied internal club family is used. -/
+theorem full_complete_omegaClub_intersection_of_sample_complete
+    {ω δ X S F γ D g : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (p : Presentation J ω δ X S F) (full : OrdComplete z δ F)
+    (γδ : M.mem γ δ) (gf : M.IsSetFunctionFromTo J g γ D)
+    (clubs : ∀ i C, M.mem i γ → M.PairMember J i C g → OmegaClub J ω δ C) :
+    ∃ C, OmegaClub J ω δ C ∧
+      ∀ i K, M.mem i γ → M.PairMember J i K g → M.MemberSubset C K := by
+  obtainₛ h,hf,hr := ⟪i ∈ γ ↦ B ∈ F | B ∈ F ∧ CompleteClubSampleRow(X,g,i,B)⟫ using J
+  · intro i iγ
+    obtain ⟨C,_,iC⟩ := gf.2.2 i iγ
+    obtainₛ B,hB := ⟪x ∈ X | x ⊆ C⟫
+    exact ⟨B,p.contains B ((p.base B).mpr ⟨C,clubs i C iγ iC,hB⟩),C,iC,hB⟩
+  · intro i _ A B hA hB
+    obtain ⟨_,C,iC,hC⟩ := hA
+    obtain ⟨_,E,iE,hE⟩ := hB
+    obtain rfl := gf.1.2 i C E iC iE
+    exact z.1.eq_of_same_members A B (fun x => (hC x).trans (hE x).symm)
+  obtain ⟨L,LF,all⟩ := full γ h γδ hf
+  obtain ⟨C,hc,into⟩ := presentation_basis_cofinal z hw wd reg p LF
+  refine ⟨C,hc,fun i K iγ iK y yC => ?_⟩
+  obtain ⟨A,_,iA⟩ := hf.2.2 i iγ
+  obtain ⟨_,C',iC',hC'⟩ := ((hr i A).mp iA).2
+  obtain rfl := gf.1.2 i K C' iK iC'
+  obtain ⟨B,yB,bC,eq⟩ := omegaClub_sample_cover_point z hw wd reg.1.1 hc yC
+  have BX := (p.space B).mpr ⟨fun x bx => hc.1 x (bC x bx),eq⟩
+  have BA := all i A iγ iA B (into B BX bC)
+  exact ((hC' B).mp BA).2 y yB
+
+/-- Bare rank Berkeley supplies arbitrarily high regular μ for which the
+actual ω-club filter is μ-complete in the sense of genuine intersections.
+This stronger statement does not assert that these regulars are Mahlo. -/
+theorem rankBerkeley_unbounded_fully_complete_omegaClubs
+    {ω lam b : M.Domain} (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ob : M.IsOrdinal b) :
+    ∃ μ, M.mem b μ ∧ M.mem lam μ ∧ M.IsRegularCardinal J μ ∧
+      ∀ γ D g, M.mem γ μ → M.IsSetFunctionFromTo J g γ D →
+        (∀ i C, M.mem i γ → M.PairMember J i C g → OmegaClub J ω μ C) →
+        ∃ C, OmegaClub J ω μ C ∧
+          ∀ i K, M.mem i γ → M.PairMember J i K g → M.MemberSubset C K := by
+  obtain ⟨μ,X,S,F,bμ,lμ,wμ,reg,p,_,_,_,full⟩ := rankBerkeley_unbounded_complete_sample_filter z hw rb ob
+  exact ⟨μ,bμ,lμ,reg,fun γ D g h gf clubs =>
+    full_complete_omegaClub_intersection_of_sample_complete z hw wμ reg p full h gf clubs⟩
+
+#print axioms omegaClub_sample_cover_point
+#print axioms full_complete_omegaClub_intersection_of_sample_complete
+#print axioms rankBerkeley_unbounded_fully_complete_omegaClubs
+
 #print axioms full_complete_ultra_of_measurable_gap
 #print axioms atomic_filter_complete_of_complete_atoms
 #print axioms atomic_filter_full_complete_of_measurable_gap

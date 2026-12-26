@@ -1,4 +1,4 @@
-import Goldberg.ClosedImage
+import Goldberg.ClosureReflection
 import Goldberg.Reduction
 import Goldberg.Clubs
 

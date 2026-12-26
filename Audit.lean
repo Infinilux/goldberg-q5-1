@@ -28,3 +28,11 @@ import Goldberg
 #print axioms Goldberg.Internal.fullImage_image_of_restriction
 #print axioms Goldberg.Internal.quotient_fullImage_from_low_injection
 #print axioms Goldberg.Internal.quotient_cover_of_internal_surjection
+#print axioms Goldberg.Internal.graphCloses_iff
+#print axioms Goldberg.Internal.graphDelta0_of_segments
+#print axioms Goldberg.Internal.graphCloses_map
+#print axioms Goldberg.Internal.graphFull_of_smap_surjection
+#print axioms Goldberg.Internal.graphCloses_of_full_base
+#print axioms Goldberg.Internal.graphFull_double
+#print axioms Goldberg.Internal.graphCloses_restrict
+#print axioms Goldberg.Internal.downRank_of_restriction

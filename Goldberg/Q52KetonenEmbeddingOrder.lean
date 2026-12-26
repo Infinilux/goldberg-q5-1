@@ -122,4 +122,37 @@ theorem thin_stationary_ultrafilter_antichain
 #print axioms ketonen_seed_table
 #print axioms ketonen_power_pullback_of_rank
 #print axioms thin_stationary_ultrafilter_antichain
+
+set_predicate KetPowerLipschitz / ketPowerLipschitz_m (δ e) in M :=
+  ⟪∀ a ∈ δ, ∀ X Y X' Y',
+    X ⊆ δ → Y ⊆ δ → rd_entry0_sat_l(X,X',e) → rd_entry0_sat_l(Y,Y',e) →
+    (∀ x ∈ a, x ∈ X ↔ x ∈ Y) → ∀ x ∈ a, x ∈ X' ↔ x ∈ Y'⟫
+
+private set_predicate PrefixAgreement / prefixAgreement_m (a X Y) in M satisfies prefixAgreement_sat :=
+  ⟪∀ x ∈ a, x ∈ X ↔ x ∈ Y⟫
+
+private theorem prefixAgreement_delta {n : Nat} (a X Y : Term n) :
+    Formula.IsDelta0 (prefixAgreement_m a X Y) :=
+  .forallMem _ (.iff (.mem ..) (.mem ..))
+
+/-- The Lipschitz condition in Goldberg's definition of the embedding
+order is automatic for an actual elementary powerset self-map. -/
+theorem ketonen_power_embedding_lipschitz
+    {ω δ P c R e : M.Domain} (hw : M.IsOmega ω) (od : M.IsOrdinal δ)
+    (pow : M.IsPowerSetOf P δ)
+    (src : Smem_d J c P R) (map : Smap_d J ω c c P P e) :
+    KetPowerLipschitz (M := M) δ e := by
+  have tr : M.TransitiveSet P := fun a aP x xa => (pow x).mpr
+    (od.transitive x ((pow a).mp aP x xa))
+  intro a aδ X Y X' Y' _Xδ _Yδ Xe Ye agree
+  obtain ⟨a',_,ae⟩ := map.1.1.2.2 a ((pow a).mpr (od.transitive a aδ))
+  have sub := map.ordinal_le_l z hw tr tr src src ae (od.mem aδ)
+  have bd : GraphDelta0 e := graphDelta0_of_smap z hw tr tr src src map
+  have move := bd (prefixAgreement_m (.bound 0) (.bound 1) (.bound 2)) (prefixAgreement_delta ..) (by decide)
+    (triple M a X Y) (triple M a' X' Y')
+    (Fin.cases ae (Fin.cases Xe (Fin.cases Ye (fun i => Fin.elim0 i))))
+  rw [prefixAgreement_sat,prefixAgreement_sat] at move
+  exact fun x xa => move.mp agree x (sub x xa)
+
+#print axioms ketonen_power_embedding_lipschitz
 end Goldberg.Internal

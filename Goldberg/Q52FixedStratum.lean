@@ -1,4 +1,4 @@
-import Goldberg.FixedSamples
+import Goldberg.MarkedFixedQuotient
 import Goldberg.Q52AtomicReflection
 
 /-! Fixed-point basis on a prescribed cofinality stratum. This uses
@@ -169,6 +169,273 @@ theorem cofinality_slice_quotient_fixed
   obtainₛ K₀,kr := ⟪a ∈ X | a ∈ C⟫
   exact quotient_members_fixed_of_filter_large_fixed_points z hw rk src map fil quot pe fe qe
     (base C K₀ cl kr) (fun a ak => fix a ((kr a).mp ak).2 ((stratum a).mp ((kr a).mp ak).1).2)
+
+
+set_predicate StratumSequence / stratumSequence_m (k a f) in M :=
+  ⟪(∃ x ∈ a, ¬ ⊥) ∧ AscendingCover(k,a,f)⟫
+theorem stratumSequence_bdd {n : Nat} (k a f : Term n) :
+    Formula.IsDelta0 (stratumSequence_m k a f) :=
+  .conj (.existsMem _ (.neg .falsum)) (ascendingCover_bdd ..)
+
+theorem stratumSequence_iff {k a f : M.Domain} (ok : M.IsOrdinal k) (oa : M.IsOrdinal a) :
+    StratumSequence (M := M) k a f ↔ M.IsCofinalOrdinalSequence J f k a := by
+  let kp := ZF.modelsKP z
+  constructor
+  · rintro ⟨ne,ff,cov,inc⟩
+    have fn := fn0_function_l kp ff
+    have lim : M.IsLimitOrdinal a := ⟨oa,ne.imp (fun _ h => h.1),fun t ta => by
+      obtain ⟨_,_,y,ya,_,ty⟩ := cov t ta
+      exact ⟨y,ya,ty⟩⟩
+    have seq : M.IsIncreasingOrdinalSequence J f k :=
+      ⟨⟨⟨ok,fn.1,fn.2.1⟩,fun _ _ _ p => oa.mem (fn.output_mem_of_pairMember p)⟩,
+        fun i iw j jw ij u v iu jv => inc i iw j jw u (fn.output_mem_of_pairMember iu)
+          v (fn.output_mem_of_pairMember jv) ij iu jv⟩
+    obtainₛ A,rr := ⟪ranₛ(f)⟫ using J
+    refine ⟨lim,seq,⟨oa,seq.1,A,rr,?_⟩,fun _ _ _ p => fn.output_mem_of_pairMember p⟩
+    intro t
+    constructor
+    · intro ta
+      obtain ⟨n,_,y,_,ny,ty⟩ := cov t ta
+      exact ⟨y,(rr y).mpr ⟨n,ny⟩,ty⟩
+    · rintro ⟨y,ya,ty⟩
+      obtain ⟨_,ny⟩ := (rr y).mp ya
+      exact oa.transitive y (fn.output_mem_of_pairMember ny) t ty
+  · rintro cf
+    have fn := cf.isSetFunctionFromTo
+    refine ⟨cf.isLimitOrdinal.2.1.imp (fun _ h => ⟨h,id⟩),fn0_of_function_l kp fn,?_,fun i iw j jw x _ y _ ij =>
+      cf.isIncreasing.2 i iw j jw ij x y⟩
+    obtain ⟨A,rr,bu⟩ := cf.isLimit.2.2
+    intro t ta
+    obtain ⟨v,va,tv⟩ := (bu t).mp ta
+    obtain ⟨n,nv⟩ := (rr v).mp va
+    exact ⟨n,fn.input_mem_of_pairMember nv,v,fn.output_mem_of_pairMember nv,nv,tv⟩
+
+set_predicate FixedStratumCode / fixedStratumCode_m (θ δ H X) in M :=
+  ⟪X ⊆ δ ∧ ∀ a ∈ δ, a ∈ X ↔ (∃ f ∈ H, StratumSequence(θ,a,f)) ∧
+    ∀ i ∈ θ, ¬ ∃ f ∈ H, StratumSequence(i,a,f)⟫
+theorem fixedStratumCode_bdd {n : Nat} (θ δ H X : Term n) :
+    Formula.IsDelta0 (fixedStratumCode_m θ δ H X) :=
+  .conj (.atom ..) (.forallMem _ (.iff (.mem ..)
+    (.conj (.existsMem _ (stratumSequence_bdd ..))
+      (.forallMem _ (.neg (.existsMem _ (stratumSequence_bdd ..)))))))
+
+theorem fixedStratumCode_iff {θ δ H X : M.Domain}
+    (card : M.IsCardinal J θ) (θδ : M.mem θ δ) (od : M.IsOrdinal δ)
+    (pool : GraphPool z δ H) :
+    FixedStratumCode (M := M) θ δ H X ↔
+      ∀ a, M.mem a X ↔ M.mem a δ ∧ M.IsCofinality J θ a := by
+  have read {a k : M.Domain} (aδ : M.mem a δ) (kδ : M.mem k δ) :
+      (∃ f, M.mem f H ∧ StratumSequence (M := M) k a f) ↔
+        M.HasCofinalOrdinalSequence J k a := by
+    refine ⟨fun ⟨f,_,h⟩ => ⟨f,(stratumSequence_iff z (od.mem kδ) (od.mem aδ)).mp h⟩,?_⟩
+    intro ⟨f,h⟩
+    exact ⟨f,pool k a f (od.transitive k kδ) (od.transitive a aδ) h.isSetFunctionFromTo,
+      (stratumSequence_iff z (od.mem kδ) (od.mem aδ)).mpr h⟩
+  have test (a : M.Domain) (aδ : M.mem a δ) :
+      ((∃ f, M.mem f H ∧ StratumSequence (M := M) θ a f) ∧
+        ∀ i, M.mem i θ → ¬ ∃ f, M.mem f H ∧ StratumSequence (M := M) i a f) ↔
+      M.IsCofinality J θ a := by
+    refine ⟨fun ⟨yes,no⟩ => ⟨card,(read aδ θδ).mp yes,?_⟩,?_⟩
+    · intro μ h
+      obtain ⟨g,gc⟩ := h
+      rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) card.1 gc.isIncreasing.1.1.1 with eq | lt | gt
+      · exact .inl eq
+      · exact .inr lt
+      · exact (no μ gt ((read aδ (od.transitive θ θδ μ gt)).mpr ⟨g,gc⟩)).elim
+    · intro cf
+      refine ⟨(read aδ θδ).mpr cf.hasCofinalSequence,fun i it h => ?_⟩
+      rcases cf.minimal ((read aδ (od.transitive θ θδ i it)).mp h) with eq | ti
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) i (eq ▸ it)
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) i ((card.1.mem it).transitive θ ti i it)
+  constructor
+  · rintro ⟨sub,tab⟩ a
+    exact ⟨fun h => ⟨sub a h,(test a (sub a h)).mp ((tab a (sub a h)).mp h)⟩,
+      fun h => (tab a h.1).mpr ((test a h.1).mpr h.2)⟩
+  · intro table
+    exact ⟨fun a h => ((table a).mp h).1,fun a ad =>
+      ⟨fun h => (test a ad).mpr ((table a).mp h).2,fun h => (table a).mpr ⟨ad,(test a ad).mp h⟩⟩⟩
+
+/-- No extra parameter-fixation assumption for the genuine stratum:
+the two fixed ordinals determine it by a bounded table of actual graphs. -/
+theorem smap_fixes_stratum_set {ω δ θ X ρ V c R j : M.Domain}
+    (hw : M.IsOmega ω) (od : M.IsOrdinal δ) (card : M.IsCardinal J θ) (θδ : M.mem θ δ)
+    (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (ed : Rd_entry_d δ δ j) (et : Rd_entry_d θ θ j)
+    (stratum : ∀ a, M.mem a X ↔ M.mem a δ ∧ M.IsCofinality J θ a) :
+    Rd_entry_d X X j := by
+  let tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  obtainₛ P,pp := ⟪𝒫(δ)⟫
+  obtainₛ T,pt := ⟪𝒫(P)⟫
+  obtainₛ H,ph := ⟪𝒫(T)⟫
+  have ep := smap_fixed_power z hw rk lim src map ed pp
+  have eT := smap_fixed_power z hw rk lim src map ep pt
+  have eh := smap_fixed_power z hw rk lim src map eT ph
+  have pool := graphPool_of_power z pp pt ph
+  have code := (fixedStratumCode_iff z card θδ od pool).mpr stratum
+  obtain ⟨X',_,ex⟩ := map.1.1.2.2 X (v_subset_mem_l J rk (map.1.1.input_mem_of_pairMember ed) code.1)
+  have move := bd _ (fixedStratumCode_bdd (.bound 0) (.bound 1) (.bound 2) (.bound 3)) (by decide)
+    (quadruple M θ δ H X) (quadruple M θ δ H X')
+    (Fin.cases et (Fin.cases ed (Fin.cases eh (Fin.cases ex (fun i => Fin.elim0 i)))))
+  rw [fixedStratumCode_sat_l z.1,fixedStratumCode_sat_l z.1] at move
+  have read := (fixedStratumCode_iff z card θδ od pool).mp (move.mp code)
+  exact (z.1.eq_of_same_members X' X (fun a => (read a).trans (stratum a).symm)) ▸ ex
+
+set_predicate OrdinaryClubTable / ordinaryClubTable_m (δ P D) in M :=
+  ⟪D ⊆ P ∧ ∀ C ∈ P, C ∈ D ↔ Oc_club_d(δ,C)⟫
+theorem ordinaryClubTable_bdd {n : Nat} (δ P D : Term n) :
+    Formula.IsDelta0 (ordinaryClubTable_m δ P D) :=
+  .conj (.atom ..) (.forallMem _ (.iff (.mem ..) (oc_club_delta_l ..)))
+
+/-- The named family of all ordinary clubs is fixed as a set. -/
+theorem smap_fixes_ordinary_club_table {ω δ ρ V c R j P D : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (ed : Rd_entry_d δ δ j) (pow : M.IsPowerSetOf P δ)
+    (clubs : ∀ C, M.mem C D ↔ Oc_club_d δ C) :
+    Rd_entry_d D D j := by
+  let tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  have ep := smap_fixed_power z hw rk lim src map ed pow
+  have tab : OrdinaryClubTable (M := M) δ P D :=
+    ⟨fun C cd => (pow C).mpr ((clubs C).mp cd).1.1,fun C _ => clubs C⟩
+  obtain ⟨D',_,eD⟩ := map.1.1.2.2 D (v_subset_mem_l J rk (map.1.1.input_mem_of_pairMember ep) tab.1)
+  have move := bd _ (ordinaryClubTable_bdd (.bound 0) (.bound 1) (.bound 2)) (by decide)
+    (triple M δ P D) (triple M δ P D')
+    (Fin.cases ed (Fin.cases ep (Fin.cases eD (fun i => Fin.elim0 i))))
+  rw [ordinaryClubTable_sat_l,ordinaryClubTable_sat_l] at move
+  have read := move.mp tab
+  have eq := z.1.eq_of_same_members D' D (fun C =>
+    ⟨fun cD' => (clubs C).mpr ((read.2 C (read.1 C cD')).mp cD'),
+      fun cd => (read.2 C (tab.1 C cd)).mpr ((clubs C).mp cd)⟩)
+  exact eq ▸ eD
+
+
+set_predicate ExtendsStratum / extendsStratum_m (δ P D X U) in M :=
+  ⟪U ⊆ P ∧ D ⊆ U ∧ X ∈ U ∧ δ ∈ U ∧
+    (∀ A ∈ U, ∃ x ∈ A, ¬ ⊥) ∧
+    (∀ A ∈ U, ∀ B ∈ P, A ⊆ B → B ∈ U) ∧
+    ∀ A ∈ U, ∀ B ∈ U, ∃ C ∈ U, C ⊆ A ∧ C ⊆ B⟫
+
+theorem extendsStratum_bdd {n : Nat} (δ P D X U : Term n) :
+    Formula.IsDelta0 (extendsStratum_m δ P D X U) :=
+  .conj (.atom ..) (.conj (.atom ..) (.conj (.mem ..) (.conj (.mem ..)
+    (.conj (.forallMem _ (.existsMem _ (.neg .falsum)))
+      (.conj (.forallMem _ (.forallMem _ (.imp (.atom ..) (.mem ..))))
+        (.forallMem _ (.forallMem _ (.existsMem _ (.conj (.atom ..) (.atom ..))))))))))
+
+theorem extendsStratum_of_proper_filter {δ P D X U : M.Domain}
+    (pow : M.IsPowerSetOf P δ) (fil : IsFilter_d (ℳ := M) δ U)
+    (proper : Proper_d U) (sub : M.MemberSubset D U) (XU : M.mem X U) :
+    ExtendsStratum δ P D X U := by
+  exact ⟨fun A AU => (pow A).mpr (fil.1 A AU),sub,XU,fil.2.1,
+    fun A AU => (proper A AU).imp fun _ h => ⟨h,id⟩,
+    fun A AU B BP ab => fil.2.2.1 A B AU ab ((pow B).mp BP),
+    fun A AU B BU => fil.2.2.2 A B AU BU⟩
+
+theorem extendsStratum_filter {δ P D X U : M.Domain}
+    (pow : M.IsPowerSetOf P δ) (h : ExtendsStratum δ P D X U) :
+    IsFilter_d (ℳ := M) δ U := by
+  obtain ⟨sub,_,_,top,_,up,meet⟩ := h
+  exact ⟨fun A AU => (pow A).mp (sub A AU),top,
+    fun A B AU ab Bδ => up A AU B ((pow B).mpr Bδ) ab,fun A B AU BU => meet A AU B BU⟩
+
+/-- Every proper club extension concentrating on the fixed cofinality
+stratum is fixed as an entire filter, even if some of its members move.
+The ordinary-club trace which consists of fixed points is large for BOTH
+the original filter and its image. -/
+theorem smap_fixes_stratum_filter
+    {ω δ X P D U ρ V c R j C : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J ρ V)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (ed : Rd_entry_d δ δ j) (ex : Rd_entry_d X X j)
+    (ep : Rd_entry_d P P j) (eD : Rd_entry_d D D j)
+    (pow : M.IsPowerSetOf P δ) (h : ExtendsStratum δ P D X U)
+    (uv : M.mem U V)
+    (CD : M.mem C D)
+    (fixed : ∀ a, M.mem a X → M.mem a C → Rd_entry_d a a j) :
+    Rd_entry_d U U j := by
+  let tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  obtain ⟨U',_,eu⟩ := map.1.1.2.2 U uv
+  have mv := bd _ (extendsStratum_bdd (.bound 0) (.bound 1) (.bound 2) (.bound 3) (.bound 4)) (by decide)
+    ((quadruple M P D X U).push δ) ((quadruple M P D X U').push δ)
+    (Fin.cases ed (Fin.cases ep (Fin.cases eD (Fin.cases ex (Fin.cases eu (fun i => Fin.elim0 i))))))
+  rw [extendsStratum_sat_l,extendsStratum_sat_l] at mv
+  have h' := mv.mp h
+  have fu := extendsStratum_filter pow h
+  have fu' := extendsStratum_filter pow h'
+  obtainₛ K,kr := ⟪a ∈ X | a ∈ C⟫
+  have KU' := inter_mem_d fu' h'.2.2.1 (h'.2.1 C CD) kr
+  have test (A : M.Domain) (aδ : M.MemberSubset A δ) : M.mem A U ↔ M.mem A U' := by
+    have av := v_subset_mem_l J rk (map.1.1.input_mem_of_pairMember ed) aδ
+    obtain ⟨A',_,ea⟩ := map.1.1.2.2 A av
+    have transfer := map.member_l J z hw src src ea eu
+    have eqv : ∀ a, M.mem a K → (M.mem a A ↔ M.mem a A') := fun a ak =>
+      map.member_l J z hw src src (fixed a ((kr a).mp ak).1 ((kr a).mp ak).2) ea
+    have A'δ : M.MemberSubset A' δ := (map.subset_l z hw tr tr src src ea ed).mp aδ
+    have equiv : M.mem A' U' ↔ M.mem A U' := by
+      constructor
+      · intro au
+        obtain ⟨Y,YU,ya,yk⟩ := fu'.2.2.2 A' K au KU'
+        exact fu'.2.2.1 Y A YU (fun a ay => (eqv a (yk a ay)).mpr (ya a ay)) aδ
+      · intro au
+        obtain ⟨Y,YU,ya,yk⟩ := fu'.2.2.2 A K au KU'
+        exact fu'.2.2.1 Y A' YU (fun a ay => (eqv a (yk a ay)).mp (ya a ay)) A'δ
+    exact transfer.trans equiv
+  exact (z.1.eq_of_same_members U' U (fun A =>
+    ⟨fun AU => (test A (fu'.1 A AU)).mpr AU,fun AU => (test A (fu.1 A AU)).mp AU⟩)) ▸ eu
+
+/-- Fixed-stratum filter families are bounded by the critical point.
+They need not originally be fixed or belong to the image of the graph:
+every member of their image is itself fixed, so is its own preimage.
+This replaces the incomparable-ultrafilters step of Goldberg 4.11
+for the particular fixed-cofinality strata. -/
+theorem no_critical_injection_into_stratum_filter_family
+    {ω δ θ X P D S ρ V c R j k k' f : M.Domain}
+    (hw : M.IsOmega ω) (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (card : M.IsCardinal J θ) (θδ : M.mem θ δ)
+    (rk : V_d J ρ V) (lim : M.IsLimitOrdinal ρ)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (ed : Rd_entry_d δ δ j) (et : Rd_entry_d θ θ j)
+    (crit : Rd_entry_d k k' j) (moved : M.mem k k') (ok : M.IsOrdinal k)
+    (nonzero : ∃ x, M.mem x k) (fix : ∀ x, M.mem x k → Rd_entry_d x x j)
+    (stratum : ∀ a, M.mem a X ↔ M.mem a δ ∧ M.IsCofinality J θ a)
+    (pow : M.IsPowerSetOf P δ) (clubs : ∀ C, M.mem C D ↔ Oc_club_d δ C)
+    (sv : M.mem S V)
+    (family : ∀ U, M.mem U S → ExtendsStratum δ P D X U)
+    (inj : M.IsSetInjectionFromTo J f k S) : False := by
+  let tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  have ex := smap_fixes_stratum_set z hw reg.isCardinal.1 card θδ rk lim src map ed et stratum
+  have ep := smap_fixed_power z hw rk lim src map ed pow
+  have eD := smap_fixes_ordinary_club_table z hw rk lim src map ed pow clubs
+  obtain ⟨C,cc,fixC⟩ := smap_fixed_stratum_on_ordinary_club z hw wδ reg rk lim src map ed et
+  have fixU {U : M.Domain} (uv : M.mem U V) (hu : ExtendsStratum δ P D X U) : Rd_entry_d U U j :=
+    smap_fixes_stratum_filter z hw rk src map ed ex ep eD pow hu uv
+      ((clubs C).mpr cc) (fun a aX aC => fixC a aC ((stratum a).mp aX).2)
+  obtain ⟨S',s'v,es⟩ := map.1.1.2.2 S sv
+  let φ : Formula 1 5 := Formula.forallMem (.bound 4)
+    (extendsStratum_m (.bound 1) (.bound 2) (.bound 3) (.bound 4) .newest)
+  have move := bd φ (.forallMem _ (extendsStratum_bdd ..)) (by decide)
+    ((quadruple M P D X S).push δ) ((quadruple M P D X S').push δ)
+    (Fin.cases ed (Fin.cases ep (Fin.cases eD (Fin.cases ex (Fin.cases es (fun i => Fin.elim0 i))))))
+  simp only [φ,Formula.satisfies_forallMem_iff,extendsStratum_sat_l] at move
+  change (∀ U, M.mem U S → ExtendsStratum δ P D X U) ↔
+    (∀ U, M.mem U S' → ExtendsStratum δ P D X U) at move
+  have fam' : ∀ U, M.mem U S' → ExtendsStratum δ P D X U := move.mp family
+  have full : GraphFull (M := M) S S' j := by
+    intro U us'
+    have uedge := fixU (tr S' s'v U us') (fam' U us')
+    exact ⟨U,(map.member_l J z hw src src uedge es).mpr us',uedge⟩
+  exact no_critical_injection_of_full z rk lim map bd es crit moved ok fix Classical.em nonzero full inj
+
+#print axioms smap_fixes_stratum_filter
+#print axioms no_critical_injection_into_stratum_filter_family
+
+#print axioms smap_fixes_stratum_set
+#print axioms smap_fixes_ordinary_club_table
 
 #print axioms quotient_members_fixed_of_filter_large_fixed_points
 #print axioms cofinality_slice_quotient_fixed

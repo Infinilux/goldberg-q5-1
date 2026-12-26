@@ -541,4 +541,29 @@ theorem ketonen_wellfounded {δ : M.Domain} (od : M.IsOrdinal δ) :
 
 #print axioms ketonen_support_wf_step
 #print axioms ketonen_wellfounded
+
+/-- The complete strict Ketonen relation has an actual internal ordinal
+rank graph with the usual predecessor-supremum characterization. -/
+theorem ketonen_rank_graph {δ : M.Domain} (od : M.IsOrdinal δ) :
+    ∃ K R η r, (∀ F, M.mem F K ↔ KetWfFilter (M := M) δ F) ∧
+      (∀ F G, Rd_entry_d F G R ↔ M.mem F K ∧ M.mem G K ∧ KetLt (M := M) K F G) ∧
+      Wf_rel_d K R ∧ M.IsOrdinal η ∧ M.IsSetFunctionFromTo J r K η ∧
+      M.IsSetSurjectiveOnto J r K η ∧ Wr_d J K R r := by
+  obtain ⟨K,R,allK,wf,read⟩ := ketonen_wellfounded z od
+  obtain ⟨η,r,oη,rf,onto,wr⟩ := wr_exists_l J z wf
+  exact ⟨K,R,η,r,allK,read,wf,oη,rf,onto,wr⟩
+
+include z in
+theorem ketonen_minimal_in_set {δ K S : M.Domain}
+    (od : M.IsOrdinal δ) (allK : ∀ F, M.mem F K ↔ KetWfFilter (M := M) δ F)
+    (sub : M.MemberSubset S K) (ne : ∃ F, M.mem F S) :
+    ∃ F, M.mem F S ∧ ∀ E, M.mem E S → ¬ KetLt (M := M) K E F := by
+  obtain ⟨K',R,allK',wf,read⟩ := ketonen_wellfounded z od
+  have eq := z.1.eq_of_same_members K' K (fun F => (allK' F).trans (allK F).symm)
+  subst K'
+  obtain ⟨F,FS,min⟩ := wf S sub ne
+  exact ⟨F,FS,fun E ES lt => min E ES ((read E F).mpr ⟨sub E ES,sub F FS,lt⟩)⟩
+
+#print axioms ketonen_rank_graph
+#print axioms ketonen_minimal_in_set
 end Goldberg.Internal

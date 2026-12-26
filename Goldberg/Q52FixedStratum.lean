@@ -1,4 +1,5 @@
 import Goldberg.MarkedFixedQuotient
+import Goldberg.BerkeleyQuotient
 import Goldberg.Q52AtomicReflection
 
 /-! Fixed-point basis on a prescribed cofinality stratum. This uses
@@ -430,6 +431,142 @@ theorem no_critical_injection_into_stratum_filter_family
     have uedge := fixU (tr S' s'v U us') (fam' U us')
     exact ⟨U,(map.member_l J z hw src src uedge es).mpr us',uedge⟩
   exact no_critical_injection_of_full z rk lim map bd es crit moved ok fix Classical.em nonzero full inj
+
+
+section LeastStratumCounterexample
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate StratumRichBad / stratumRichBad_m[𝒞] (ω lam δ θ) in M using I :=
+  ⟪OrdinaryRankBerkeley(ω,lam) ∧ ω ∈ δ ∧ Formula.satisfies_isRegularCardinal_iff(δ) ∧
+    θ ∈ δ ∧ Formula.satisfies_isRegularCardinal_iff(θ) ∧
+    ∃ X P D S f, (∀ a, a ∈ X ↔ a ∈ δ ∧ isCof(θ,a)) ∧
+      Formula.satisfies_isPowerSet_iff(P,δ) ∧ OrdinaryClubTable(δ,P,D) ∧
+      (∀ U ∈ S, ExtendsStratum(δ,P,D,X,U)) ∧ co_inj0_sat_l(lam,S,f)⟫
+set_predicate LeastStratumRichBad / leastStratumRichBad_m[𝒞] (ω lam δ θ) in M using I :=
+  ⟪StratumRichBad(ω,lam,δ,θ) ∧
+    (∀ l ∈ lam, ¬ ∃ d t, StratumRichBad(ω,l,d,t)) ∧
+    (∀ d ∈ δ, ¬ ∃ t, StratumRichBad(ω,lam,d,t)) ∧
+    ∀ t ∈ θ, ¬ StratumRichBad(ω,lam,δ,t)⟫
+end LeastStratumCounterexample
+
+include z in
+private theorem leastStratumOrdinal {p : M.Domain → Prop} {a : M.Domain}
+    (oa : M.IsOrdinal a) (pa : p a)
+    (sep : ∀ u, ∃ S, ∀ x, M.mem x S ↔ M.mem x u ∧ p x) :
+    ∃ b, p b ∧ ∀ x, M.mem x b → ¬ p x := by
+  obtainₛ u,hu := ⟪succₛ(a)⟫
+  have ou := KP.successor_isOrdinal (ZF.modelsKP z) oa hu
+  obtain ⟨S,hS⟩ := sep u
+  obtain ⟨b,hb,min⟩ := ou.least_eq_l z.1 (fun x hx => ((hS x).mp hx).1)
+    ⟨a,(hS a).mpr ⟨hu.predecessor_mem,pa⟩⟩
+  obtain ⟨bu,pb⟩ := (hS b).mp hb
+  refine ⟨b,pb,fun x xb px => ?_⟩
+  rcases min x ((hS x).mpr ⟨ou.transitive b bu x xb,px⟩) with eq | bx
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) b (eq.symm ▸ xb)
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) b ((ou.mem bu).transitive x xb b bx)
+
+private theorem leastStratumRichBad_exists {ω : M.Domain} (h : ∃ l d t, StratumRichBad J ω l d t) :
+    ∃ l d t, LeastStratumRichBad J ω l d t := by
+  obtain ⟨l₀,d₀,t₀,h₀⟩ := h
+  obtain ⟨l,⟨d₁,t₁,h₁⟩,ml⟩ := leastStratumOrdinal z h₀.1.1
+    (show ∃ d t, StratumRichBad J ω l₀ d t from ⟨d₀,t₀,h₀⟩) (fun u => by
+      obtainₛ S,hS := ⟪l ∈ u | ∃ d t, StratumRichBad(ω,l,d,t)⟫ using J
+      exact ⟨S,hS⟩)
+  obtain ⟨d,⟨t₂,h₂⟩,md⟩ := leastStratumOrdinal z h₁.2.2.1.isCardinal.1
+    (show ∃ t, StratumRichBad J ω l d₁ t from ⟨t₁,h₁⟩) (fun u => by
+      obtainₛ S,hS := ⟪d ∈ u | ∃ t, StratumRichBad(ω,l,d,t)⟫ using J
+      exact ⟨S,hS⟩)
+  obtain ⟨t,h,mt⟩ := leastStratumOrdinal z h₂.2.2.2.2.1.isCardinal.1 h₂ (fun u => by
+    obtainₛ S,hS := ⟪t ∈ u | StratumRichBad(ω,l,d,t)⟫ using J
+    exact ⟨S,hS⟩)
+  exact ⟨l,d,t,h,ml,md,mt⟩
+
+include z in
+private theorem leastStratumOrdinal_unique {p : M.Domain → Prop} {a b : M.Domain}
+    (oa : M.IsOrdinal a) (ob : M.IsOrdinal b) (pa : p a) (pb : p b)
+    (ma : ∀ x, M.mem x a → ¬ p x) (mb : ∀ x, M.mem x b → ¬ p x) : a = b := by
+  rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) oa ob with e | ab | ba
+  · exact e
+  · exact (mb a ab pa).elim
+  · exact (ma b ba pb).elim
+
+private theorem leastStratumRichBad_unique {ω l d t L D T : M.Domain}
+    (h : LeastStratumRichBad J ω l d t) (h' : LeastStratumRichBad J ω L D T) :
+    l = L ∧ d = D ∧ t = T := by
+  obtain ⟨h,ml,md,mt⟩ := h
+  obtain ⟨h',mL,mD,mT⟩ := h'
+  obtain rfl := leastStratumOrdinal_unique z h.1.1 h'.1.1 ⟨d,t,h⟩ ⟨D,T,h'⟩ ml mL
+  obtain rfl := leastStratumOrdinal_unique z h.2.2.1.isCardinal.1 h'.2.2.1.isCardinal.1 ⟨t,h⟩ ⟨T,h'⟩ md mD
+  exact ⟨rfl,rfl,leastStratumOrdinal_unique z h.2.2.2.2.1.isCardinal.1 h'.2.2.2.2.1.isCardinal.1 h h' mt mT⟩
+
+include z in
+private theorem packStratumParameters (w : M.Domain) (xs : List M.Domain) :
+    ∃ p, ∀ V, M.TransitiveSet V → M.mem p V → ∀ x ∈ xs, M.mem x V := by
+  induction xs with
+  | nil => exact ⟨w,fun _ _ _ _ h => by cases h⟩
+  | cons x xs ih =>
+    obtain ⟨p,hp⟩ := ih
+    obtainₛ t,ht := ⟪{x,p}⟫
+    refine ⟨t,fun V tr tV y hy => ?_⟩
+    rcases List.mem_cons.mp hy with rfl | h
+    · exact tr t tV y ((ht y).mpr (.inl rfl))
+    · exact hp V tr (tr t tV p ((ht p).mpr (.inr rfl))) y h
+
+/-- A direct fixed-cofinality-stratum bound from ordinary rank Berkeley.
+No parameter-fixing map is assumed: minimize the actual counterexample
+and reflect its one defining formula before taking the Berkeley graph.
+In particular any wellorderable family of club-ultrafilter extensions
+concentrating on the same Eθ has cardinality strictly below lam. -/
+theorem stratum_filter_family_no_rankBerkeley_injection {ω lam δ θ X P D S : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (wδ : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (θδ : M.mem θ δ) (rt : M.IsRegularCardinal J θ)
+    (stratum : ∀ a, M.mem a X ↔ M.mem a δ ∧ M.IsCofinality J θ a)
+    (pow : M.IsPowerSetOf P δ) (clubs : ∀ C, M.mem C D ↔ Oc_club_d δ C)
+    (family : ∀ U, M.mem U S → ExtendsStratum δ P D X U) :
+    ¬ M.CardinalLessOrEqual J lam S := by
+  intro ⟨f,inj⟩
+  have failure : ∃ l d t, StratumRichBad J ω l d t :=
+    ⟨lam,δ,θ,rb,wδ,reg,θδ,rt,X,P,D,S,f,stratum,pow,
+      ⟨fun C cd => (pow C).mpr ((clubs C).mp cd).1.1,fun C _ => clubs C⟩,
+      family,(co_inj0_iff_l (ZF.modelsKP z)).mpr inj⟩
+  obtain ⟨l,d,t,least⟩ := leastStratumRichBad_exists z failure
+  obtain ⟨rb',wd,rd,td,rt',X',P',D',S',f',str,pp,table,all,inj'⟩ := least.1
+  let ps : List M.Domain := [l,d,t,X',P',D',S',f']
+  obtain ⟨p,hp⟩ := packStratumParameters z ω ps
+  let φ : Formula 1 4 := leastStratumRichBad_m (𝒞 := kpair_convention_l) (.bound 0) (.bound 1) (.bound 2) (.bound 3)
+  have closed : φ.FreeClosed :=
+    leastStratumRichBad_m_freeClosed kpair_convention_l (.bound 0) (.bound 1) (.bound 2) (.bound 3)
+      rfl rfl rfl rfl
+  let code : Lr_formula := ⟨4,φ,closed⟩
+  obtain ⟨ρ,V,rk,lim,pV,reflect⟩ := ZF.lr_finite_l J z [code] p
+  let tr := v_transitive_l J rk
+  have lv := hp V tr pV l (by simp [ps])
+  have dv := hp V tr pV d (by simp [ps])
+  have tv := hp V tr pV t (by simp [ps])
+  have lρ := ZF.v_ordinal_height_l z rk rb'.1 lv
+  obtain ⟨c,R,j,k,k',src,map,wk,kl,crit,moved,ok,fix⟩ := rb'.2.2 ω rb'.2.1 ρ V lρ rk
+  obtain ⟨l',_,el⟩ := map.1.1.2.2 l lv
+  obtain ⟨d',_,ed⟩ := map.1.1.2.2 d dv
+  obtain ⟨t',_,et⟩ := map.1.1.2.2 t tv
+  have move := graph_reflected_transfer z hw tr src map φ closed (reflect code (by simp))
+    (quadruple M ω l d t) (quadruple M ω l' d' t')
+    (Fin.cases (fix ω wk) (Fin.cases el (Fin.cases ed (Fin.cases et (fun i => Fin.elim0 i)))))
+  rw [show φ = leastStratumRichBad_m (𝒞 := kpair_convention_l)
+    (.bound 0) (.bound 1) (.bound 2) (.bound 3) from rfl,
+    leastStratumRichBad_sat_l J z.1,leastStratumRichBad_sat_l J z.1] at move
+  obtain ⟨_,de,te⟩ := leastStratumRichBad_unique z least (move.mp least)
+  have de' : Rd_entry_d d d j := de.symm ▸ ed
+  have te' : Rd_entry_d t t j := te.symm ▸ et
+  have cl : ∀ C, M.mem C D' ↔ Oc_club_d d C := fun C =>
+    ⟨fun h => (table.2 C (table.1 C h)).mp h,
+      fun h => (table.2 C ((pp C).mpr h.1.1)).mpr h⟩
+  obtain ⟨i,ii⟩ := ZF.exists_inclusionInjection z J (rb'.1.transitive k kl)
+  obtain ⟨g,gi⟩ := ZF.exists_compositionInjection z J ii ((co_inj0_iff_l (ZF.modelsKP z)).mp inj')
+  exact no_critical_injection_into_stratum_filter_family z hw wd rd rt'.isCardinal td
+    rk lim src map de' te' crit moved ok ⟨ω,wk⟩ fix str pp cl
+    (hp V tr pV S' (by simp [ps])) all gi
+
+#print axioms stratum_filter_family_no_rankBerkeley_injection
 
 #print axioms smap_fixes_stratum_filter
 #print axioms no_critical_injection_into_stratum_filter_family

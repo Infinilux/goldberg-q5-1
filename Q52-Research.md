@@ -1,0 +1,28 @@
+# Goldberg Question 5.2 — research in progress
+
+**Question 5.2 is not yet solved.** The published Q5.1 formalization is preserved on `main` at 988b4c1350d4914679aff3990f533614d44fd081. This branch contains a separate investigation, with no unproved theorem presented as a proof of Q5.2.
+
+Source: Gabriel Goldberg, *Measurable cardinals and choiceless axioms*, [arXiv:2106.05916](https://arxiv.org/pdf/2106.05916#page=26), §5: if λ is rank Berkeley, must a weakly Mahlo cardinal occur above λ?
+
+## Verified reductions
+
+The target `Goldberg.Internal.Question52 z ω lam` requires an internal regular cardinal δ > λ, with every actual internal club in δ meeting the internal regular cardinals. It does not use an external sequence or external subsets.
+
+In `Goldberg/MahloReduction.lean`:
+
+* `asc_regular_or_successor_regular`: for a cardinal η satisfying the existing ASC hypothesis, apply the Q5.1 successor-cofinality bound to η⁺ to show η or η⁺ is regular. This is a formal version of the adjacent-cardinal argument in Goldberg 2.18–2.19, not a stationarity conclusion.
+* `club_accumulation` and `constant_cofinality_on_bad_club`: if a club in a regular δ has no regulars, a normal filter containing clubs concentrates on a set of one fixed cofinality γ < δ. Construct the actual internal cofinality map by uniqueness and replacement, **not** by choosing cofinal sequences.
+* `no_uniform_cofinal_table`: if an internal table chooses a cofinal row of length γ for all members of a large set, normality makes every column constant on a large set. Assemble those unique constants and fibers as actual internal functions. Completeness and regularity contradict the claimed cofinality. This establishes the precise choice obstruction.
+* `normal_ultra_complete`: a maximal proper internal filter that is normal and contains clubs is ordinal-indexed δ-complete. If an intersection failed, the least failing index gives an internally defined regressive function. No choice of witnesses is assumed.
+* `weaklyMahlo_of_normal_ultra_uniformization`: all those ingredients combine into a conditional weak Mahlo theorem. Uniformity and completeness are derived rather than assumed separately.
+
+Strict Lean 4.36.0 compilation and declaration-specific axiom inspection succeeded; the audited declarations depend only on Lean's standard `propext`, `Classical.choice`, and `Quot.sound`, not `sorryAx`. The ambient statements are in models of ZF, not ZFC.
+
+Reproduce after building the Q5.1 dependencies: `lake env lean Goldberg/MahloReduction.lean`.
+
+## Exact missing steps
+
+1. From rank Berkeley, find a suitable regular δ > λ with an actual normal ultrafilter on δ that contains the ordinary club filter, or replace it with a stronger direct reflection argument. Goldberg 3.13's measurable-successor dichotomy does not by itself give a weak Mahlo cardinal, and Q5.1's ω-club sample-space atomicity does not by itself give the needed normal measure.
+2. On that same δ and ultrafilter, prove the restricted cofinality uniformization (an internal table on an ultrafilter-large subset for each fixed γ < δ), **or** bypass that choice obstruction by showing the ultrafilter must contain the regular cardinals directly. Unrestricted wellordered collection is not choice of a single witness for each ordinal.
+
+Do not conflate regulars being unbounded, club filter atomicity, ordinary measurability, or the adjacent-cardinal dichotomy with weak Mahloness. The missing steps remain genuine mathematical research, and no new axioms should be used to hide them.

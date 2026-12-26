@@ -2,6 +2,7 @@ import Goldberg.Q52OmegaClubCoding
 import Goldberg.FixedSamples
 import Goldberg.Q52ClubMaster
 import Goldberg.Q52FixedStratum
+import Goldberg.Q52StratumParameters
 
 /-! A moved ordinal in a fixed omega-club yields a countable-cofinality
 fixed point with a final interval containing no fixed ordinals. This
@@ -248,6 +249,49 @@ theorem no_fixed_bounded_ladders {ω δ ρ V c R g C L k k' : M.Domain}
   exact gap t (co.2.1 t tS) (.inr at')
     (full_fixed_ordinal_subset_pointwise z hw od rk src map sδ eS all t tS)
 
+/-- A single parameter-free definition of the triple (carrier, club,
+short-ladder graph) suffices: all three are fixed in one genuine
+finite-reflection rank. This explicitly avoids inferring fixation of
+an arbitrary set of ordinals from ordinary rank Berkeley. -/
+theorem no_canonical_bounded_ladders {ω lam δ τ C L : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ld : M.MemberSubset lam δ) (reg : M.IsRegularCardinal J δ)
+    (τl : M.mem τ lam) (club : OmegaClub J ω δ C)
+    (φ : Formula 1 3) (closed : φ.FreeClosed)
+    (read : Formula.satisfies (triple M δ C L) φ)
+    (unique : ∀ δ' C' L', Formula.satisfies (triple M δ' C' L') φ →
+      δ' = δ ∧ C' = C ∧ L' = L)
+    (functional : ∀ b S T, M.PairMember J b S L → M.PairMember J b T L → S = T)
+    (rows : ∀ b, M.mem b C → M.IsCofinality J ω b →
+      ∃ S ν f, M.PairMember J b S L ∧ M.IsCofinalSubset S b ∧ M.MemberSubset ν τ ∧
+        M.IsOrdinal ν ∧ M.IsSetFunctionFromTo J f ν S ∧ M.IsSetSurjectiveOnto J f ν S) :
+    False := by
+  obtainₛ A,hA := ⟪{δ,C}⟫
+  obtainₛ B,hB := ⟪{L,lam}⟫
+  obtainₛ p,hp := ⟪{A,B}⟫
+  let code : Lr_formula := ⟨3,φ,closed⟩
+  obtain ⟨α,V,rk,lim,pV,reflect⟩ := ZF.lr_finite_l J z [code] p
+  have tr := v_transitive_l J rk
+  have AV := tr p pV A ((hp A).mpr (.inl rfl))
+  have BV := tr p pV B ((hp B).mpr (.inr rfl))
+  have dV := tr A AV δ ((hA δ).mpr (.inl rfl))
+  have CV := tr A AV C ((hA C).mpr (.inr rfl))
+  have LV := tr B BV L ((hB L).mpr (.inl rfl))
+  have lα := ZF.v_ordinal_height_l z rk rb.1 (tr B BV lam ((hB lam).mpr (.inr rfl)))
+  obtain ⟨c,R,g,k,k',src,map,τk,kl,ek,move,ok,fixed⟩ := rb.2.2 τ τl α V lα rk
+  obtain ⟨δ',_,ed⟩ := map.1.1.2.2 δ dV
+  obtain ⟨C',_,ec⟩ := map.1.1.2.2 C CV
+  obtain ⟨L',_,eL⟩ := map.1.1.2.2 L LV
+  have transfer := graph_reflected_transfer z hw tr src map φ closed (reflect code (by simp))
+    (triple M δ C L) (triple M δ' C' L')
+    (Fin.cases ed (Fin.cases ec (Fin.cases eL (fun i => Fin.elim0 i))))
+  obtain ⟨rfl,rfl,rfl⟩ := unique δ' C' L' (transfer.mp read)
+  refine no_fixed_bounded_ladders z hw (ld ω rb.2.1) reg rk lim src map ed ec eL
+    club (ld k kl) ek move fixed functional (fun b bc cf => ?_)
+  obtain ⟨S,ν,f,bS,co,sub,on,ff,onto⟩ := rows b bc cf
+  exact ⟨S,ν,f,bS,co,ordinal_down_l (ZF.modelsKP z) on ok sub τk,ff,onto⟩
+
+#print axioms no_canonical_bounded_ladders
 #print axioms fixed_club_moved_orbit_gap
 #print axioms fixed_omegaClub_has_moved_member
 #print axioms full_fixed_ordinal_subset_pointwise

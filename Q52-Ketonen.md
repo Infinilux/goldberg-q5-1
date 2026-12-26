@@ -1,7 +1,7 @@
 # Q5.2: the Ketonen descent and its exact remaining obstacle
 
 Lean file: [Goldberg/Q52Ketonen.lean](Goldberg/Q52Ketonen.lean).
-The four declarations checked with warnings as errors are `club_cut_at_regular`,
+The five main declarations checked with warnings as errors are `club_cut_at_regular`,
 `trace_extension_cut_unbounded`, `trace_filter_weak_normal_extension_mahlo`,
 and the local-support plus no-uniform-limit pair
 `complete_local_ultra_smaller_support` / `normal_low_cofinality_no_uniform_limit`.

@@ -1,6 +1,6 @@
 # Reflecting a transversal
 
-This note explains the conditional model-internal theorem [`Frame.atomic`](Goldberg/Reduction.lean) and its application [`question_of_data`](Goldberg/Reduction.lean). It gives a second proof of the last step of the [Chinese manuscript](goldberg-q5-1.md). The manuscript uses a derived ultrafilter. Here we reflect the existence of a set of representatives.
+This note explains the conditional model-internal theorem [`Frame.atomic`](Goldberg/Reduction.lean) and its application [`question_of_data`](Goldberg/Reduction.lean). It details the argument by reflection of a transversal in Sections 5 and 6 of the [Chinese manuscript](goldberg-q5-1.md).
 
 ## The input
 
@@ -60,8 +60,8 @@ To apply the reduction one still needs to supply `DataAt`. The intended witnesse
 | Formal input | Proposed mathematical source |
 | --- | --- |
 | Properness of the generated filter | Finite intersections of $\omega$-clubs remain $\omega$-clubs and have countably infinite subsets |
-| $j$, its graph, powersets and bounded transfer | The downward rank embedding $\pi$ of section 2 and absoluteness in the chosen rank segments |
-| Coverage modulo $F$ | Closure of the small Scott code under $\pi$ and the resulting $\pi[\bar Q]=Q$ |
-| Common large set $K$ | In the notation of section 3 of the manuscript this is $[K_{\rm ord}]^\omega$, where $K_{\rm ord}$ is the intersection of the image clubs |
+| $j$, its graph, powersets and bounded transfer | The downward rank embedding $\pi$ of Lemma 4.1 and absoluteness in the chosen rank segments |
+| Coverage modulo $F$ | Section 4 reflects $Q\subseteq\operatorname{ran}(\pi)$ together with $\pi(\bar Q)=Q$. Section 5 reflects a representative of each class |
+| Common large set $K$ | Section 5 takes $K=[D]^\omega$, where $D$ is the intersection of the image clubs |
 
 The separate [height lemma](Goldberg/Clubs.lean) proves the intersection calculation from an explicit smallness bound. It does not transfer that calculation to every model of ZF. The deduction from a rank Berkeley cardinal, including the uniform Scott bound and elementarity at the chosen rank heights, remains a mathematical argument in the manuscript.

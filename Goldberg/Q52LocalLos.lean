@@ -1,4 +1,5 @@
 import Goldberg.Q52Uniformization
+import Goldberg.Q52MeasureExistence
 
 /-! The exact obstruction to obtaining cofinality-existential Łoś from
 the HWO ultrapower. A family of individual ordinal-coded witnesses need
@@ -150,10 +151,103 @@ theorem normal_ultra_sees_wellordered_pool_regular {δ U P τ e : M.Domain}
   exact (no_wellordered_cofinal_collection z reg normal ultra uniform SU γδ
     (fun a sa => (hs a sa).1) ord eb (fun a sa => (hs a sa).2)).elim
 
+section FamilyRegular
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate Q52GoodRow / q52GoodRow_m[𝒞] (δ p i A) in M using I :=
+  ⟪∃ P, rd_entry0_sat_l(i,P,p) ∧ ∀ a,
+    a ∈ A ↔ a ∈ δ ∧ ¬ ∃ γ, Q52PoolSingular(P,a,γ)⟫
+end FamilyRegular
+set_predicate Q52PullSubset / q52PullSubset_m (I g B C) in M :=
+  ⟪∀ i, i ∈ C ↔ i ∈ I ∧ ∃ A, rd_entry0_sat_l(i,A,g) ∧ A ∈ B⟫
+
+private theorem small_range_powerset {I g A P Q δ : M.Domain}
+    (hI : M.IsPowerSetOf P I) (hA : M.IsPowerSetOf Q A)
+    (small : ¬ M.CardinalLessOrEqual J δ P)
+    (ran : M.IsRangeOf J A g)
+    (gg : M.IsSetFunctionFromTo J g I A) : ¬ M.CardinalLessOrEqual J δ Q := by
+  intro large
+  obtainₛ f,ff,fr := ⟪B ∈ Q ↦ C ∈ P | Q52PullSubset(I,g,B,C)⟫
+  · intro B _
+    obtainₛ C,hC := ⟪i ∈ I | ∃ A, rd_entry0_sat_l(i,A,g) ∧ A ∈ B⟫
+    exact ⟨C,hC⟩
+  · intro B _ C D hC hD
+    exact z.1.eq_of_same_members C D (fun i => (hC i).trans (hD i).symm)
+  · intro B C _ hC
+    exact (hI C).mpr fun i ic => ((hC i).mp ic).1
+  have inj : M.IsSetInjectionFromTo J f Q P := by
+    refine ⟨ff,?_⟩
+    intro B D C BC DC
+    have hB := ((fr B C).mp BC).2
+    have hD := ((fr D C).mp DC).2
+    apply z.1.eq_of_same_members
+    intro a
+    constructor
+    · intro ab
+      have aA := (hA B).mp (ff.input_mem_of_pairMember BC) a ab
+      obtain ⟨i,ia⟩ := (ran a).mp aA
+      obtain ⟨_,b,ib,bd⟩ := (hD i).mp ((hB i).mpr ⟨gg.input_mem_of_pairMember ia,a,ia,ab⟩)
+      exact (gg.1.2 i a b ia ib).symm ▸ bd
+    · intro ad
+      have aA := (hA D).mp (ff.input_mem_of_pairMember DC) a ad
+      obtain ⟨i,ia⟩ := (ran a).mp aA
+      obtain ⟨_,b,ib,bb⟩ := (hB i).mp ((hD i).mpr ⟨gg.input_mem_of_pairMember ia,a,ia,ad⟩)
+      exact (gg.1.2 i a b ia ib).symm ▸ bb
+  obtain ⟨d,dd⟩ := large
+  exact small (ZF.exists_compositionInjection z J dd inj)
+
+/-- One ordinary normal measure sees simultaneous relative regularity for
+every member of a whole internally indexed family of wellorderable pools.
+The index I itself need NOT be wellorderable. No uniform enumeration of the
+individual pools is an input. This is relevant to the family of L[A] models
+with A ranging over ordinal codes in any fixed bounded rank. -/
+theorem normal_ultra_sees_small_family_regular {δ U I P p P₀ : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (normal : OrdNormal z δ U)
+    (ultra : Maximal_d (ℳ := M) δ U)
+    (uniform : ∀ X b, M.mem X U → M.mem b δ → ∃ a, M.mem a X ∧ M.mem b a)
+    (big : M.IsPowerSetOf P I) (small : ¬ M.CardinalLessOrEqual J δ P)
+    (family : M.IsSetFunctionFromTo J p I P₀)
+    (wo : ∀ i B, M.mem i I → M.PairMember J i B p →
+      ∃ τ e, M.IsOrdinal τ ∧ M.IsSetBijectionFromTo J e τ B) :
+    ∃ X, M.mem X U ∧ ∀ a, M.mem a X → ∀ i B, M.mem i I →
+      M.PairMember J i B p → ¬ ∃ γ, Q52PoolSingular J B a γ := by
+  obtainₛ (point) g,gg,gr := ⟪i ∈ I ↦ A ∈ U | Q52GoodRow(δ,p,i,A)⟫ using J
+  case value =>
+    intro i hi
+    obtain ⟨B,_,ib⟩ := family.2.2 i hi
+    obtain ⟨τ,e,ord,eb⟩ := wo i B hi ib
+    obtain ⟨A,AU,ar⟩ := normal_ultra_sees_wellordered_pool_regular z reg normal ultra uniform ord eb
+    refine ⟨A,AU,⟨B,ib,ar⟩,?_⟩
+    intro A' h
+    obtain ⟨B',ib',ar'⟩ := h
+    obtain rfl := family.1.2 i B B' ib ib'
+    exact z.1.eq_of_same_members A A' (fun a => (ar a).trans (ar' a).symm)
+  obtainₛ S,hs := ⟪ranₛ(g)⟫ via gg
+  obtainₛ Pow,pow := ⟪𝒫(S)⟫
+  have hS : M.MemberSubset S U := fun B bs => by
+    obtain ⟨i,ib⟩ := (hs B).mp bs
+    exact gg.output_mem_of_pairMember ib
+  have gs : M.IsSetFunctionFromTo J g I S := by
+    refine ⟨gg.1,gg.2.1,?_⟩
+    intro i hi
+    obtain ⟨B,_,ib⟩ := gg.2.2 i hi
+    exact ⟨B,(hs B).mpr ⟨i,ib⟩,ib⟩
+  have complete := normal_ultra_complete z reg ultra normal
+    (normal_uniform_ultra_contains_clubs z reg ultra normal uniform)
+  obtain ⟨X,XU,sub⟩ := ordinal_filter_small_family_intersection z reg.1.1 reg.1.1 ultra.1 complete hS pow
+    (small_range_powerset z big pow small hs gs)
+  refine ⟨X,XU,?_⟩
+  intro a ax i B hi ib
+  obtain ⟨A,_,iA⟩ := gg.2.2 i hi
+  obtain ⟨B',ib',ar'⟩ := ((gr i A).mp iA).2
+  obtain rfl := family.1.2 i B B' ib ib'
+  exact ((ar' a).mp (sub A ((hs A).mpr ⟨i,iA⟩) a ax)).2
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.wellordered_pool_singleton_fibers
 #print axioms Goldberg.Internal.no_wellordered_cofinal_collection
 
 #print axioms Goldberg.Internal.normal_ultra_sees_wellordered_pool_regular
+
+#print axioms Goldberg.Internal.normal_ultra_sees_small_family_regular
 

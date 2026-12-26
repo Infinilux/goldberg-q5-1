@@ -313,6 +313,80 @@ theorem weaklyMahlo_of_normal_ultra_uniformization {ω δ U : M.Domain}
     (normal_ultra_complete z reg ultra normal contains) contains
     (uniform_of_contains_clubs z reg ultra.1 ultra.2.1 contains) chooseRows
 
+section ClubBound
+set_predicate LowerClubBound / lowerClubBound_m (C a b) in M :=
+  ⟪b ∈ a ∧ ∀ c ∈ a, c ∈ C → ¬ b ∈ c⟫
+set_predicate LeastLowerClubBound / leastLowerClubBound_m (C a b) in M :=
+  ⟪LowerClubBound(C,a,b) ∧ ∀ d ∈ b, ¬ LowerClubBound(C,a,d)⟫
+end ClubBound
+
+/-- A normal uniform maximal filter on an internal regular cardinal
+contains every ordinary club.  Does not use the axiom of choice or a
+selection of a family of clubs. -/
+theorem normal_uniform_ultra_contains_clubs {δ U : M.Domain}
+    (reg : M.IsRegularCardinal J δ) (ultra : Maximal_d (ℳ := M) δ U)
+    (normal : OrdNormal z δ U)
+    (tails : ∀ X b, M.mem X U → M.mem b δ → ∃ a, M.mem a X ∧ M.mem b a) :
+    ∀ C, Oc_club_d δ C → M.mem C U := by
+  intro C club
+  obtainₛ P,hP := ⟪𝒫(δ)⟫
+  obtainₛ B,hB := ⟪a ∈ δ | a ∉ C⟫
+  rcases maximal_decides_d (ZF.modelsKP z) hP ultra club.1.1 hB with CU | BU
+  · exact CU
+  · obtain ⟨o,oδ⟩ := reg.isLimitOrdinal.2.1
+    obtain ⟨c₀,c₀C,_⟩ := club.2 o oδ
+    have c₀δ := club.1.1 c₀ c₀C
+    obtainₛ S,hS := ⟪a ∈ B | c₀ ∈ a⟫
+    have SU : M.mem S U := by
+      obtain ⟨T,Tc,hT⟩ := oc_tail_club_l (ZF.modelsKP z) reg.isLimitOrdinal c₀δ
+      -- A uniform filter need not contain every arbitrary unbounded set;
+      -- maximality and uniformity here imply the particular final segment.
+      obtainₛ E,hE := ⟪a ∈ δ | a ∉ T⟫
+      have TU : M.mem T U := by
+        rcases maximal_decides_d (ZF.modelsKP z) hP ultra Tc.1.1 hE with TU | EU
+        · exact TU
+        · obtain ⟨a,ha,c₀a⟩ := tails E c₀ EU c₀δ
+          exact (((hE a).mp ha).2 ((hT a).mpr ⟨((hE a).mp ha).1,c₀a⟩)).elim
+      exact inter_mem_d ultra.1 BU TU (fun a => (hS a).trans
+        ⟨fun ⟨ha,lt⟩ => ⟨ha,(hT a).mpr ⟨((hB a).mp ha).1,lt⟩⟩,
+          fun ⟨ha,ht⟩ => ⟨ha,((hT a).mp ht).2⟩⟩)
+    have sδ : M.MemberSubset S δ := fun a ha => ((hB a).mp ((hS a).mp ha).1).1
+    have has {a : M.Domain} (ha : M.mem a S) : ∃ b, LeastLowerClubBound C a b := by
+      have oa := reg.1.1.mem (sδ a ha)
+      have notC := ((hB a).mp ((hS a).mp ha).1).2
+      have existsB : ∃ b, LowerClubBound C a b := by
+        apply Classical.byContradiction
+        intro hb
+        have acc : Oc_acc_d C a := by
+          refine ⟨⟨c₀,((hS a).mp ha).2,c₀C⟩,fun b ba => ?_⟩
+          apply Classical.byContradiction
+          intro hc
+          apply hb
+          exact ⟨b,ba,fun c ca cc bc => hc ⟨c,ca,bc,cc⟩⟩
+        exact notC (club.1.2 a (sδ a ha) acc)
+      obtainₛ V,hV := ⟪b ∈ a | LowerClubBound(C,a,b)⟫
+      obtain ⟨b,hb,least⟩ := oa.least_eq_l z.1 (fun b hb => ((hV b).mp hb).1)
+        (by obtain ⟨b,lb⟩ := existsB; exact ⟨b,(hV b).mpr ⟨lb.1,lb⟩⟩)
+      have lb := ((hV b).mp hb).2
+      refine ⟨b,lb,fun d db ld => ?_⟩
+      rcases least d ((hV d).mpr ⟨ld.1,ld⟩) with eq | bd
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) d (eq ▸ db)
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) b ((oa.mem lb.1).transitive d db b bd)
+    have uniq {a b c : M.Domain} (ha : M.mem a S) (h : LeastLowerClubBound C a b)
+        (h' : LeastLowerClubBound C a c) : b = c := by
+      rcases (reg.1.1.mem (sδ a ha)).compare_eq_l z.1 h.1.1 h'.1.1 with eq | bc | cb
+      · exact eq
+      · exact (h'.2 b bc h.1).elim
+      · exact (h.2 c cb h'.1).elim
+    obtainₛ f,ff,hf := ⟪a ∈ S ↦ b ∈ δ | LeastLowerClubBound(C,a,b)⟫ using J
+    · intro a b ha hb
+      exact reg.1.1.transitive a (sδ a ha) b hb.1.1
+    obtain ⟨b,A,bδ,AU,read⟩ := normal S f SU ff
+      (fun a i _ ai => ((hf a i).mp ai).2.1.1)
+    obtain ⟨c,cC,bc⟩ := club.2 b bδ
+    obtain ⟨a,aA,ca⟩ := tails A c AU (club.1.1 c cC)
+    exact ((((hf a b).mp (read a aA).2).2.1.2 c ca cC bc)).elim
+
 end Goldberg.Internal
 
 #print axioms Goldberg.Internal.asc_regular_or_successor_regular
@@ -324,3 +398,5 @@ end Goldberg.Internal
 
 #print axioms Goldberg.Internal.normal_ultra_complete
 #print axioms Goldberg.Internal.weaklyMahlo_of_normal_ultra_uniformization
+
+#print axioms Goldberg.Internal.normal_uniform_ultra_contains_clubs

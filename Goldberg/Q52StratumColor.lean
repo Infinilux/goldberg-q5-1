@@ -1,6 +1,7 @@
 
 import Goldberg.Q52StratumParameters
 import Goldberg.Q52FixedStratum
+import Goldberg.Q52HighNormalMeasure
 
 set_option autoImplicit false
 set_option warningAsError true
@@ -201,10 +202,75 @@ theorem sparse_atomic_seed_complete_past_its_cofinality
 #print axioms sparse_regular_club_gap
 #print axioms sparse_atomic_seed_complete_past_its_cofinality
 
+section MeasuredCutSyntax
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate StratumNormalMeasure / stratumNormalMeasure_m[𝒞] (μ D) in M using I :=
+  ⟪IsFilter_d(μ,D) ∧ Proper_d(D) ∧
+    (∀ G, IsFilter_d(μ,G) → Proper_d(G) → D ⊆ G → G ⊆ D) ∧
+    (∀ S f, S ∈ D → Formula.satisfies_isFunctionFromTo_iff(f,S,μ) →
+      (∀ a b, a ∈ S → rd_entry0_sat_l(a,b,f) → b ∈ a) →
+      ∃ b T, b ∈ μ ∧ T ∈ D ∧ ∀ a ∈ T, a ∈ S ∧ rd_entry0_sat_l(a,b,f)) ∧
+    ∀ C, Oc_club_d(μ,C) → C ∈ D⟫
+set_predicate StratumSparseMeasured / stratumSparseMeasured_m[𝒞] (ω μ) in M using I :=
+  ⟪Formula.satisfies_isRegularCardinal_iff(μ) ∧ (∃ D, StratumNormalMeasure(μ,D)) ∧
+    ∃ η, Formula.satisfies_isOrdinal_iff(η) ∧ ω ∈ η ∧ η ⊆ μ ∧ AscLimit(ω,η) ∧
+    ∀ r ∈ μ, Formula.satisfies_isRegularCardinal_iff(r) → (∃ D, StratumNormalMeasure(r,D)) → ¬ η ⊆ r⟫
+end MeasuredCutSyntax
+theorem sparse_stratum_measured_unbounded {ω lam : M.Domain} (hw : M.IsOmega ω)
+    (rb : OrdinaryRankBerkeley J ω lam) (b : M.Domain) (ob : M.IsOrdinal b) :
+    ∃ μ, M.mem b μ ∧ StratumSparseMeasured J ω μ := by
+  obtainₛ B,br := ⟪{ω,ω}⟫
+  obtain ⟨p,op,bp,up⟩ := ordinal_member_bound z ob B
+  have wp := up ω ((br ω).mpr (.inl rfl)) (hw.isOrdinal (ZF.modelsKP z))
+  obtain ⟨η,pe,oe,asc⟩ := asc_unbounded_of_ordinary z hw rb op
+  obtain ⟨q,D,eq',_,rq,ul,nd,clubs⟩ := unbounded_normal_measures_of_rankBerkeley z hw rb oe
+  have measure : StratumNormalMeasure J q D := ⟨ul.1,ul.2.1,ul.2.2,nd,clubs⟩
+  obtainₛ Q,sq := ⟪succₛ(q)⟫
+  have oq := KP.successor_isOrdinal (ZF.modelsKP z) rq.1.1 sq
+  obtainₛ A,ar := ⟪r ∈ Q | Formula.satisfies_isRegularCardinal_iff(r) ∧ (∃ D, StratumNormalMeasure(r,D)) ∧ η ⊆ r⟫ using J
+  obtain ⟨μ,ma,min⟩ := oq.least_eq_l z.1 (fun x hx => ((ar x).mp hx).1)
+    ⟨q,(ar q).mpr ⟨sq.predecessor_mem,rq,⟨D,measure⟩,rq.1.1.transitive η eq'⟩⟩
+  obtain ⟨mq,rm,nm,em⟩ := (ar μ).mp ma
+  refine ⟨μ,em b (oe.transitive p pe b bp),rm,nm,η,oe,oe.transitive p pe ω wp,em,
+    (fun i ih α V A he hV lim aV => asc i α V A ih he hV lim aV),?_⟩
+  intro r rμ rr nr er
+  rcases min r ((ar r).mpr ⟨oq.transitive μ mq r rμ,rr,nr,er⟩) with e | mr
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) μ (e.symm ▸ rμ)
+  · exact KP.mem_irrefl_d (ZF.modelsKP z) μ (rm.1.1.transitive r rμ μ mr)
+
+theorem sparse_measured_club_gap {ω γ μ : M.Domain} (hw : M.IsOmega ω)
+    (sp : StratumSparseMeasured J ω μ) (rγ : M.IsRegularCardinal J γ) (mγ : ∃ D, StratumNormalMeasure J γ D) (gm : M.mem γ μ) :
+    ∃ η F, M.mem γ η ∧ IsFilter_d (ℳ := M) μ F ∧ OrdComplete z η F ∧
+      ∀ A, M.mem A F ↔ M.MemberSubset A μ ∧ ∃ C, Oc_club_d μ C ∧ M.MemberSubset C A := by
+  obtain ⟨rm,_,η,oe,we,em,asc,least⟩ := sp
+  have ge : M.mem γ η := by
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) rγ.1.1 oe with eq | lt | gt
+    · exact (least γ gm rγ mγ (eq ▸ fun _ x => x)).elim
+    · exact lt
+    · exact (least γ gm rγ mγ (rγ.1.1.transitive η gt)).elim
+  obtain ⟨F,fil,_,read,comp⟩ := ordinaryClubFilter_exists_and_complete z hw oe we
+    (fun i α V A ih he hV lim aV => asc i ih α V A he hV lim aV) rm em
+  exact ⟨η,F,ge,fil,comp,read⟩
+
+theorem sparse_measured_atom_complete_past_its_cofinality
+    {ω γ μ X U : M.Domain} (hw : M.IsOmega ω)
+    (sp : StratumSparseMeasured J ω μ) (rγ : M.IsRegularCardinal J γ) (mγ : ∃ D, StratumNormalMeasure J γ D) (gm : M.mem γ μ)
+    (sl : Oc_slice_d μ X U) :
+    ∃ η, M.mem γ η ∧ OrdComplete z η U := by
+  obtain ⟨η,F,ge,fil,comp,read⟩ := sparse_measured_club_gap z hw sp rγ mγ gm
+  refine ⟨η,ge,atom_extension_complete z (B := X) fil comp fun A => (sl A).trans ?_⟩
+  constructor
+  · rintro ⟨aμ,C,cc,into⟩
+    exact ⟨aμ,C,(read C).mpr ⟨cc.1.1,C,cc,fun _ h => h⟩,fun x xc xx => into x xx xc⟩
+  · rintro ⟨aμ,D,DF,into⟩
+    obtain ⟨_,C,cc,cd⟩ := (read D).mp DF
+    exact ⟨aμ,C,cc,fun x xx xc => into x (cd x xc) xx⟩
+
+
 section BlockSyntax
 variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 set_predicate SparseEligible / sparseEligible_m[𝒞] (ω b h μ) in M using I :=
-  ⟪StratumSparseRegular(ω,μ) ∧ b ∈ μ ∧ ∀ i x, rd_entry0_sat_l(i,x,h) →
+  ⟪StratumSparseMeasured(ω,μ) ∧ b ∈ μ ∧ ∀ i x, rd_entry0_sat_l(i,x,h) →
     Formula.satisfies_isOrdinal_iff(x) → x ∈ μ⟫
 set_predicate SparseNext / sparseNext_m[𝒞] (ω b h μ) in M using I :=
   ⟪SparseEligible(ω,b,h,μ) ∧ ∀ r ∈ μ, ¬ SparseEligible(ω,b,h,r)⟫
@@ -228,7 +294,7 @@ theorem sparse_block_exists_unique {ω lam b K : M.Domain}
     rintro h ⟨t,_,hf,dom⟩
     obtain ⟨D,range⟩ := ZF.exists_range_of_setFunction z J hf dom
     obtain ⟨u,ou,bu,up⟩ := ordinal_member_bound z ob D
-    obtain ⟨r,ur,sr⟩ := sparse_stratum_regular_unbounded z hw rb u ou
+    obtain ⟨r,ur,sr⟩ := sparse_stratum_measured_unbounded z hw rb u ou
     obtainₛ rr,srr := ⟪succₛ(r)⟫
     have orr := KP.successor_isOrdinal (ZF.modelsKP z) sr.1.1.1 srr
     obtainₛ B,br := ⟪v ∈ rr | SparseEligible(ω,b,h,v)⟫ using J
@@ -254,10 +320,10 @@ theorem sparse_block_exists_unique {ω lam b K : M.Domain}
   exact ⟨f,(equiv f).mpr rec,fun f' h => ZF.recursiveSequence_unique z J env op step ((equiv f').mp h) rec⟩
 
 theorem sparse_block_outputs {ω b K f : M.Domain} (fblock : SparseBlock J ω b K f) :
-    (∀ i x, M.PairMember J i x f → M.mem b x ∧ StratumSparseRegular J ω x) ∧
+    (∀ i x, M.PairMember J i x f → M.mem b x ∧ StratumSparseMeasured J ω x) ∧
     ∀ i j x y, M.PairMember J i x f → M.PairMember J j y f → M.mem i j → M.mem x y := by
   have val i x (ix : M.PairMember J i x f) := fblock.2 i ((fblock.1.2.2 i).mpr ⟨x,ix⟩) x ix
-  have good i x (ix : M.PairMember J i x f) : M.mem b x ∧ StratumSparseRegular J ω x := by
+  have good i x (ix : M.PairMember J i x f) : M.mem b x ∧ StratumSparseMeasured J ω x := by
     obtain ⟨_,_,⟨sp,bx,_⟩,_⟩ := val i x ix
     exact ⟨bx,sp⟩
   refine ⟨good,fun i j x y ix jy ij => ?_⟩

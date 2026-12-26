@@ -112,7 +112,7 @@ theorem sparse_homogeneous_carrier_properties
       ∀ γ, M.IsRegularCardinal J γ → M.mem γ μ → ∃ v, M.mem v lam ∧ StratumCoverColor J γ μ v)
     (hh : SparseHomogeneousCarrier J ω lam b d K H) :
     M.CardinalLessOrEqual J d H ∧
-    (∀ x, M.mem x H → M.mem b x ∧ StratumSparseRegular J ω x) ∧
+    (∀ x, M.mem x H → M.mem b x ∧ StratumSparseMeasured J ω x) ∧
     ∃ v, M.mem v lam ∧
       ∀ γ μ, M.mem γ H → M.mem μ H → M.mem γ μ → StratumCoverColor J γ μ v := by
   obtain ⟨f,c,B,v,bl,cr,canon,hr⟩ := hh

@@ -241,4 +241,91 @@ theorem rankBerkeley_unbounded_canonical_Ketonen_strata {ω lam b : M.Domain}
 
 #print axioms rankBerkeley_unbounded_canonical_Ketonen_strata
 
+private set_predicate StratumRowContains / stratumRowContains_m (h i B) in M :=
+  ⟪∃ V, rd_entry0_sat_l(i,V,h) ∧ B ∈ V⟫
+
+theorem canonical_limit_maximal {μ X U h W K : M.Domain}
+    (uu : Maximal_d (ℳ := M) μ U) (xu : M.mem X U)
+    (hh : M.IsSetFunctionFromTo J h X K)
+    (loc : ∀ a V, M.PairMember J a V h → Maximal_d (ℳ := M) μ V)
+    (wl : KetLimit (M := M) μ μ U h W) (ww : KetWfFilter (M := M) μ W) :
+    Maximal_d (ℳ := M) μ W := by
+  refine ⟨ww.1,ww.2.1,fun G gf gp wG B bG => ?_⟩
+  obtainₛ P,pow := ⟪𝒫(μ)⟫
+  obtainₛ T,tr := ⟪a ∈ X | StratumRowContains(h,a,B)⟫
+  obtainₛ N,nr := ⟪a ∈ μ | a ∉ T⟫
+  have xm := uu.1.1 X xu
+  rcases maximal_decides_d (ZF.modelsKP z) pow uu (fun a aT => xm a ((tr a).mp aT).1) nr with tU | nU
+  · exact (wl B).mpr ⟨gf.1 B bG,T,tU,fun a aT => ((tr a).mp aT).2⟩
+  · obtainₛ A,ar := ⟪a ∈ X | a ∈ N⟫
+    obtainₛ Z,zr := ⟪a ∈ μ | a ∉ B⟫
+    have au := inter_mem_d uu.1 xu nU ar
+    have zW : M.mem Z W := (wl Z).mpr ⟨fun a az => ((zr a).mp az).1,A,au,fun a aa => by
+      obtain ⟨ax,an⟩ := (ar a).mp aa
+      obtain ⟨V,_,av⟩ := hh.2.2 a ax
+      rcases maximal_decides_d (ZF.modelsKP z) pow (loc a V av) (gf.1 B bG) zr with bv|zv
+      · exact (((nr a).mp an).2 ((tr a).mpr ⟨ax,V,av,bv⟩)).elim
+      · exact ⟨V,av,zv⟩⟩
+    obtain ⟨Y,yG,yB,yZ⟩ := gf.2.2.2 B Z bG (wG Z zW)
+    obtain ⟨i,iy⟩ := gp Y yG
+    exact (((zr i).mp (yZ i iy)).2 (yB i iy)).elim
+
+private theorem stratum_accum_extension {ω μ C : M.Domain}
+    (hw : M.IsOmega ω) (wm : M.mem ω μ) (rm : M.IsRegularCardinal J μ) (c : Oc_club_d μ C) :
+    ∃ L, Oc_club_d μ L ∧ ∀ a, M.mem a L → Oc_acc_d C a := by
+  obtainₛ L,lr := ⟪a ∈ μ | Oc_acc_d(C,a)⟫
+  have sub a (h : M.mem a L) := ((lr a).mp h).1
+  have acc a (h : M.mem a L) := ((lr a).mp h).2
+  refine ⟨L,⟨⟨sub,?_⟩,?_⟩,acc⟩
+  · intro a am h
+    have co b (ba : M.mem b a) : ∃ v, M.mem v a ∧ M.mem b v ∧ M.mem v C := by
+      obtain ⟨s,sa,bs,sL⟩ := h.2 b ba
+      obtain ⟨v,vs,bv,vC⟩ := (acc s sL).2 b bs
+      exact ⟨v,(rm.1.1.mem am).transitive s sa v vs,bv,vC⟩
+    obtain ⟨b,ba,_⟩ := h.1
+    obtain ⟨v,va,_,vC⟩ := co b ba
+    exact (lr a).mpr ⟨am,⟨v,va,vC⟩,co⟩
+  · intro b bm
+    obtain ⟨a,am,ba,ac,_⟩ := oc_common_acc_l J z hw wm rm c.1.1 c.1.1 c.2 c.2 bm
+    exact ⟨a,(lr a).mpr ⟨am,ac⟩,ba⟩
+
+theorem canonical_limit_contains_clubs {ω γ μ X D U h W K : M.Domain}
+    (hw : M.IsOmega ω) (wg : M.mem ω γ) (rg : M.IsRegularCardinal J γ)
+    (wm : M.mem ω μ) (rm : M.IsRegularCardinal J μ)
+    (du : Maximal_d (ℳ := M) γ D) (dclub : ∀ C, Oc_club_d γ C → M.mem C D)
+    (uf : IsFilter_d (ℳ := M) μ U) (uclub : ∀ C, Oc_club_d μ C → M.mem C U)
+    (xu : M.mem X U) (stratum : ∀ a, M.mem a X → M.IsCofinality J γ a)
+    (hh : M.IsSetFunctionFromTo J h X K) (rows : ∀ a V, M.PairMember J a V h → StratumLadderPush J γ μ D a V)
+    (wl : KetLimit (M := M) μ μ U h W) : ∀ C, Oc_club_d μ C → M.mem C W := by
+  intro C c
+  obtain ⟨L,lc,acc⟩ := stratum_accum_extension z hw wm rm c
+  obtain ⟨A,au,ax,al⟩ := uf.2.2.2 X L xu (uclub L lc)
+  refine (wl C).mpr ⟨c.1.1,A,au,fun a aa => ?_⟩
+  obtain ⟨V,_,av⟩ := hh.2.2 a (ax a aa)
+  obtainₛ S,sr := ⟪v ∈ a | v ∈ C⟫
+  have am := uf.1 X xu a (ax a aa)
+  have sclub : Oc_club_d a S := by
+    refine ⟨⟨fun v vs => ((sr v).mp vs).1,fun v va hit => (sr v).mpr ⟨va,c.1.2 v
+      (rm.1.1.transitive a am v va) ?_⟩⟩,?_⟩
+    · obtain ⟨t,tv,tS⟩ := hit.1
+      exact ⟨⟨t,tv,((sr t).mp tS).2⟩,fun b bv => by
+        obtain ⟨t,tv,bt,tS⟩ := hit.2 b bv; exact ⟨t,tv,bt,((sr t).mp tS).2⟩⟩
+    · intro b ba
+      obtain ⟨v,va,bv,vC⟩ := (acc a (al a aa)).2 b ba
+      exact ⟨v,(sr v).mpr ⟨va,vC⟩,bv⟩
+  obtain ⟨f,fc,fn,sel⟩ := ZF.cf_normal_cofinal_l J z (stratum a (ax a aa)) sclub.1.1 sclub.2
+  have ff := fc.isSetFunctionFromTo.mono_target_l J (rm.1.1.transitive a am)
+  obtain ⟨V',pv,_⟩ := fi_push_ultra_l J z ff du
+  have eqV := stratum_ladder_push_unique z hw wg rg (rm.1.1.transitive a am) du.1 dclub
+    (rows a V av) (show StratumLadderPush J γ μ D a V' from ⟨f,fc,fn,pv⟩)
+  obtainₛ R,rr := ⟪ranₛ(f)⟫ via fc.isSetFunctionFromTo
+  have rs := oc_normal_range_subset_l J z fc fn rr sclub.1 sel
+  refine ⟨V,av,eqV ▸ (pv C).mpr ⟨c.1.1,γ,du.1.2.1,fun i => ⟨fun ig => ?_,fun ⟨_,_,iy⟩ =>
+    ff.input_mem_of_pairMember iy⟩⟩⟩
+  obtain ⟨y,_,iy⟩ := ff.2.2 i ig
+  exact ⟨y,((sr y).mp (rs y ((rr y).mpr ⟨i,iy⟩))).2,iy⟩
+
+#print axioms canonical_limit_contains_clubs
+#print axioms canonical_limit_maximal
+
 end Goldberg.Internal

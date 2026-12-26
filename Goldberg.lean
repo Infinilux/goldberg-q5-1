@@ -12,6 +12,11 @@ import Goldberg.Q52ClosureJump
 import Goldberg.Q52Uniformization
 import Goldberg.Q52MeasureExistence
 import Goldberg.Q52Alternative
+import Goldberg.Q52TraceFilter
+import Goldberg.Q52ClubCompleteness
+import Goldberg.Q52SampleMeasure
+import Goldberg.Q52HighNormalMeasure
+import Goldberg.Q52LocalLos
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
@@ -47,3 +52,13 @@ Inspect the hypotheses with #check as well as the reports in Audit.lean. -/
 #check Goldberg.Internal.cofinality_stratum_reflects_iff
 #check Goldberg.Internal.pool_uniform_large_coordinate
 #check Goldberg.Internal.ordinal_filter_wellfounded_extension
+
+-- Integrated unconditional high-measure theorem and remaining conditional Q5.2 routes.
+#check Goldberg.Internal.unbounded_normal_measures_of_rankBerkeley
+#check Goldberg.Internal.unbounded_wellfounded_measurables_of_rankBerkeley
+#check Goldberg.Internal.ordinaryClub_etaComplete_of_asc
+#check Goldberg.Internal.sampleFilter_etaComplete_of_asc
+#check Goldberg.Internal.normal_ultra_sees_wellordered_pool_regular
+#check Goldberg.Internal.trace_filter_normal_extension_mahlo
+#check Goldberg.Internal.uniform_pool_fullness_obstruction
+#check Goldberg.Internal.question52_or_unbounded_singular_limit_gaps

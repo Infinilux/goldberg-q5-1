@@ -90,6 +90,10 @@ import Goldberg.Q52RankReducedNonextensional
 import Goldberg.Q52RankRepresentatives
 import Goldberg.Q52SparseNonimageSeed
 import Goldberg.Q52TraceProperness
+import Goldberg.Q52MinimalEomega
+import Goldberg.Q52NoSVC
+import Goldberg.Q52TraceLocalDescent
+import Goldberg.Q52TraceTailDescent
 
 /- The internal ZF statement and the separate predicate-level theorem.
 Inspect the hypotheses with #check as well as the reports in Audit.lean. -/

@@ -1,5 +1,6 @@
 import Goldberg.Q52OmegaJonsson
 import Goldberg.Q52ClubMaster
+import Goldberg.Q52FixedStratum
 import YesMetaZFC.SetTheory.Ord.Arithmetic.Comparison
 
 /-! A literal countable-subset coloring when the colors are a
@@ -548,16 +549,16 @@ end TotalCode
 if δ is an actual surjective image of P(ω), continuity bits give a
 coloring of the full countable-sample carrier that is surjective on
 the samples of EVERY ω-club. -/
-theorem occ_color_surjective_on_every_club
-    {ω δ X S F P π : M.Domain}
+theorem occ_color_surjective_on_every_club_range
+    {ω δ η X S F P π : M.Domain}
     (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
     (pres : Presentation J ω δ X S F)
     (power : M.IsPowerSetOf P ω)
-    (pf : M.IsSetFunctionFromTo J π P δ) (onto : M.IsSetSurjectiveOnto J π P δ) :
-    ∃ f, M.IsSetFunctionFromTo J f X δ ∧
-      ∀ C, OmegaClub J ω δ C → ∀ a, M.mem a δ →
+    (pf : M.IsSetFunctionFromTo J π P η) (onto : M.IsSetSurjectiveOnto J π P η) :
+    ∃ f, M.IsSetFunctionFromTo J f X η ∧
+      ∀ C, OmegaClub J ω δ C → ∀ a, M.mem a η →
         ∃ x, M.mem x X ∧ M.MemberSubset x C ∧ M.PairMember J x a f := by
-  obtainₛ f,ff,read := ⟪x ∈ X ↦ a ∈ δ | OccColor(ω,P,π,x,a)⟫ using J
+  obtainₛ f,ff,read := ⟪x ∈ X ↦ a ∈ η | OccColor(ω,P,π,x,a)⟫ using J
   case total =>
     intro x xX
     obtainₛ B,hB := ⟪m ∈ ω | OccCodeBit(ω,x,m)⟫ using J
@@ -583,6 +584,17 @@ theorem occ_color_surjective_on_every_club
       fun ⟨mw,h⟩ => (bits m mw).mp h⟩
   exact ⟨x,xX,xC,(read x a).mpr ⟨xX,B,BP,hc,Ba⟩⟩
 
+theorem occ_color_surjective_on_every_club
+    {ω δ X S F P π : M.Domain}
+    (hw : M.IsOmega ω) (wd : M.mem ω δ) (reg : M.IsRegularCardinal J δ)
+    (pres : Presentation J ω δ X S F)
+    (power : M.IsPowerSetOf P ω)
+    (pf : M.IsSetFunctionFromTo J π P δ) (onto : M.IsSetSurjectiveOnto J π P δ) :
+    ∃ f, M.IsSetFunctionFromTo J f X δ ∧
+      ∀ C, OmegaClub J ω δ C → ∀ a, M.mem a δ →
+        ∃ x, M.mem x X ∧ M.MemberSubset x C ∧ M.PairMember J x a f :=
+  occ_color_surjective_on_every_club_range z hw wd reg pres power pf onto
+
 /-- The exact full-sample notion used in this repository rules out a
 surjection from the reals onto δ. This implication is about the
 literal full countable subsets; restricting to order type ω would
@@ -599,11 +611,118 @@ theorem omegaClubJonsson_no_real_surjection
   obtain ⟨x,xX,xC,xi⟩ := full C cc i iδ
   exact avoid x xX xC xi
 
+
+section ShapeCode
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate OccShape / occShape_m[𝒞] (x τ H) in M using I :=
+  ⟪∃ r, Or_subset_rank_d(x,τ,r) ∧
+    ∀ i, i ∈ H ↔ i ∈ τ ∧ ∃ a, rd_entry0_sat_l(a,i,r) ∧
+      ∀ u ∈ a, ∃ v ∈ x, u ∈ v ∧ v ∈ a⟫
+
+set_predicate OccShapeColor / occShapeColor_m[𝒞] (X f p a) in M using I :=
+  ⟪∃ τ H x, kpair0_sat_l(p,τ,H) ∧ x ∈ X ∧
+    OccShape(x,τ,H) ∧ rd_entry0_sat_l(x,a,f)⟫
+end ShapeCode
+
+theorem occ_countable_shape_exists {κ ω δ X S F P x : M.Domain}
+    (hart : M.IsHartogsNumber J κ ω) (od : M.IsOrdinal δ)
+    (pres : Presentation J ω δ X S F) (power : M.IsPowerSetOf P κ)
+    (xX : M.mem x X) : ∃ τ H, M.mem τ κ ∧ M.mem H P ∧ OccShape J x τ H := by
+  obtain ⟨xδ,eq⟩ := (pres.space x).mp xX
+  obtain ⟨τ,r,rank⟩ := or_subset_rank_l J z od xδ
+  obtain ⟨r',rb,_⟩ := ZF.exists_inverseBijectionWithPairs z J rank.2.1
+  obtain ⟨g,gb⟩ := eq
+  have tiny := ZF.exists_compositionInjection z J rb.1 gb.1
+  have no := hart.not_cardinalLessOrEqual (ZF.modelsKP z)
+  have τκ : M.mem τ κ := by
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) rank.1 hart.1 with eq | lt | gt
+    · exact (no (eq ▸ tiny)).elim
+    · exact lt
+    · obtain ⟨j,ji⟩ := ZF.exists_inclusionInjection z J (rank.1.transitive κ gt)
+      obtain ⟨h,hi⟩ := tiny
+      exact (no (ZF.exists_compositionInjection z J ji hi)).elim
+  obtainₛ H,hH := ⟪i ∈ τ | ∃ a, rd_entry0_sat_l(a,i,r) ∧
+      ∀ u ∈ a, ∃ v ∈ x, u ∈ v ∧ v ∈ a⟫
+  exact ⟨τ,H,τκ,(power H).mpr (fun i iH => hart.1.transitive τ τκ i ((hH i).mp iH).1),r,rank,hH⟩
+
+/-- All abstract order/continuity shapes of countable samples are
+coded in ONE fixed set, whose size bound is independent of δ.
+A coloring depending only on such a shape cannot be surjective
+onto arbitrary large regular cardinals. -/
+theorem occ_shape_coloring_bound
+    {ω κ P K Q θ δ X S F f : M.Domain}
+    (hart : M.IsHartogsNumber J κ ω) (power : M.IsPowerSetOf P κ)
+    (prod : M.IsCartesianProduct J K κ P) (qpow : M.IsPowerSetOf Q K)
+    (cutoff : M.IsHartogsNumber J θ Q) (θδ : M.mem θ δ)
+    (wd : M.mem ω δ) (od : M.IsOrdinal δ)
+    (pres : Presentation J ω δ X S F)
+    (ff : M.IsSetFunctionFromTo J f X δ)
+    (respects : ∀ x y τ H a b, OccShape J x τ H → OccShape J y τ H →
+      M.PairMember J x a f → M.PairMember J y b f → a = b) :
+    ¬ M.IsSetSurjectiveOnto J f X δ := by
+  intro onto
+  obtainₛ g,gf,read := ⟪p ∈ K ↦ a ∈ δ |
+    OccShapeColor(X,f,p,a) ∨ (a = ω ∧ (∀ b, ¬ OccShapeColor(X,f,p,b)))⟫ using J
+  case total =>
+    intro p pK
+    by_cases ex : ∃ a, OccShapeColor J X f p a
+    · obtain ⟨a,h⟩ := ex
+      exact ⟨a,.inl h⟩
+    · exact ⟨ω,.inr ⟨rfl,fun a h => ex ⟨a,h⟩⟩⟩
+  case unique =>
+    intro p pK a b ha hb
+    rcases ha with ha | ⟨rfl,no⟩
+    · rcases hb with hb | ⟨rfl,no⟩
+      · obtain ⟨τ,H,x,px,xX,c,xa⟩ := ha
+        obtain ⟨τ',H',y,py,yX,c',yb⟩ := hb
+        obtain ⟨rfl,rfl⟩ := kpair_injective_l M px py
+        exact respects x y τ H a b c c' xa yb
+      · exact (no a ha).elim
+    · rcases hb with hb | ⟨rfl,_⟩
+      · exact (no b hb).elim
+      · rfl
+  case bound =>
+    intro p a _ ha
+    exact ha.elim (fun ⟨τ,H,x,px,xX,c,xa⟩ => ff.output_mem_of_pairMember xa)
+      (fun h => h.1.symm ▸ wd)
+  have gon : M.IsSetSurjectiveOnto J g K δ := by
+    intro a aδ
+    obtain ⟨x,xX,xa⟩ := onto a aδ
+    obtain ⟨τ,H,τκ,HP,shape⟩ := occ_countable_shape_exists z hart od pres power xX
+    obtain ⟨p,pr⟩ := (kp_pair_l (ZF.modelsKP z)).total τ H
+    have pK := (prod p).mpr ⟨τ,τκ,H,HP,pr⟩
+    exact ⟨p,pK,(read p a).mpr ⟨pK,.inl ⟨τ,H,x,pr,xX,shape,xa⟩⟩⟩
+  obtainₛ D,dp := ⟪𝒫(δ)⟫
+  have inj := power_preimage_injection_of_onto z gf gon dp qpow
+  obtainₛ h,hf,hr := ⟪a ∈ δ ↦ p ∈ D | ∀ b, b ∈ p ↔ b = a⟫
+  case total =>
+    intro a aδ
+    obtainₛ p,pr := ⟪{a,a}⟫
+    exact ⟨p,fun b => (pr b).trans ⟨fun h => h.elim id id,Or.inl⟩⟩
+  case unique =>
+    intro a _ p q hp hq
+    exact z.1.eq_of_same_members p q (fun b => (hp b).trans (hq b).symm)
+  case bound =>
+    intro a p aδ h
+    exact (dp p).mpr fun b bp => ((h b).mp bp).symm ▸ aδ
+  have hi : M.IsSetInjectionFromTo J h δ D := ⟨hf,fun a b p ap bp => by
+    have r := ((hr a p).mp ap).2
+    have t := ((hr b p).mp bp).2
+    exact (t a).mp ((r a).mpr rfl)⟩
+  obtain ⟨l,li⟩ := inj
+  obtain ⟨i,ii⟩ := ZF.exists_inclusionInjection z J (od.transitive θ θδ)
+  exact cutoff.not_cardinalLessOrEqual (ZF.modelsKP z)
+    (ZF.exists_compositionInjection z J ii
+      ((ZF.exists_compositionInjection z J hi li).choose_spec))
+
 #print axioms occ_countable_square
 #print axioms occ_unbounded_enum
 #print axioms occ_enum_block_cofinal
 #print axioms occ_shift_exists
 #print axioms occ_realize_real
+#print axioms occ_color_surjective_on_every_club_range
 #print axioms occ_color_surjective_on_every_club
 #print axioms omegaClubJonsson_no_real_surjection
+#print axioms occ_countable_shape_exists
+#print axioms occ_shape_coloring_bound
 end Goldberg.Internal

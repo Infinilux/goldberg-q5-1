@@ -645,24 +645,25 @@ private theorem kGoodSet_iff {α V : M.Domain} (hv : V_d J α V) (lv : M.IsLimit
   · exact fun h σ σd => h σ.val σd
 
 /-- Fine source for the normalization application of Goldberg 3.6.
-Fix an almost-supercompact threshold θ. If δ does not inject into
-P(Vθ), a small source embedding with δ in the range yields a fine
+Fix an almost-supercompact threshold θ. If ε does not inject into
+P(Vθ), a small source embedding with δ, ε and ξ in the range yields a fine
 ultrafilter on P(P(δ)), concentrating on sets with powerset Hartogs
-bound at most δ. The same exact ultrafilter has internally well-founded
+bound at most ε. The same exact ultrafilter has internally well-founded
 ordinal reduced product for functions valued in any one prescribed ξ. The proof uses
 bounded-rank absoluteness instead of the unrestricted assertion of 3.7. -/
-theorem fine_wellfounded_source_of_almostSupercompact_at
-    {ω θ Z PZ δ ξ : M.Domain} (hw : M.IsOmega ω) (wθ : M.mem ω θ)
+theorem fine_wellfounded_source_of_almostSupercompact_at_threshold
+    {ω θ Z PZ δ ε ξ : M.Domain} (hw : M.IsOmega ω) (wθ : M.mem ω θ)
     (asc : AlmostSupercompactLimit z ω θ) (rankZ : V_d J θ Z)
-    (pZ : M.IsPowerSetOf PZ Z) (no : ¬ M.CardinalLessOrEqual J δ PZ)
+    (pZ : M.IsPowerSetOf PZ Z) (no : ¬ M.CardinalLessOrEqual J ε PZ)
     (oξ : M.IsOrdinal ξ) :
     ∃ Y Space W C, M.IsPowerSetOf Y δ ∧ M.IsPowerSetOf Space Y ∧
       Maximal_d (ℳ := M) Space W ∧ ReducedWellFoundedOn z Space ξ W ∧
       M.mem C W ∧ (∀ σ, M.mem σ C →
-        ∃ P, M.IsPowerSetOf P σ ∧ ¬ M.CardinalLessOrEqual J δ P) ∧
+        ∃ P, M.IsPowerSetOf P σ ∧ ¬ M.CardinalLessOrEqual J ε P) ∧
       (∀ B, M.mem B Y → ∃ D, M.mem D W ∧ ∀ σ, M.mem σ D → M.mem B σ) := by
   let K := ZF.modelsKP z
-  obtain ⟨p,hp⟩ := (kp_pair_l K).total δ ξ
+  obtain ⟨p₀,hp₀⟩ := (kp_pair_l K).total δ ξ
+  obtain ⟨p,hp⟩ := (kp_pair_l K).total p₀ ε
   obtain ⟨β,V',rv',lv',pV',θV',_,_⟩ := limit_rank_for_parameters z
     (A := p) (ρ := θ) (lam := θ) (ζ := θ)
   have θβ := ZF.v_ordinal_height_l z rv' (v_ordinal_l J rankZ) θV'
@@ -670,8 +671,10 @@ theorem fine_wellfounded_source_of_almostSupercompact_at
     asc ω β V' p wθ θβ rv' lv' pV'
   have tv := v_transitive_l J rv
   have tw := v_transitive_l J rv'
-  obtain ⟨e,ξ₀,_,_,_,de,ξe⟩ := map.kpair_preimage_l z hw tv tw src dst qe hp
-  have δV' := map.1.1.output_mem_of_pairMember de
+  obtain ⟨q₀,ε₀,_,_,_,qe₀,εe⟩ := map.kpair_preimage_l z hw tv tw src dst qe hp
+  obtain ⟨e,ξ₀,_,_,_,de,ξe⟩ := map.kpair_preimage_l z hw tv tw src dst qe₀ hp₀
+  have εV' := map.1.1.output_mem_of_pairMember εe
+  have ε₀V := map.1.1.input_mem_of_pairMember εe
   have bd : GraphDelta0 j := graphDelta0_of_smap z hw tv tw src dst map
   let ρ₁ (x : M.Domain) : Env M 1 := ⟨fun _ => x,fun _ => x⟩
   have oξ₀ : M.IsOrdinal ξ₀ := by
@@ -729,7 +732,7 @@ theorem fine_wellfounded_source_of_almostSupercompact_at
   rw [kFineBounded_sat,kFineBounded_sat] at ftransfer
   have wfW := derived_filter_image_reduced_wellfounded z hw rv lv rv' lv' src dst map
     se aSpace ξe oξ₀ ue trace
-  have aSmall : KSmallPower (M := M) δ a := by
+  have aSmall : KSmallPower (M := M) ε a := by
     obtainₛ Pa,hPa := ⟪𝒫(a)⟫
     obtainₛ f,ff,hf := ⟪y ∈ a ↦ x ∈ Z | x ∈ Y₀ ∧ rd_entry0_sat_l(x,y,j)⟫ using J
     · intro y _ x x' hx hx'
@@ -741,16 +744,16 @@ theorem fine_wellfounded_source_of_almostSupercompact_at
     obtain ⟨F,Fi⟩ := ZF.power_injection_l J z hPa pZ ff_inj
     refine ⟨Pa,hPa,fun ⟨g,gi⟩ => no ?_⟩
     exact ZF.exists_compositionInjection z J ((co_inj0_iff_l K).mp gi) Fi
-  obtainₛ C₀,hC₀ := ⟪σ ∈ Space₀ | KSmallPower(e,σ)⟫
+  obtainₛ C₀,hC₀ := ⟪σ ∈ Space₀ | KSmallPower(ε₀,σ)⟫
   have csub : M.MemberSubset C₀ Space₀ := fun σ hs => ((hC₀ σ).mp hs).1
   have cv := v_subset_mem_l J rv sv csub
   obtain ⟨C,cv',ce⟩ := map.1.1.2.2 C₀ cv
-  let nv : Nonempty {x // M.mem x V} := ⟨⟨e,ev⟩⟩
-  let nw : Nonempty {x // M.mem x V'} := ⟨⟨δ,δV'⟩⟩
-  let ρ : Env (rt_model_l V nv) 3 := triple (rt_model_l V nv) ⟨Space₀,sv⟩ ⟨C₀,cv⟩ ⟨e,ev⟩
-  let τ : Env (rt_model_l V' nw) 3 := triple (rt_model_l V' nw) ⟨Space,sv'⟩ ⟨C,cv'⟩ ⟨δ,δV'⟩
+  let nv : Nonempty {x // M.mem x V} := ⟨⟨ε₀,ε₀V⟩⟩
+  let nw : Nonempty {x // M.mem x V'} := ⟨⟨ε,εV'⟩⟩
+  let ρ : Env (rt_model_l V nv) 3 := triple (rt_model_l V nv) ⟨Space₀,sv⟩ ⟨C₀,cv⟩ ⟨ε₀,ε₀V⟩
+  let τ : Env (rt_model_l V' nw) 3 := triple (rt_model_l V' nw) ⟨Space,sv'⟩ ⟨C,cv'⟩ ⟨ε,εV'⟩
   have stransfer := spred_source_l J z hw emb nv nw (kGoodSet_m (.bound 0) (.bound 1) (.bound 2))
-    (by decide) ρ τ (Fin.cases se (Fin.cases ce (Fin.cases de (fun i => Fin.elim0 i))))
+    (by decide) ρ τ (Fin.cases se (Fin.cases ce (Fin.cases εe (fun i => Fin.elim0 i))))
   have good := (kGoodSet_iff z rv' lv' nw τ (.bound 0) (.bound 1) (.bound 2)).mp
     (stransfer.mp ((kGoodSet_iff z rv lv nv ρ (.bound 0) (.bound 1) (.bound 2)).mpr
       (fun σ ss => (hC₀ σ).trans ⟨And.right,fun h => ⟨ss,h⟩⟩)))
@@ -761,6 +764,19 @@ theorem fine_wellfounded_source_of_almostSupercompact_at
   have σs := (map.subset_l z hw tv tw src dst ce se).mp csub σ σC
   obtain ⟨Q,hQ,nQ⟩ := (good σ σs).mp σC
   exact ⟨Q,hQ,fun ⟨g,gi⟩ => nQ ⟨g,(co_inj0_iff_l K).mpr gi⟩⟩
+
+/-- Carrier-specific threshold version, used for normalization. -/
+theorem fine_wellfounded_source_of_almostSupercompact_at
+    {ω θ Z PZ δ ξ : M.Domain} (hw : M.IsOmega ω) (wθ : M.mem ω θ)
+    (asc : AlmostSupercompactLimit z ω θ) (rankZ : V_d J θ Z)
+    (pZ : M.IsPowerSetOf PZ Z) (no : ¬ M.CardinalLessOrEqual J δ PZ)
+    (oξ : M.IsOrdinal ξ) :
+    ∃ Y Space W C, M.IsPowerSetOf Y δ ∧ M.IsPowerSetOf Space Y ∧
+      Maximal_d (ℳ := M) Space W ∧ ReducedWellFoundedOn z Space ξ W ∧
+      M.mem C W ∧ (∀ σ, M.mem σ C →
+        ∃ P, M.IsPowerSetOf P σ ∧ ¬ M.CardinalLessOrEqual J δ P) ∧
+      (∀ B, M.mem B Y → ∃ D, M.mem D W ∧ ∀ σ, M.mem σ D → M.mem B σ) :=
+  fine_wellfounded_source_of_almostSupercompact_at_threshold z hw wθ asc rankZ pZ no oξ
 
 /-- Specialize the fine-source construction to ordinal functions
 valued in the underlying ordinal δ. -/
@@ -838,3 +854,4 @@ end Goldberg.Internal
 #print axioms Goldberg.Internal.fine_wellfounded_source_of_almostSupercompact
 #print axioms Goldberg.Internal.eventual_normal_measure_of_rankBerkeley
 #print axioms Goldberg.Internal.eventual_full_filter_wellfounded_of_rankBerkeley
+#print axioms Goldberg.Internal.fine_wellfounded_source_of_almostSupercompact_at_threshold

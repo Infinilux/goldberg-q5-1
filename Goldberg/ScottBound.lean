@@ -18,7 +18,7 @@ theorem no_critical_onto_of_full
     {ω c d V W g S S' k k' f f' : M.Domain}
     (tr : M.TransitiveSet V) (map : Smap_d J ω c d V W g)
     (bounded : GraphDelta0 g) (s : Rd_entry_d S S' g)
-    (crit : Rd_entry_d k k' g) (moved : M.mem k k')
+    (crit : Rd_entry_d k k' g) (moved : M.mem k k') (ok : M.IsOrdinal k)
     (fixed : ∀ x, M.mem x k → Rd_entry_d x x g)
     (full : GraphFull (M := M) S S' g)
     (edge : Rd_entry_d f f' g) (fn : Fn0_d S k f)
@@ -27,7 +27,8 @@ theorem no_critical_onto_of_full
   obtain ⟨x,hx,xk⟩ := all k moved
   have eq := (fn0_function_l (ZF.modelsKP z) (fn0_of_function_l (ZF.modelsKP z) map.1.1)).1.2
     x x k (fixed x hx) xk
-  exact KP.mem_irrefl_d (ZF.modelsKP z) k (eq ▸ hx)
+  have hkk : M.mem k k := eq ▸ hx
+  exact ok.wellOrder.linear.irrefl k hkk hkk
 
 /-- Full coverage forbids even an internal injection of the critical point
 into a set in the source. Reverse the injection in the ambient ZF model
@@ -36,16 +37,16 @@ theorem no_critical_injection_of_full
     {ω c d α V W g S S' k k' f : M.Domain}
     (hv : V_d J α V) (lim : M.IsLimitOrdinal α)
     (map : Smap_d J ω c d V W g) (bounded : GraphDelta0 g)
-    (s : Rd_entry_d S S' g) (crit : Rd_entry_d k k' g) (moved : M.mem k k')
+    (s : Rd_entry_d S S' g) (crit : Rd_entry_d k k' g) (moved : M.mem k k') (ok : M.IsOrdinal k)
     (fixed : ∀ x, M.mem x k → Rd_entry_d x x g)
-    (nonzero : ∃ x, M.mem x k)
+    (em : ∀ P : Prop, P ∨ ¬P) (nonzero : ∃ x, M.mem x k)
     (full : GraphFull (M := M) S S' g)
     (inj : M.IsSetInjectionFromTo J f k S) : False := by
-  obtain ⟨p,hp,fn,onto⟩ := surjection_mem_limit_rank z (fun _ => Classical.em _)
+  obtain ⟨p,hp,fn,onto⟩ := surjection_mem_limit_rank z em
     hv lim (map.1.1.input_mem_of_pairMember crit)
     (map.1.1.input_mem_of_pairMember s) inj nonzero
   obtain ⟨p',_,edge⟩ := map.1.1.2.2 p hp
-  exact no_critical_onto_of_full z (v_transitive_l J hv) map bounded s crit moved fixed full edge
+  exact no_critical_onto_of_full z (v_transitive_l J hv) map bounded s crit moved ok fixed full edge
     (fn0_of_function_l (ZF.modelsKP z) fn) onto
 
 /-- A cofinal subset of an ordinal of cofinality at least k admits an
@@ -82,9 +83,9 @@ theorem full_spectrum_bounded
     {ω c d α V W g S S' k k' κ cf : M.Domain}
     (hv : V_d J α V) (lim : M.IsLimitOrdinal α)
     (map : Smap_d J ω c d V W g) (bounded : GraphDelta0 g)
-    (s : Rd_entry_d S S' g) (crit : Rd_entry_d k k' g) (moved : M.mem k k')
+    (s : Rd_entry_d S S' g) (crit : Rd_entry_d k k' g) (moved : M.mem k k') (ok : M.IsOrdinal k)
     (fixed : ∀ x, M.mem x k → Rd_entry_d x x g)
-    (nonzero : ∃ x, M.mem x k)
+    (em : ∀ P : Prop, P ∨ ¬P) (nonzero : ∃ x, M.mem x k)
     (full : GraphFull (M := M) S S' g)
     (cof : M.IsCofinality J cf κ) (kcf : M.MemberSubset k cf) :
     ∃ ξ, M.mem ξ κ ∧ ∀ ν, M.mem ν S → M.mem ν κ → M.mem ν ξ := by
@@ -101,6 +102,7 @@ theorem full_spectrum_bounded
   · obtain ⟨inj,hi⟩ := injection_of_cofinal_subset z cof hc kcf
     obtain ⟨inc,hinc⟩ := ZF.exists_inclusionInjection z J (fun x hx => ((hT x).mp hx).1)
     obtain ⟨f,hf⟩ := ZF.exists_compositionInjection z J hi hinc
-    exact (no_critical_injection_of_full z hv lim map bounded s crit moved fixed nonzero full hf).elim
+    exact (no_critical_injection_of_full z hv lim map bounded s crit moved ok fixed em nonzero full hf).elim
 
 end Goldberg.Internal
+

@@ -38,3 +38,76 @@ The actual target is a single internal graph choosing $(\alpha_n,D_n)\colon n<\o
 
 The Cohen example refutes only **unrestricted** DC on the powerset. It does not refute this specially structured club relation, and it does not provide a countermodel to Q5.2. A proof might still avoid generic dependent choice by constructing one bounded, internally coherent club-selection pool. The current weak-choice hitting-pool theorem yields pools for each bounded ordinal family; it does not yet give such a coherent branch through all possible developing finite prefixes.
 
+
+## 4. The bounded-rank ordinal-definability obstruction
+
+There is a sharper criterion than arbitrary dependent choice. Let $V$ be the original
+model, $\mu=\eta^+$ regular uncountable, with every actual function
+$V_\eta\to\mu$ bounded. Suppose $r$ is the fixed bad regressive function of
+§3. Assume that for every $b<\mu$ there exists an avoidance club for $T_b$
+which is ordinal definable from $r$ and some one parameter $x\in V_\eta$
+(the ordinal parameters may be arbitrarily large).
+
+For each such $x$, let
+$$B_x=\{b<\mu:\exists C\in\mathrm{OD}_{r,x}\ (C\text{ is club in }\mu
+\land C\cap T_b=\varnothing)\}.$$
+The relation of ordinal definability with these parameters is definable
+in ZF by using definitions which are unique in sufficiently high rank
+segments, so this is an actual set. If $B_x$ is unbounded for some $x$,
+monotonicity of the $T_b$ means that there is an $\mathrm{OD}_{r,x}$
+avoidance club for every $b$. The canonical definability order then
+selects such a club for each $b$ in a single actual graph. The standard
+diagonal intersection contradicts regressiveness on $E^\mu_\omega$; no
+dependent choice is needed. If all $B_x$ are bounded, then
+$x\mapsto\sup(B_x)+1$ is an actual function $V_\eta\to\mu$ with bounded
+range. Hence there is one $b<\mu$ beyond every $B_x$, contradicting the
+assumed availability of low-rank parameters.
+
+Consequently the bad $r$ forces a **uniform tail on which no club
+witness is ordinal definable from $r$ and any one parameter in $V_\eta$**.
+This supplies a precise goal for a definability-based approach. The
+actual small hitting pools already proved for bounded families do not
+supply the requisite ordinal definitions uniformly. Nor does an
+almost-supercompact presentation $C=j(\bar C)$, with $\bar C$ of low rank,
+make $C$ ordinal definable from that low-rank parameter: the large
+embedding itself is additional information.
+
+### Why passage to $\mathrm{HOD}_r$ or $L[r]$ needs a separate theorem
+
+Downward absoluteness of nonstationarity is false even when the fixed
+regressive function and the true countable-cofinality stratum are
+unchanged. Here is a relative example in ordinary ZFC; it is **not**
+claimed to preserve rank-Berkeleyness or supply a countermodel to Q5.2.
+
+Work in $L$, put $\mu=\omega_1$, choose its canonical first stationary,
+costationary $S\subseteq E^\mu_\omega$, and let $T=\mu\setminus S$.
+Force a club through $T$ using countable closed bounded subsets of $T$
+ordered by end extension. Given a countable family of dense sets and
+an initial condition, take a countable elementary submodel of a
+sufficiently high $H_\chi^L$ containing those data, with
+$\delta=M\cap\omega_1\in T$. Meet the dense sets in a descending sequence
+of conditions from $M$ whose maxima are cofinal in $\delta$; their
+union with the last point $\delta$ is a lower bound. This proves
+countable distributivity, in particular preservation of $\omega_1$
+and the actual $E^\mu_\omega$. The generic union is closed unbounded
+in $T$, rendering $S$ nonstationary.
+
+Let $r$ assign $0$ on $S$ and $1$ elsewhere on $E^\mu_\omega$. It is
+regressive and belongs to the unchanged $L[r]=L$, where its $0$-fiber
+is stationary. The forcing is ordinal definable and weakly homogeneous:
+extend any two conditions to a common larger maximum in $T$ and
+replace the initial closed bounded segment to identify their cones.
+Consequently ordinal-parameter definitions of sets of ordinals in the
+extension have the same truth below any condition and yield ground
+sets. Since the ground is $L$, $\mathrm{HOD}=L$ in the extension, and
+$\mathrm{HOD}_r=L$ as well. Thus the very same fiber is stationary there
+but nonstationary in the ambient model.
+
+The club-shooting homogeneity used here is also discussed in Asaf
+Karagila, [*Fodor's lemma can fail everywhere*, §4 Lemma 4.1](https://arxiv.org/pdf/1610.03985).
+That paper's §3 separates ordinary normality from short completeness,
+and its Cohen-model example shows that failure of countable choice does
+not imply failure of Fodor. A separate nonstationarity-preservation
+theorem for the relevant parameterized inner model under rank Berkeley
+would be needed to make the inner-model route work. None has been
+established by the current atom partition.

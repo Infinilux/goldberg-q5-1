@@ -42,3 +42,10 @@ import Goldberg
 #print axioms Goldberg.Internal.graph_restriction_mem_rank
 #print axioms Goldberg.Internal.decode_local_witness
 #print axioms Goldberg.Internal.reflect_local_witness
+
+#print axioms Goldberg.Internal.omegaClub_intersection
+#print axioms Goldberg.Internal.omegaClub_sample
+#print axioms Goldberg.Internal.omegaClub_pair
+#print axioms Goldberg.Internal.presentation_proper
+#print axioms Goldberg.Internal.data_of_frameData
+#print axioms Goldberg.Internal.question_of_frameData

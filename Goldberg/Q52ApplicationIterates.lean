@@ -427,4 +427,61 @@ theorem application_sequence_eventually_fixes
 
 #print axioms application_sequence_nonincrease
 #print axioms application_sequence_eventually_fixes
+
+private set_predicate AppPointFixed / appPointFixed_m (A f) in M satisfies appPointFixed_sat :=
+  ⟪∀ x ∈ A, rd_entry0_sat_l(x,x,f)⟫
+
+private theorem appPointFixed_delta {n : Nat} (A f : Term n) : Formula.IsDelta0 (appPointFixed_m A f) :=
+  .forallMem _ (rd_entry0_delta_l ..)
+
+set_predicate AppPointMove / appPointMove_m (W f g) in M satisfies appPointMove_sat :=
+  ⟪∀ A ∈ W, ∀ B ∈ W, rd_entry0_sat_l(A,B,f) →
+    AppPointFixed(A,f) → AppPointFixed(B,g)⟫
+
+theorem appPointMove_delta {n : Nat} (W f g : Term n) :
+    Formula.IsDelta0 (appPointMove_m W f g) :=
+  .forallMem _ (.forallMem _ (.imp (rd_entry0_delta_l ..)
+    (.imp (appPointFixed_delta ..) (appPointFixed_delta ..))))
+
+private set_predicate AppSeqPointMove / appSeqPointMove_m (ω W seq n) in M :=
+  ⟪∀ m ∈ ω, Formula.satisfies_isSuccessor_iff(m,n) → ∀ f g,
+    rd_entry0_sat_l(n,f,seq) → rd_entry0_sat_l(m,g,seq) → AppPointMove(W,f,g)⟫
+
+/-- Applying the high embedding to a pointwise fixed set gives a set
+pointwise fixed by the next application iterate. This useful
+application identity holds for every actual internal natural stage. -/
+theorem application_sequence_pointmove
+    {ω α V c R j W θ seq : M.Domain}
+    (hw : M.IsOmega ω) (rk : V_d J α V)
+    (src : Smem_d J c V R) (map : Smap_d J ω c c V V j)
+    (Wfix : Rd_entry_d W W j)
+    (s : BoundedApplicationSequence z ω V W θ j seq) :
+    ∀ n, M.mem n ω → AppSeqPointMove (M := M) ω W seq n := by
+  have tr := v_transitive_l J rk
+  have bd : GraphDelta0 j := graphDelta0_of_smap z hw tr tr src src map
+  let env₂ (a b : M.Domain) : Env M 2 := ⟨Fin.cases a (fun _ => b),fun _ => a⟩
+  apply hw.induction
+  · obtainₛ G,hG := ⟪n ∈ ω | AppSeqPointMove(ω,W,seq,n)⟫ using J
+    exact ⟨G,hG⟩
+  · intro e empty m mω ms f g ef mg A AW B BW AB points
+    have ABj := (s.first e f empty ef A B AW).mp AB
+    have fg := s.successor e m f g ms ef mg
+    have tr := bd (appPointFixed_m (.bound 0) (.bound 1)) (appPointFixed_delta ..) (by decide)
+      (env₂ A f) (env₂ B g) (Fin.cases ABj (Fin.cases fg (fun i => Fin.elim0 i)))
+    rw [appPointFixed_sat z.1,appPointFixed_sat z.1] at tr
+    exact tr.mp points
+  · intro n nω ih n' ns m mω ms g h n'g mh
+    obtain ⟨n₀,n₀s,n₀ω⟩ := hw.1.2 n nω
+    have n'ω : M.mem n' ω := (z.1.eq_of_same_members n' n₀ (fun x => (ns x).trans (n₀s x).symm)).symm ▸ n₀ω
+    obtain ⟨f,_,nf⟩ := s.graph.2.2 n nω
+    have fg := s.successor n n' f g ns nf n'g
+    have gh := s.successor n' m g h ms n'g mh
+    have old := ih n' n'ω ns f g nf n'g
+    have move := bd (appPointMove_m (.bound 0) (.bound 1) (.bound 2)) (appPointMove_delta ..) (by decide)
+      (triple M W f g) (triple M W g h)
+      (Fin.cases Wfix (Fin.cases fg (Fin.cases gh (fun i => Fin.elim0 i))))
+    rw [appPointMove_sat z.1,appPointMove_sat z.1] at move
+    exact move.mp old
+
+#print axioms application_sequence_pointmove
 end Goldberg.Internal

@@ -201,4 +201,70 @@ theorem sparse_atomic_seed_complete_past_its_cofinality
 #print axioms sparse_regular_club_gap
 #print axioms sparse_atomic_seed_complete_past_its_cofinality
 
+section BlockSyntax
+variable {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
+set_predicate SparseEligible / sparseEligible_m[𝒞] (ω b h μ) in M using I :=
+  ⟪StratumSparseRegular(ω,μ) ∧ b ∈ μ ∧ ∀ i x, rd_entry0_sat_l(i,x,h) →
+    Formula.satisfies_isOrdinal_iff(x) → x ∈ μ⟫
+set_predicate SparseNext / sparseNext_m[𝒞] (ω b h μ) in M using I :=
+  ⟪SparseEligible(ω,b,h,μ) ∧ ∀ r ∈ μ, ¬ SparseEligible(ω,b,h,r)⟫
+set_predicate SparseBlock / sparseBlock_m[𝒞] (ω b K f) in M using I :=
+  ⟪Formula.satisfies_isSequenceOfLength_iff(f,K) ∧ ∀ i ∈ K, ∀ r,
+    rd_entry0_sat_l(i,r,f) → ∃ h, Formula.satisfies_isRestriction_iff(h,f,i) ∧ SparseNext(ω,b,h,r)⟫
+end BlockSyntax
+
+/-- A genuine, canonically enumerated, arbitrarily long separated block in
+the original model. In particular this is not a proper-class choice function
+on the witnesses to almost supercompactness. -/
+theorem sparse_block_exists_unique {ω lam b K : M.Domain}
+    (hw : M.IsOmega ω) (rb : OrdinaryRankBerkeley J ω lam)
+    (ob : M.IsOrdinal b) (oK : M.IsOrdinal K) :
+    ∃ f, SparseBlock J ω b K f ∧ ∀ f', SparseBlock J ω b K f' → f' = f := by
+  let op : BinarySchema 2 :=
+    ⟨closedₛ sparseNext_m kpair_convention_l (.bound 3) (.bound 2) (.bound 1) .newest⟩
+  let env : Env M 2 := ((⟨Fin.elim0,fun _ => b⟩ : Env M 0).push ω).push b
+  have sat h μ : op.denote env h μ ↔ SparseNext J ω b h μ := readₛ sparseNext_sat_l J z.1 ..
+  have step : M.IsClassFunctionOnTransfiniteSequences J (op.denote env) := by
+    rintro h ⟨t,_,hf,dom⟩
+    obtain ⟨D,range⟩ := ZF.exists_range_of_setFunction z J hf dom
+    obtain ⟨u,ou,bu,up⟩ := ordinal_member_bound z ob D
+    obtain ⟨r,ur,sr⟩ := sparse_stratum_regular_unbounded z hw rb u ou
+    obtainₛ rr,srr := ⟪succₛ(r)⟫
+    have orr := KP.successor_isOrdinal (ZF.modelsKP z) sr.1.1.1 srr
+    obtainₛ B,br := ⟪v ∈ rr | SparseEligible(ω,b,h,v)⟫ using J
+    have good : SparseEligible J ω b h r := ⟨sr,sr.1.1.1.transitive u ur b bu,
+      fun i x ix ox => sr.1.1.1.transitive u ur x (up x ((range x).mpr ⟨i,ix⟩) ox)⟩
+    obtain ⟨v,vB,min⟩ := orr.least_eq_l z.1 (fun x xB => ((br x).mp xB).1)
+      ⟨r,(br r).mpr ⟨srr.predecessor_mem,good⟩⟩
+    obtain ⟨vrr,vg⟩ := (br v).mp vB
+    have low : SparseNext J ω b h v := ⟨vg,fun x xv xg => by
+      rcases min x ((br x).mpr ⟨orr.transitive v vrr x xv,xg⟩) with eq|vx
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) v (eq.symm ▸ xv)
+      · exact KP.mem_irrefl_d (ZF.modelsKP z) v ((orr.mem vrr).transitive x xv v vx)⟩
+    refine ⟨v,(sat h v).mpr low,fun y hy => ?_⟩
+    obtain ⟨yg,ym⟩ := (sat h y).mp hy
+    rcases KP.ordinal_trichotomy_l (ZF.modelsKP z) yg.1.1.1.1 vg.1.1.1.1 with eq | yv | vy
+    · exact eq
+    · exact (low.2 y yv yg).elim
+    · exact (ym v vy vg).elim
+  have equiv (f : M.Domain) : SparseBlock J ω b K f ↔ M.IsRecursiveSequence J (op.denote env) f K :=
+    ⟨fun h => ⟨h.1,fun i hi r ir => (h.2 i hi r ir).imp fun h p => ⟨p.1,(sat h r).mpr p.2⟩⟩,
+    fun h => ⟨h.1,fun i hi r ir => (h.2 i hi r ir).imp fun h p => ⟨p.1,(sat h r).mp p.2⟩⟩⟩
+  obtain ⟨f,rec⟩ := ZF.recursiveSequence_exists z J env op step oK
+  exact ⟨f,(equiv f).mpr rec,fun f' h => ZF.recursiveSequence_unique z J env op step ((equiv f').mp h) rec⟩
+
+theorem sparse_block_outputs {ω b K f : M.Domain} (fblock : SparseBlock J ω b K f) :
+    (∀ i x, M.PairMember J i x f → M.mem b x ∧ StratumSparseRegular J ω x) ∧
+    ∀ i j x y, M.PairMember J i x f → M.PairMember J j y f → M.mem i j → M.mem x y := by
+  have val i x (ix : M.PairMember J i x f) := fblock.2 i ((fblock.1.2.2 i).mpr ⟨x,ix⟩) x ix
+  have good i x (ix : M.PairMember J i x f) : M.mem b x ∧ StratumSparseRegular J ω x := by
+    obtain ⟨_,_,⟨sp,bx,_⟩,_⟩ := val i x ix
+    exact ⟨bx,sp⟩
+  refine ⟨good,fun i j x y ix jy ij => ?_⟩
+  obtain ⟨h,rest,⟨_,_,up⟩,_⟩ := val j y jy
+  exact up i x ((rest.2 i x).mpr ⟨ij,ix⟩) (good i x ix).2.1.1.1
+
+#print axioms sparse_block_exists_unique
+#print axioms sparse_block_outputs
+
 end Goldberg.Internal
